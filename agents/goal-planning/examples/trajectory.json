@@ -1,0 +1,105 @@
+{
+  "schema_version": "2.0",
+  "trajectory_id": "traj_d205e15622",
+  "profile_id": "anon-9859d87c",
+  "trace_id": "trace_5ca38ee1",
+  "target_role": "Data Scientist",
+  "scores": {
+    "readiness": 78,
+    "transferability": 66,
+    "evidence_strength": 71,
+    "transition_difficulty": "medium"
+  },
+  "selected_path": {
+    "title": "Direct transition to Data Scientists",
+    "roles": [
+      "Senior Data Analyst",
+      "Data Scientists"
+    ],
+    "estimated_months": 16,
+    "type": "direct_transition",
+    "rationale": "Readiness 78/100 with no confirmed high-priority gaps: the evidence already supports applying for Data Scientists roles now.",
+    "confidence": 0.95
+  },
+  "alternatives": [
+    {
+      "id": "path-2",
+      "title": "Skill-bridge into Data Scientists",
+      "type": "skill_bridge_transition",
+      "estimated_months": 16
+    },
+    {
+      "id": "path-3",
+      "title": "Stepping-stone route through Data Engineers",
+      "type": "intermediate_role_transition",
+      "estimated_months": 24
+    }
+  ],
+  "strengths": [
+    "Python (level 4/4, demonstrated)",
+    "SQL (level 4/4, demonstrated)",
+    "Data visualization (level 2/4, applied)"
+  ],
+  "skill_gaps": [
+    {
+      "skill": "Statistics",
+      "current_level": 2,
+      "required_level": 4,
+      "gap_type": "confirmed_gap",
+      "priority": "high",
+      "evidence": [
+        "None via user",
+        "None via user: Senior Data Analyst"
+      ],
+      "source": "O*NET Web Services v2"
+    },
+    {
+      "skill": "Machine learning",
+      "current_level": 0,
+      "required_level": 4,
+      "gap_type": "confirmed_gap",
+      "priority": "high",
+      "evidence": [],
+      "source": "O*NET Web Services v2"
+    }
+  ],
+  "waypoints": [
+    {
+      "outcome": "Demonstrate applied Statistics",
+      "target_horizon": "0-8 months",
+      "success_criteria": [
+        "Complete two evaluated projects using it",
+        "Get feedback from someone working in the target role"
+      ]
+    },
+    {
+      "outcome": "Demonstrate applied Machine learning",
+      "target_horizon": "8-16 months",
+      "success_criteria": [
+        "Complete two evaluated projects using it",
+        "Get feedback from someone working in the target role"
+      ]
+    }
+  ],
+  "assumptions": [],
+  "risks": [
+    "High-priority gaps: Statistics, Machine learning",
+    "Timeline preference is shorter than the estimate",
+    "Estimates are planning guidance; no employment or completion dates are guaranteed."
+  ],
+  "confidence": 0.92,
+  "needs_user_confirmation": [],
+  "provenance": [
+    {
+      "source": "user",
+      "kind": "career_evidence"
+    },
+    {
+      "source": "onet",
+      "kind": "role_benchmark",
+      "role": "Data Scientists",
+      "retrieved_at": "2026-06-01T00:00:00+00:00"
+    }
+  ],
+  "created_at": "2026-11-30T12:00:00+00:00"
+}

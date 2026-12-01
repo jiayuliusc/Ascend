@@ -1,0 +1,1748 @@
+{
+  "schema_version": "goal-handoff-1.0",
+  "handoff_id": "gp_139978ec0c954ac6:2",
+  "plan": {
+    "schema_version": "goal-plan-2.0",
+    "id": "gp_139978ec0c954ac6",
+    "version": 2,
+    "status": "confirmed",
+    "trajectory": {
+      "schema_version": "2.0",
+      "trajectory_id": "traj_d205e15622",
+      "profile_id": "anon-9859d87c",
+      "target_role": "Data Scientist",
+      "scores": {
+        "readiness": 78,
+        "transferability": 66,
+        "evidence_strength": 71,
+        "transition_difficulty": "medium"
+      },
+      "selected_path": {
+        "title": "Direct transition to Data Scientists",
+        "estimated_months": 16,
+        "roles": [
+          "Senior Data Analyst",
+          "Data Scientists"
+        ],
+        "type": "direct_transition",
+        "rationale": "Readiness 78/100 with no confirmed high-priority gaps: the evidence already supports applying for Data Scientists roles now.",
+        "confidence": 0.95
+      },
+      "waypoints": [
+        {
+          "outcome": "Demonstrate applied Statistics",
+          "target_horizon": "0-8 months",
+          "success_criteria": [
+            "Complete two evaluated projects using it",
+            "Get feedback from someone working in the target role"
+          ]
+        },
+        {
+          "outcome": "Demonstrate applied Machine learning",
+          "target_horizon": "8-16 months",
+          "success_criteria": [
+            "Complete two evaluated projects using it",
+            "Get feedback from someone working in the target role"
+          ]
+        }
+      ],
+      "confidence": 0.92,
+      "created_at": "2026-11-30T12:00:00Z",
+      "skill_gaps": [
+        {
+          "skill": "Statistics",
+          "current_level": 2,
+          "required_level": 4,
+          "gap_type": "confirmed_gap",
+          "priority": "high",
+          "source": "O*NET Web Services v2",
+          "evidence": [
+            "None via user",
+            "None via user: Senior Data Analyst"
+          ]
+        },
+        {
+          "skill": "Machine learning",
+          "current_level": 0,
+          "required_level": 4,
+          "gap_type": "confirmed_gap",
+          "priority": "high",
+          "source": "O*NET Web Services v2",
+          "evidence": []
+        }
+      ],
+      "trace_id": "trace_5ca38ee1",
+      "alternatives": [
+        {
+          "id": "path-2",
+          "title": "Skill-bridge into Data Scientists",
+          "type": "skill_bridge_transition",
+          "estimated_months": 16
+        },
+        {
+          "id": "path-3",
+          "title": "Stepping-stone route through Data Engineers",
+          "type": "intermediate_role_transition",
+          "estimated_months": 24
+        }
+      ],
+      "strengths": [
+        "Python (level 4/4, demonstrated)",
+        "SQL (level 4/4, demonstrated)",
+        "Data visualization (level 2/4, applied)"
+      ],
+      "assumptions": [],
+      "risks": [
+        "High-priority gaps: Statistics, Machine learning",
+        "Timeline preference is shorter than the estimate",
+        "Estimates are planning guidance; no employment or completion dates are guaranteed."
+      ],
+      "needs_user_confirmation": [],
+      "provenance": [
+        {
+          "source": "user",
+          "kind": "career_evidence"
+        },
+        {
+          "source": "onet",
+          "kind": "role_benchmark",
+          "role": "Data Scientists",
+          "retrieved_at": "2026-06-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "constraints": {
+      "timezone": "America/Los_Angeles",
+      "weekly_minutes": 600,
+      "daily_windows": {
+        "0": [
+          {
+            "start": 1080,
+            "end": 1260
+          }
+        ],
+        "2": [
+          {
+            "start": 1080,
+            "end": 1260
+          }
+        ],
+        "4": [
+          {
+            "start": 1080,
+            "end": 1260
+          }
+        ],
+        "5": [
+          {
+            "start": 600,
+            "end": 780
+          }
+        ]
+      },
+      "preferred_days": [
+        0,
+        2,
+        4
+      ],
+      "max_session_minutes": 60,
+      "daily_limit_minutes": 180,
+      "buffer_percent": 15,
+      "horizon_days": 14,
+      "semesters": [],
+      "exam_periods": [
+        {
+          "label": "Midterms",
+          "start": "2026-12-07",
+          "end": "2026-12-11",
+          "capacity_percent": 50
+        }
+      ],
+      "application_deadlines": {},
+      "unavailable_dates": [],
+      "date_windows": {},
+      "weekly_overrides": {
+        "2026-12-07": 300
+      },
+      "commitments": [],
+      "learning_methods": [
+        "project",
+        "practice"
+      ],
+      "current_proficiency": {},
+      "priority_config": {
+        "relevance": 0.35,
+        "gap": 0.25,
+        "urgency": 0.25,
+        "downstream": 0.15,
+        "aging_bonus": 0.1,
+        "preference_bonus": 0.05
+      },
+      "ewma_alpha": 0.3
+    },
+    "objective_id": "gp_b6a7370cd4e40739",
+    "start": "2026-11-30",
+    "as_of": "2026-11-30",
+    "as_of_minute": 0,
+    "milestones": [
+      {
+        "id": "gp_9b410e5d0be4bf79",
+        "parent_id": "gp_b6a7370cd4e40739",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Demonstrate applied Statistics",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2026-11-30",
+        "end": "2027-07-30",
+        "source_horizon": "0-8 months"
+      },
+      {
+        "id": "gp_2bbcf9072ac3c009",
+        "parent_id": "gp_b6a7370cd4e40739",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-07-30",
+        "end": "2028-03-30",
+        "source_horizon": "8-16 months"
+      }
+    ],
+    "semester_goals": [
+      {
+        "id": "gp_539076766b770970",
+        "parent_id": "gp_9b410e5d0be4bf79",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Planning semester 1: Demonstrate applied Statistics",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2026-11-30",
+        "end": "2027-03-21"
+      },
+      {
+        "id": "gp_11cadb2e0c55e74c",
+        "parent_id": "gp_9b410e5d0be4bf79",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Planning semester 2: Demonstrate applied Statistics",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-03-22",
+        "end": "2027-07-11"
+      },
+      {
+        "id": "gp_f5c33510e6f68595",
+        "parent_id": "gp_9b410e5d0be4bf79",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Planning semester 3: Demonstrate applied Statistics",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-07-12",
+        "end": "2027-07-30"
+      },
+      {
+        "id": "gp_1893d357731dcd4f",
+        "parent_id": "gp_2bbcf9072ac3c009",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Planning semester 3: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-07-30",
+        "end": "2027-10-31"
+      },
+      {
+        "id": "gp_075fed1ae5a62198",
+        "parent_id": "gp_2bbcf9072ac3c009",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Planning semester 4: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-11-01",
+        "end": "2028-02-20"
+      },
+      {
+        "id": "gp_e5b57ae6b5b71594",
+        "parent_id": "gp_2bbcf9072ac3c009",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Planning semester 5: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2028-02-21",
+        "end": "2028-03-30"
+      },
+      {
+        "id": "gp_48e25e368b13c479",
+        "parent_id": "gp_2bbcf9072ac3c009",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Semester deliverables: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2026-11-30",
+        "end": "2027-03-21"
+      }
+    ],
+    "monthly_goals": [
+      {
+        "id": "gp_d27fab9887bf09c9",
+        "parent_id": "gp_539076766b770970",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Produce evidence toward: Demonstrate applied Statistics",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2026-11-30",
+        "end": "2026-11-30"
+      },
+      {
+        "id": "gp_26f2e723aac0f76b",
+        "parent_id": "gp_539076766b770970",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Produce evidence toward: Demonstrate applied Statistics",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2026-12-01",
+        "end": "2026-12-31"
+      },
+      {
+        "id": "gp_a235bc52e9abff7c",
+        "parent_id": "gp_539076766b770970",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Produce evidence toward: Demonstrate applied Statistics",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-01-01",
+        "end": "2027-01-31"
+      },
+      {
+        "id": "gp_46a4cfbe3f4ad5f2",
+        "parent_id": "gp_539076766b770970",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Produce evidence toward: Demonstrate applied Statistics",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-02-01",
+        "end": "2027-02-28"
+      },
+      {
+        "id": "gp_f04c03499bfff84f",
+        "parent_id": "gp_539076766b770970",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Produce evidence toward: Demonstrate applied Statistics",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-03-01",
+        "end": "2027-03-21"
+      },
+      {
+        "id": "gp_7e9902b66d638938",
+        "parent_id": "gp_11cadb2e0c55e74c",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Produce evidence toward: Demonstrate applied Statistics",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-03-22",
+        "end": "2027-03-31"
+      },
+      {
+        "id": "gp_bf7a49ccda978088",
+        "parent_id": "gp_11cadb2e0c55e74c",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Produce evidence toward: Demonstrate applied Statistics",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-04-01",
+        "end": "2027-04-30"
+      },
+      {
+        "id": "gp_8bef337c84bd17b1",
+        "parent_id": "gp_11cadb2e0c55e74c",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Produce evidence toward: Demonstrate applied Statistics",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-05-01",
+        "end": "2027-05-31"
+      },
+      {
+        "id": "gp_27048b8aa9ab78e7",
+        "parent_id": "gp_11cadb2e0c55e74c",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Produce evidence toward: Demonstrate applied Statistics",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-06-01",
+        "end": "2027-06-30"
+      },
+      {
+        "id": "gp_1fd2d41b22529ede",
+        "parent_id": "gp_11cadb2e0c55e74c",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Produce evidence toward: Demonstrate applied Statistics",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-07-01",
+        "end": "2027-07-11"
+      },
+      {
+        "id": "gp_f47446cce50a9f9a",
+        "parent_id": "gp_f5c33510e6f68595",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Produce evidence toward: Demonstrate applied Statistics",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-07-12",
+        "end": "2027-07-30"
+      },
+      {
+        "id": "gp_2ed3c4dffda57675",
+        "parent_id": "gp_1893d357731dcd4f",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Produce evidence toward: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-07-30",
+        "end": "2027-07-31"
+      },
+      {
+        "id": "gp_5cf6db858e0b816e",
+        "parent_id": "gp_1893d357731dcd4f",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Produce evidence toward: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-08-01",
+        "end": "2027-08-31"
+      },
+      {
+        "id": "gp_f6eeb36952e313b1",
+        "parent_id": "gp_1893d357731dcd4f",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Produce evidence toward: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-09-01",
+        "end": "2027-09-30"
+      },
+      {
+        "id": "gp_664d1cbe51d26f0c",
+        "parent_id": "gp_1893d357731dcd4f",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Produce evidence toward: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-10-01",
+        "end": "2027-10-31"
+      },
+      {
+        "id": "gp_ba9d2bbcc0a33b8f",
+        "parent_id": "gp_075fed1ae5a62198",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Produce evidence toward: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-11-01",
+        "end": "2027-11-30"
+      },
+      {
+        "id": "gp_5e0db0c731fdf33b",
+        "parent_id": "gp_075fed1ae5a62198",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Produce evidence toward: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-12-01",
+        "end": "2027-12-31"
+      },
+      {
+        "id": "gp_a641cfedd0f5cf7a",
+        "parent_id": "gp_075fed1ae5a62198",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Produce evidence toward: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2028-01-01",
+        "end": "2028-01-31"
+      },
+      {
+        "id": "gp_6673aef6b48a53ca",
+        "parent_id": "gp_075fed1ae5a62198",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Produce evidence toward: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2028-02-01",
+        "end": "2028-02-20"
+      },
+      {
+        "id": "gp_c9554d4de724d4e4",
+        "parent_id": "gp_e5b57ae6b5b71594",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Produce evidence toward: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2028-02-21",
+        "end": "2028-02-29"
+      },
+      {
+        "id": "gp_9ced8e748cebf4fe",
+        "parent_id": "gp_e5b57ae6b5b71594",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Produce evidence toward: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2028-03-01",
+        "end": "2028-03-30"
+      },
+      {
+        "id": "gp_33a788dc5da4255e",
+        "parent_id": "gp_48e25e368b13c479",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Produce evidence: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2026-11-30",
+        "end": "2026-11-30"
+      },
+      {
+        "id": "gp_b51eeeb8bfcce7ab",
+        "parent_id": "gp_48e25e368b13c479",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Produce evidence: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2026-12-01",
+        "end": "2026-12-31"
+      }
+    ],
+    "weekly_goals": [
+      {
+        "id": "gp_2b3ced7e4869d7c1",
+        "parent_id": "gp_d27fab9887bf09c9",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Deliver: Demonstrate applied Statistics",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2026-11-30",
+        "end": "2026-11-30"
+      },
+      {
+        "id": "gp_8b1913c84db19616",
+        "parent_id": "gp_2ed3c4dffda57675",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Deliver: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2027-07-30",
+        "end": "2027-07-31"
+      },
+      {
+        "id": "gp_b46a5f238a80c4ab",
+        "parent_id": "gp_d27fab9887bf09c9",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Complete scheduled deliverables: Demonstrate applied Statistics",
+        "success_criteria": [
+          "The report includes group sizes, observed difference, interval, seed and resample count.",
+          "Explain that this exercise uses a percentile bootstrap and list its limitations.",
+          "All three data-quality checks have recorded results.",
+          "The conclusion states uncertainty and does not infer causation from this synthetic dataset."
+        ],
+        "start": "2026-11-30",
+        "end": "2026-11-30"
+      },
+      {
+        "id": "gp_d31de4413ad6a0b6",
+        "parent_id": "gp_33a788dc5da4255e",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Complete scheduled deliverables: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Train/test IDs are disjoint and together cover every row.",
+          "The target and row ID are excluded from features; seed and missing counts are recorded.",
+          "The mean uses training targets only.",
+          "Saved RMSE matches a recomputation from saved predictions.",
+          "Preprocessing is fit only on training data.",
+          "Baseline and model metrics use the identical held-out rows.",
+          "Five training-fold scores and split settings are recorded.",
+          "Residuals can be traced to row IDs; no test-driven tuning is presented as independent evaluation."
+        ],
+        "start": "2026-11-30",
+        "end": "2026-11-30"
+      },
+      {
+        "id": "gp_084f23f4efe67ef9",
+        "parent_id": "gp_b51eeeb8bfcce7ab",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Complete scheduled deliverables: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Train/test IDs are disjoint and together cover every row.",
+          "The target and row ID are excluded from features; seed and missing counts are recorded.",
+          "The mean uses training targets only.",
+          "Saved RMSE matches a recomputation from saved predictions.",
+          "Preprocessing is fit only on training data.",
+          "Baseline and model metrics use the identical held-out rows.",
+          "Five training-fold scores and split settings are recorded.",
+          "Residuals can be traced to row IDs; no test-driven tuning is presented as independent evaluation."
+        ],
+        "start": "2026-12-01",
+        "end": "2026-12-06"
+      },
+      {
+        "id": "gp_d282f7112327aa9f",
+        "parent_id": "gp_26f2e723aac0f76b",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Complete scheduled deliverables: Demonstrate applied Statistics",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2026-12-01",
+        "end": "2026-12-06"
+      },
+      {
+        "id": "gp_09596ae648e1932c",
+        "parent_id": "gp_26f2e723aac0f76b",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Complete scheduled deliverables: Demonstrate applied Statistics",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2026-12-07",
+        "end": "2026-12-13"
+      },
+      {
+        "id": "gp_7efe42c748f21952",
+        "parent_id": "gp_b51eeeb8bfcce7ab",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Complete scheduled deliverables: Demonstrate applied Machine learning",
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "start": "2026-12-07",
+        "end": "2026-12-13"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "gp_e1b019f770ac660d",
+        "parent_id": "gp_b46a5f238a80c4ab",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Estimate a mean difference with a bootstrap interval; then audit assumptions and write an evidence-based conclusion \u2014 Statistics",
+        "description": "Exercise sequence for Demonstrate applied Statistics. Reuse demonstrated strengths; these are initial work samples, not proof of career mastery.",
+        "skill": "Statistics",
+        "gap_type": "confirmed_gap",
+        "category": "practice",
+        "estimated_minutes": 120,
+        "difficulty": 3,
+        "relevance": 0.8,
+        "gap_severity": 1.0,
+        "priority_score": 0.64,
+        "user_priority": 0.0,
+        "prerequisites": [],
+        "success_criteria": [
+          "The report includes group sizes, observed difference, interval, seed and resample count.",
+          "Explain that this exercise uses a percentile bootstrap and list its limitations.",
+          "All three data-quality checks have recorded results.",
+          "The conclusion states uncertainty and does not infer causation from this synthetic dataset."
+        ],
+        "mandatory": true,
+        "status": "completed",
+        "completed_minutes": 120,
+        "actual_minutes": 120,
+        "completed_on": "2026-11-30",
+        "evidence": "Evaluated work artifact with recorded rubric results",
+        "assessments": [],
+        "resources": [
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html"
+        ],
+        "created_on": "2026-11-30",
+        "schedule_ids": [],
+        "steps": [
+          {
+            "key": "uncertainty",
+            "action": "Estimate a mean difference with a bootstrap interval",
+            "minutes": 60,
+            "instructions": [
+              "Use cohort A and B scores from examples/materials/experiment.csv.",
+              "Resample within each cohort 1000 times with replacement using seed 42.",
+              "For each resample calculate mean(B)-mean(A); report the 2.5th and 97.5th percentiles."
+            ],
+            "deliverable": "bootstrap_results.csv and uncertainty_report.txt",
+            "checks": [
+              "The report includes group sizes, observed difference, interval, seed and resample count.",
+              "Explain that this exercise uses a percentile bootstrap and list its limitations."
+            ]
+          },
+          {
+            "key": "assumptions",
+            "action": "Audit assumptions and write an evidence-based conclusion",
+            "minutes": 60,
+            "instructions": [
+              "Check for missing scores, outliers and repeated participant IDs.",
+              "Compare the observed group difference with its uncertainty interval.",
+              "Write a 200-word conclusion that separates association from causation and identifies one sensitivity check."
+            ],
+            "deliverable": "assumption_audit.txt and conclusion.txt",
+            "checks": [
+              "All three data-quality checks have recorded results.",
+              "The conclusion states uncertainty and does not infer causation from this synthetic dataset."
+            ]
+          }
+        ],
+        "guidance_source": "curated"
+      },
+      {
+        "id": "gp_96261572b5e8b4f5",
+        "parent_id": "gp_d282f7112327aa9f",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Evaluate the difference between two groups; then evaluate project 2 and record revisions",
+        "description": "Exercise sequence for Demonstrate applied Statistics. Reuse demonstrated strengths; these are initial work samples, not proof of career mastery.",
+        "skill": "",
+        "category": "project",
+        "estimated_minutes": 240,
+        "difficulty": 2,
+        "relevance": 0.8,
+        "gap_severity": 0.5,
+        "priority_score": 0.24453791,
+        "user_priority": 0.0,
+        "prerequisites": [
+          "gp_e1b019f770ac660d"
+        ],
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "mandatory": true,
+        "status": "pending",
+        "completed_minutes": 0,
+        "actual_minutes": 0,
+        "evidence": "",
+        "assessments": [],
+        "resources": [
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html"
+        ],
+        "created_on": "2026-11-30",
+        "schedule_ids": [
+          "gp_9b9b92b45b17e033",
+          "gp_9ebb45339e905d81",
+          "gp_24452df0775ecae3",
+          "gp_05d6a9956b1c02cb",
+          "gp_39ea5e49da2e407c"
+        ],
+        "steps": [
+          {
+            "key": "project-1-build",
+            "action": "Evaluate the difference between two groups",
+            "minutes": 60,
+            "instructions": [
+              "Start from examples/materials/experiment.csv.",
+              "Estimate mean(B)-mean(A), quantify bootstrap uncertainty, and document sampling assumptions.",
+              "Connect the work to the source requirement: Demonstrate applied Statistics."
+            ],
+            "deliverable": "project_1/artifact and project_1/README.txt",
+            "checks": [
+              "The artifact implements this scope: Estimate mean(B)-mean(A), quantify bootstrap uncertainty, and document sampling assumptions.",
+              "The README records inputs, commands, assumptions and output."
+            ]
+          },
+          {
+            "key": "project-1-evaluate",
+            "action": "Evaluate project 1 and record revisions",
+            "minutes": 60,
+            "instructions": [
+              "Reproduce the artifact from its instructions.",
+              "Check every source criterion: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+              "Request feedback from a consenting reviewer; record pending feedback if unavailable rather than invent it."
+            ],
+            "deliverable": "project_1/evaluation_checklist.txt and revision_log.txt",
+            "checks": [
+              "Each criterion is mapped to evidence or marked pending.",
+              "Reviewer feedback is attributed accurately; unresolved requirements stay open."
+            ]
+          },
+          {
+            "key": "project-2-build",
+            "action": "Audit the sensitivity of a group comparison",
+            "minutes": 60,
+            "instructions": [
+              "Start from examples/materials/experiment_replication.csv.",
+              "Analyze a separately generated sample; compare mean and median differences and report uncertainty.",
+              "Connect the work to the source requirement: Demonstrate applied Statistics."
+            ],
+            "deliverable": "project_2/artifact and project_2/README.txt",
+            "checks": [
+              "The artifact implements this scope: Analyze a separately generated sample; compare mean and median differences and report uncertainty.",
+              "The README records inputs, commands, assumptions and output."
+            ]
+          },
+          {
+            "key": "project-2-evaluate",
+            "action": "Evaluate project 2 and record revisions",
+            "minutes": 60,
+            "instructions": [
+              "Reproduce the artifact from its instructions.",
+              "Check every source criterion: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+              "Request feedback from a consenting reviewer; record pending feedback if unavailable rather than invent it."
+            ],
+            "deliverable": "project_2/evaluation_checklist.txt and revision_log.txt",
+            "checks": [
+              "Each criterion is mapped to evidence or marked pending.",
+              "Reviewer feedback is attributed accurately; unresolved requirements stay open."
+            ]
+          }
+        ],
+        "guidance_source": "curated"
+      },
+      {
+        "id": "gp_2b2258062ae8efe9",
+        "parent_id": "gp_09596ae648e1932c",
+        "milestone_id": "gp_9b410e5d0be4bf79",
+        "source_waypoint": 0,
+        "title": "Map milestone evidence and record reviewer feedback",
+        "description": "Obtain feedback on the deliverable and record revisions against the rubric.",
+        "skill": "",
+        "category": "review",
+        "estimated_minutes": 60,
+        "difficulty": 2,
+        "relevance": 0.8,
+        "gap_severity": 0.5,
+        "priority_score": 0.28637825,
+        "user_priority": 0.0,
+        "prerequisites": [
+          "gp_96261572b5e8b4f5"
+        ],
+        "success_criteria": [
+          "Every source criterion has a cited artifact or a pending status.",
+          "The source criterion wording is preserved.",
+          "Feedback is attributed and not fabricated.",
+          "Two improvements name a concrete artifact and change."
+        ],
+        "mandatory": true,
+        "status": "pending",
+        "completed_minutes": 0,
+        "actual_minutes": 0,
+        "evidence": "",
+        "assessments": [],
+        "resources": [],
+        "created_on": "2026-11-30",
+        "schedule_ids": [
+          "gp_9fe1dd8f9b3fc422",
+          "gp_b1080caa037821ce"
+        ],
+        "steps": [
+          {
+            "key": "review-evidence",
+            "action": "Check the evidence against the source milestone rubric",
+            "minutes": 30,
+            "instructions": [
+              "Open the completed deliverables and their evaluation checklists.",
+              "Map every source criterion to an artifact: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+              "Mark missing evidence explicitly; do not mark a source milestone achieved from elapsed study time."
+            ],
+            "deliverable": "milestone_evidence_map.txt",
+            "checks": [
+              "Every source criterion has a cited artifact or a pending status.",
+              "The source criterion wording is preserved."
+            ]
+          },
+          {
+            "key": "feedback",
+            "action": "Request feedback and document the next revision",
+            "minutes": 30,
+            "instructions": [
+              "Ask an appropriate consenting reviewer to assess the mapped evidence.",
+              "Record real feedback or pending reviewer availability; list the next two improvements."
+            ],
+            "deliverable": "reviewer_feedback.txt and next_revision.txt",
+            "checks": [
+              "Feedback is attributed and not fabricated.",
+              "Two improvements name a concrete artifact and change."
+            ]
+          }
+        ],
+        "guidance_source": "curated"
+      },
+      {
+        "id": "gp_aa6795b28ee9b016",
+        "parent_id": "gp_d31de4413ad6a0b6",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Create a leakage-safe train/test split; then check cross-validation variation and residuals \u2014 Machine learning",
+        "description": "Exercise sequence for Demonstrate applied Machine learning. Reuse demonstrated strengths; these are initial work samples, not proof of career mastery.",
+        "skill": "Machine learning",
+        "gap_type": "confirmed_gap",
+        "category": "practice",
+        "estimated_minutes": 210,
+        "difficulty": 1,
+        "relevance": 0.8,
+        "gap_severity": 1.0,
+        "priority_score": 0.32812867,
+        "user_priority": 0.0,
+        "prerequisites": [],
+        "success_criteria": [
+          "Train/test IDs are disjoint and together cover every row.",
+          "The target and row ID are excluded from features; seed and missing counts are recorded.",
+          "The mean uses training targets only.",
+          "Saved RMSE matches a recomputation from saved predictions.",
+          "Preprocessing is fit only on training data.",
+          "Baseline and model metrics use the identical held-out rows.",
+          "Five training-fold scores and split settings are recorded.",
+          "Residuals can be traced to row IDs; no test-driven tuning is presented as independent evaluation."
+        ],
+        "mandatory": true,
+        "status": "pending",
+        "completed_minutes": 0,
+        "actual_minutes": 0,
+        "evidence": "",
+        "assessments": [],
+        "resources": [
+          "https://scikit-learn.org/stable/common_pitfalls.html",
+          "https://scikit-learn.org/stable/modules/model_evaluation.html"
+        ],
+        "created_on": "2026-11-30",
+        "schedule_ids": [
+          "gp_42aa28a1894b3d77",
+          "gp_1f3c8c396668869b",
+          "gp_3d203da67aa7f7d7",
+          "gp_325296a8ec9149db",
+          "gp_0ad825a9e6307199"
+        ],
+        "steps": [
+          {
+            "key": "split",
+            "action": "Create a leakage-safe train/test split",
+            "minutes": 45,
+            "instructions": [
+              "Open examples/materials/regression.csv; predict outcome from input_a and input_b.",
+              "Shuffle row IDs with seed 42, reserve 20% as test data, and save both ID lists.",
+              "Exclude row_id and outcome from the features; inspect missing values on training data only."
+            ],
+            "deliverable": "split.json and data_audit.txt",
+            "checks": [
+              "Train/test IDs are disjoint and together cover every row.",
+              "The target and row ID are excluded from features; seed and missing counts are recorded."
+            ]
+          },
+          {
+            "key": "baseline",
+            "action": "Measure a mean-prediction baseline",
+            "minutes": 45,
+            "instructions": [
+              "Predict the training-target mean for every held-out row.",
+              "Compute held-out RMSE as sqrt(mean((actual - predicted)^2)).",
+              "Save row-level predictions and the baseline RMSE."
+            ],
+            "deliverable": "baseline_predictions.csv and baseline_metrics.json",
+            "checks": [
+              "The mean uses training targets only.",
+              "Saved RMSE matches a recomputation from saved predictions."
+            ]
+          },
+          {
+            "key": "pipeline",
+            "action": "Fit and evaluate a regression pipeline",
+            "minutes": 60,
+            "instructions": [
+              "Fit missing-value imputation and a linear regression on training rows only.",
+              "Use the unchanged test IDs to produce predictions.",
+              "Compare model RMSE against the saved mean baseline; report the result even if it is worse."
+            ],
+            "deliverable": "model_pipeline.py and comparison.csv",
+            "checks": [
+              "Preprocessing is fit only on training data.",
+              "Baseline and model metrics use the identical held-out rows."
+            ]
+          },
+          {
+            "key": "validation",
+            "action": "Check cross-validation variation and residuals",
+            "minutes": 60,
+            "instructions": [
+              "Keep test rows untouched; run five-fold cross-validation on training rows.",
+              "Report fold RMSE values and their mean/spread.",
+              "Inspect the five largest held-out residuals and write two plausible limitations."
+            ],
+            "deliverable": "validation_report.txt and residuals.csv",
+            "checks": [
+              "Five training-fold scores and split settings are recorded.",
+              "Residuals can be traced to row IDs; no test-driven tuning is presented as independent evaluation."
+            ]
+          }
+        ],
+        "guidance_source": "curated"
+      },
+      {
+        "id": "gp_9ecad55b20213f69",
+        "parent_id": "gp_7efe42c748f21952",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Compare a regression model with a mean baseline; then evaluate project 2 and record revisions",
+        "description": "Exercise sequence for Demonstrate applied Machine learning. Reuse demonstrated strengths; these are initial work samples, not proof of career mastery.",
+        "skill": "",
+        "category": "project",
+        "estimated_minutes": 240,
+        "difficulty": 2,
+        "relevance": 0.8,
+        "gap_severity": 0.5,
+        "priority_score": 0.24453791,
+        "user_priority": 0.0,
+        "prerequisites": [
+          "gp_aa6795b28ee9b016"
+        ],
+        "success_criteria": [
+          "Complete two evaluated projects using it",
+          "Get feedback from someone working in the target role"
+        ],
+        "mandatory": true,
+        "status": "pending",
+        "completed_minutes": 0,
+        "actual_minutes": 0,
+        "evidence": "",
+        "assessments": [],
+        "resources": [
+          "https://scikit-learn.org/stable/common_pitfalls.html",
+          "https://scikit-learn.org/stable/modules/model_evaluation.html"
+        ],
+        "created_on": "2026-11-30",
+        "schedule_ids": [
+          "gp_081bd25799883548",
+          "gp_0932ebb7a2bfed17",
+          "gp_ccf1d97285d572f9"
+        ],
+        "steps": [
+          {
+            "key": "project-1-build",
+            "action": "Compare a regression model with a mean baseline",
+            "minutes": 60,
+            "instructions": [
+              "Start from examples/materials/regression.csv.",
+              "Use a fixed 80/20 split, train-only preprocessing, held-out RMSE and row-level residuals.",
+              "Connect the work to the source requirement: Demonstrate applied Machine learning."
+            ],
+            "deliverable": "project_1/artifact and project_1/README.txt",
+            "checks": [
+              "The artifact implements this scope: Use a fixed 80/20 split, train-only preprocessing, held-out RMSE and row-level residuals.",
+              "The README records inputs, commands, assumptions and output."
+            ]
+          },
+          {
+            "key": "project-1-evaluate",
+            "action": "Evaluate project 1 and record revisions",
+            "minutes": 60,
+            "instructions": [
+              "Reproduce the artifact from its instructions.",
+              "Check every source criterion: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+              "Request feedback from a consenting reviewer; record pending feedback if unavailable rather than invent it."
+            ],
+            "deliverable": "project_1/evaluation_checklist.txt and revision_log.txt",
+            "checks": [
+              "Each criterion is mapped to evidence or marked pending.",
+              "Reviewer feedback is attributed accurately; unresolved requirements stay open."
+            ]
+          },
+          {
+            "key": "project-2-build",
+            "action": "Repeat the regression evaluation on a distinct target",
+            "minutes": 60,
+            "instructions": [
+              "Start from examples/materials/regression.csv.",
+              "Predict secondary_outcome; exclude both outcome columns from features. Use different saved split IDs. Treat this as a second synthetic exercise, not independent real-world portfolio evidence.",
+              "Connect the work to the source requirement: Demonstrate applied Machine learning."
+            ],
+            "deliverable": "project_2/artifact and project_2/README.txt",
+            "checks": [
+              "The artifact implements this scope: Predict secondary_outcome; exclude both outcome columns from features. Use different saved split IDs. Treat this as a second synthetic exercise, not independent real-world portfolio evidence.",
+              "The README records inputs, commands, assumptions and output."
+            ]
+          },
+          {
+            "key": "project-2-evaluate",
+            "action": "Evaluate project 2 and record revisions",
+            "minutes": 60,
+            "instructions": [
+              "Reproduce the artifact from its instructions.",
+              "Check every source criterion: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+              "Request feedback from a consenting reviewer; record pending feedback if unavailable rather than invent it."
+            ],
+            "deliverable": "project_2/evaluation_checklist.txt and revision_log.txt",
+            "checks": [
+              "Each criterion is mapped to evidence or marked pending.",
+              "Reviewer feedback is attributed accurately; unresolved requirements stay open."
+            ]
+          }
+        ],
+        "guidance_source": "curated"
+      },
+      {
+        "id": "gp_1f365e391c786b73",
+        "parent_id": "gp_7efe42c748f21952",
+        "milestone_id": "gp_2bbcf9072ac3c009",
+        "source_waypoint": 1,
+        "title": "Map milestone evidence and record reviewer feedback",
+        "description": "Obtain feedback on the deliverable and record revisions against the rubric.",
+        "skill": "",
+        "category": "review",
+        "estimated_minutes": 60,
+        "difficulty": 2,
+        "relevance": 0.8,
+        "gap_severity": 0.5,
+        "priority_score": 0.28637825,
+        "user_priority": 0.0,
+        "prerequisites": [
+          "gp_9ecad55b20213f69"
+        ],
+        "success_criteria": [
+          "Every source criterion has a cited artifact or a pending status.",
+          "The source criterion wording is preserved.",
+          "Feedback is attributed and not fabricated.",
+          "Two improvements name a concrete artifact and change."
+        ],
+        "mandatory": true,
+        "status": "pending",
+        "completed_minutes": 0,
+        "actual_minutes": 0,
+        "evidence": "",
+        "assessments": [],
+        "resources": [],
+        "created_on": "2026-11-30",
+        "schedule_ids": [],
+        "steps": [
+          {
+            "key": "review-evidence",
+            "action": "Check the evidence against the source milestone rubric",
+            "minutes": 30,
+            "instructions": [
+              "Open the completed deliverables and their evaluation checklists.",
+              "Map every source criterion to an artifact: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+              "Mark missing evidence explicitly; do not mark a source milestone achieved from elapsed study time."
+            ],
+            "deliverable": "milestone_evidence_map.txt",
+            "checks": [
+              "Every source criterion has a cited artifact or a pending status.",
+              "The source criterion wording is preserved."
+            ]
+          },
+          {
+            "key": "feedback",
+            "action": "Request feedback and document the next revision",
+            "minutes": 30,
+            "instructions": [
+              "Ask an appropriate consenting reviewer to assess the mapped evidence.",
+              "Record real feedback or pending reviewer availability; list the next two improvements."
+            ],
+            "deliverable": "reviewer_feedback.txt and next_revision.txt",
+            "checks": [
+              "Feedback is attributed and not fabricated.",
+              "Two improvements name a concrete artifact and change."
+            ]
+          }
+        ],
+        "guidance_source": "curated"
+      }
+    ],
+    "sessions": [
+      {
+        "id": "gp_42aa28a1894b3d77",
+        "task_id": "gp_aa6795b28ee9b016",
+        "weekly_goal_id": "gp_d31de4413ad6a0b6",
+        "date": "2026-11-30",
+        "start": 1080,
+        "end": 1125,
+        "minutes": 45,
+        "status": "planned",
+        "actual_minutes": 0,
+        "step_key": "split",
+        "action": "Create a leakage-safe train/test split",
+        "instructions": [
+          "Open examples/materials/regression.csv; predict outcome from input_a and input_b.",
+          "Shuffle row IDs with seed 42, reserve 20% as test data, and save both ID lists.",
+          "Exclude row_id and outcome from the features; inspect missing values on training data only."
+        ],
+        "deliverable": "split.json and data_audit.txt",
+        "checks": [
+          "Train/test IDs are disjoint and together cover every row.",
+          "The target and row ID are excluded from features; seed and missing counts are recorded."
+        ],
+        "effort_start": 0,
+        "effort_end": 45
+      },
+      {
+        "id": "gp_1f3c8c396668869b",
+        "task_id": "gp_aa6795b28ee9b016",
+        "weekly_goal_id": "gp_d31de4413ad6a0b6",
+        "date": "2026-11-30",
+        "start": 1125,
+        "end": 1140,
+        "minutes": 15,
+        "status": "planned",
+        "actual_minutes": 0,
+        "step_key": "baseline",
+        "action": "Measure a mean-prediction baseline",
+        "instructions": [
+          "Predict the training-target mean for every held-out row.",
+          "Compute held-out RMSE as sqrt(mean((actual - predicted)^2)).",
+          "Save row-level predictions and the baseline RMSE."
+        ],
+        "deliverable": "baseline_predictions.csv and baseline_metrics.json",
+        "checks": [
+          "The mean uses training targets only.",
+          "Saved RMSE matches a recomputation from saved predictions."
+        ],
+        "effort_start": 45,
+        "effort_end": 60
+      },
+      {
+        "id": "gp_3d203da67aa7f7d7",
+        "task_id": "gp_aa6795b28ee9b016",
+        "weekly_goal_id": "gp_084f23f4efe67ef9",
+        "date": "2026-12-02",
+        "start": 1080,
+        "end": 1110,
+        "minutes": 30,
+        "status": "planned",
+        "actual_minutes": 0,
+        "step_key": "baseline",
+        "action": "Measure a mean-prediction baseline",
+        "instructions": [
+          "Predict the training-target mean for every held-out row.",
+          "Compute held-out RMSE as sqrt(mean((actual - predicted)^2)).",
+          "Save row-level predictions and the baseline RMSE."
+        ],
+        "deliverable": "baseline_predictions.csv and baseline_metrics.json",
+        "checks": [
+          "The mean uses training targets only.",
+          "Saved RMSE matches a recomputation from saved predictions."
+        ],
+        "effort_start": 60,
+        "effort_end": 90
+      },
+      {
+        "id": "gp_325296a8ec9149db",
+        "task_id": "gp_aa6795b28ee9b016",
+        "weekly_goal_id": "gp_084f23f4efe67ef9",
+        "date": "2026-12-02",
+        "start": 1110,
+        "end": 1170,
+        "minutes": 60,
+        "status": "planned",
+        "actual_minutes": 0,
+        "step_key": "pipeline",
+        "action": "Fit and evaluate a regression pipeline",
+        "instructions": [
+          "Fit missing-value imputation and a linear regression on training rows only.",
+          "Use the unchanged test IDs to produce predictions.",
+          "Compare model RMSE against the saved mean baseline; report the result even if it is worse."
+        ],
+        "deliverable": "model_pipeline.py and comparison.csv",
+        "checks": [
+          "Preprocessing is fit only on training data.",
+          "Baseline and model metrics use the identical held-out rows."
+        ],
+        "effort_start": 90,
+        "effort_end": 150
+      },
+      {
+        "id": "gp_0ad825a9e6307199",
+        "task_id": "gp_aa6795b28ee9b016",
+        "weekly_goal_id": "gp_084f23f4efe67ef9",
+        "date": "2026-12-02",
+        "start": 1170,
+        "end": 1230,
+        "minutes": 60,
+        "status": "planned",
+        "actual_minutes": 0,
+        "step_key": "validation",
+        "action": "Check cross-validation variation and residuals",
+        "instructions": [
+          "Keep test rows untouched; run five-fold cross-validation on training rows.",
+          "Report fold RMSE values and their mean/spread.",
+          "Inspect the five largest held-out residuals and write two plausible limitations."
+        ],
+        "deliverable": "validation_report.txt and residuals.csv",
+        "checks": [
+          "Five training-fold scores and split settings are recorded.",
+          "Residuals can be traced to row IDs; no test-driven tuning is presented as independent evaluation."
+        ],
+        "effort_start": 150,
+        "effort_end": 210
+      },
+      {
+        "id": "gp_9b9b92b45b17e033",
+        "task_id": "gp_96261572b5e8b4f5",
+        "weekly_goal_id": "gp_d282f7112327aa9f",
+        "date": "2026-12-02",
+        "start": 1230,
+        "end": 1260,
+        "minutes": 30,
+        "status": "planned",
+        "actual_minutes": 0,
+        "step_key": "project-1-build",
+        "action": "Evaluate the difference between two groups",
+        "instructions": [
+          "Start from examples/materials/experiment.csv.",
+          "Estimate mean(B)-mean(A), quantify bootstrap uncertainty, and document sampling assumptions.",
+          "Connect the work to the source requirement: Demonstrate applied Statistics."
+        ],
+        "deliverable": "project_1/artifact and project_1/README.txt",
+        "checks": [
+          "The artifact implements this scope: Estimate mean(B)-mean(A), quantify bootstrap uncertainty, and document sampling assumptions.",
+          "The README records inputs, commands, assumptions and output."
+        ],
+        "effort_start": 0,
+        "effort_end": 30
+      },
+      {
+        "id": "gp_9ebb45339e905d81",
+        "task_id": "gp_96261572b5e8b4f5",
+        "weekly_goal_id": "gp_d282f7112327aa9f",
+        "date": "2026-12-04",
+        "start": 1080,
+        "end": 1110,
+        "minutes": 30,
+        "status": "planned",
+        "actual_minutes": 0,
+        "step_key": "project-1-build",
+        "action": "Evaluate the difference between two groups",
+        "instructions": [
+          "Start from examples/materials/experiment.csv.",
+          "Estimate mean(B)-mean(A), quantify bootstrap uncertainty, and document sampling assumptions.",
+          "Connect the work to the source requirement: Demonstrate applied Statistics."
+        ],
+        "deliverable": "project_1/artifact and project_1/README.txt",
+        "checks": [
+          "The artifact implements this scope: Estimate mean(B)-mean(A), quantify bootstrap uncertainty, and document sampling assumptions.",
+          "The README records inputs, commands, assumptions and output."
+        ],
+        "effort_start": 30,
+        "effort_end": 60
+      },
+      {
+        "id": "gp_24452df0775ecae3",
+        "task_id": "gp_96261572b5e8b4f5",
+        "weekly_goal_id": "gp_d282f7112327aa9f",
+        "date": "2026-12-04",
+        "start": 1110,
+        "end": 1170,
+        "minutes": 60,
+        "status": "planned",
+        "actual_minutes": 0,
+        "step_key": "project-1-evaluate",
+        "action": "Evaluate project 1 and record revisions",
+        "instructions": [
+          "Reproduce the artifact from its instructions.",
+          "Check every source criterion: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+          "Request feedback from a consenting reviewer; record pending feedback if unavailable rather than invent it."
+        ],
+        "deliverable": "project_1/evaluation_checklist.txt and revision_log.txt",
+        "checks": [
+          "Each criterion is mapped to evidence or marked pending.",
+          "Reviewer feedback is attributed accurately; unresolved requirements stay open."
+        ],
+        "effort_start": 60,
+        "effort_end": 120
+      },
+      {
+        "id": "gp_05d6a9956b1c02cb",
+        "task_id": "gp_96261572b5e8b4f5",
+        "weekly_goal_id": "gp_d282f7112327aa9f",
+        "date": "2026-12-04",
+        "start": 1170,
+        "end": 1230,
+        "minutes": 60,
+        "status": "planned",
+        "actual_minutes": 0,
+        "step_key": "project-2-build",
+        "action": "Audit the sensitivity of a group comparison",
+        "instructions": [
+          "Start from examples/materials/experiment_replication.csv.",
+          "Analyze a separately generated sample; compare mean and median differences and report uncertainty.",
+          "Connect the work to the source requirement: Demonstrate applied Statistics."
+        ],
+        "deliverable": "project_2/artifact and project_2/README.txt",
+        "checks": [
+          "The artifact implements this scope: Analyze a separately generated sample; compare mean and median differences and report uncertainty.",
+          "The README records inputs, commands, assumptions and output."
+        ],
+        "effort_start": 120,
+        "effort_end": 180
+      },
+      {
+        "id": "gp_39ea5e49da2e407c",
+        "task_id": "gp_96261572b5e8b4f5",
+        "weekly_goal_id": "gp_09596ae648e1932c",
+        "date": "2026-12-07",
+        "start": 1080,
+        "end": 1140,
+        "minutes": 60,
+        "status": "planned",
+        "actual_minutes": 0,
+        "step_key": "project-2-evaluate",
+        "action": "Evaluate project 2 and record revisions",
+        "instructions": [
+          "Reproduce the artifact from its instructions.",
+          "Check every source criterion: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+          "Request feedback from a consenting reviewer; record pending feedback if unavailable rather than invent it."
+        ],
+        "deliverable": "project_2/evaluation_checklist.txt and revision_log.txt",
+        "checks": [
+          "Each criterion is mapped to evidence or marked pending.",
+          "Reviewer feedback is attributed accurately; unresolved requirements stay open."
+        ],
+        "effort_start": 180,
+        "effort_end": 240
+      },
+      {
+        "id": "gp_9fe1dd8f9b3fc422",
+        "task_id": "gp_2b2258062ae8efe9",
+        "weekly_goal_id": "gp_09596ae648e1932c",
+        "date": "2026-12-07",
+        "start": 1140,
+        "end": 1170,
+        "minutes": 30,
+        "status": "planned",
+        "actual_minutes": 0,
+        "step_key": "review-evidence",
+        "action": "Check the evidence against the source milestone rubric",
+        "instructions": [
+          "Open the completed deliverables and their evaluation checklists.",
+          "Map every source criterion to an artifact: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+          "Mark missing evidence explicitly; do not mark a source milestone achieved from elapsed study time."
+        ],
+        "deliverable": "milestone_evidence_map.txt",
+        "checks": [
+          "Every source criterion has a cited artifact or a pending status.",
+          "The source criterion wording is preserved."
+        ],
+        "effort_start": 0,
+        "effort_end": 30
+      },
+      {
+        "id": "gp_b1080caa037821ce",
+        "task_id": "gp_2b2258062ae8efe9",
+        "weekly_goal_id": "gp_09596ae648e1932c",
+        "date": "2026-12-09",
+        "start": 1080,
+        "end": 1110,
+        "minutes": 30,
+        "status": "planned",
+        "actual_minutes": 0,
+        "step_key": "feedback",
+        "action": "Request feedback and document the next revision",
+        "instructions": [
+          "Ask an appropriate consenting reviewer to assess the mapped evidence.",
+          "Record real feedback or pending reviewer availability; list the next two improvements."
+        ],
+        "deliverable": "reviewer_feedback.txt and next_revision.txt",
+        "checks": [
+          "Feedback is attributed and not fabricated.",
+          "Two improvements name a concrete artifact and change."
+        ],
+        "effort_start": 30,
+        "effort_end": 60
+      },
+      {
+        "id": "gp_081bd25799883548",
+        "task_id": "gp_9ecad55b20213f69",
+        "weekly_goal_id": "gp_7efe42c748f21952",
+        "date": "2026-12-09",
+        "start": 1110,
+        "end": 1170,
+        "minutes": 60,
+        "status": "planned",
+        "actual_minutes": 0,
+        "step_key": "project-1-build",
+        "action": "Compare a regression model with a mean baseline",
+        "instructions": [
+          "Start from examples/materials/regression.csv.",
+          "Use a fixed 80/20 split, train-only preprocessing, held-out RMSE and row-level residuals.",
+          "Connect the work to the source requirement: Demonstrate applied Machine learning."
+        ],
+        "deliverable": "project_1/artifact and project_1/README.txt",
+        "checks": [
+          "The artifact implements this scope: Use a fixed 80/20 split, train-only preprocessing, held-out RMSE and row-level residuals.",
+          "The README records inputs, commands, assumptions and output."
+        ],
+        "effort_start": 0,
+        "effort_end": 60
+      },
+      {
+        "id": "gp_0932ebb7a2bfed17",
+        "task_id": "gp_9ecad55b20213f69",
+        "weekly_goal_id": "gp_7efe42c748f21952",
+        "date": "2026-12-11",
+        "start": 1080,
+        "end": 1140,
+        "minutes": 60,
+        "status": "planned",
+        "actual_minutes": 0,
+        "step_key": "project-1-evaluate",
+        "action": "Evaluate project 1 and record revisions",
+        "instructions": [
+          "Reproduce the artifact from its instructions.",
+          "Check every source criterion: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+          "Request feedback from a consenting reviewer; record pending feedback if unavailable rather than invent it."
+        ],
+        "deliverable": "project_1/evaluation_checklist.txt and revision_log.txt",
+        "checks": [
+          "Each criterion is mapped to evidence or marked pending.",
+          "Reviewer feedback is attributed accurately; unresolved requirements stay open."
+        ],
+        "effort_start": 60,
+        "effort_end": 120
+      },
+      {
+        "id": "gp_ccf1d97285d572f9",
+        "task_id": "gp_9ecad55b20213f69",
+        "weekly_goal_id": "gp_7efe42c748f21952",
+        "date": "2026-12-11",
+        "start": 1140,
+        "end": 1155,
+        "minutes": 15,
+        "status": "planned",
+        "actual_minutes": 0,
+        "step_key": "project-2-build",
+        "action": "Repeat the regression evaluation on a distinct target",
+        "instructions": [
+          "Start from examples/materials/regression.csv.",
+          "Predict secondary_outcome; exclude both outcome columns from features. Use different saved split IDs. Treat this as a second synthetic exercise, not independent real-world portfolio evidence.",
+          "Connect the work to the source requirement: Demonstrate applied Machine learning."
+        ],
+        "deliverable": "project_2/artifact and project_2/README.txt",
+        "checks": [
+          "The artifact implements this scope: Predict secondary_outcome; exclude both outcome columns from features. Use different saved split IDs. Treat this as a second synthetic exercise, not independent real-world portfolio evidence.",
+          "The README records inputs, commands, assumptions and output."
+        ],
+        "effort_start": 120,
+        "effort_end": 135
+      }
+    ],
+    "history": [],
+    "graph": {
+      "nodes": [
+        "gp_e1b019f770ac660d",
+        "gp_96261572b5e8b4f5",
+        "gp_2b2258062ae8efe9",
+        "gp_aa6795b28ee9b016",
+        "gp_9ecad55b20213f69",
+        "gp_1f365e391c786b73"
+      ],
+      "edges": [
+        [
+          "gp_e1b019f770ac660d",
+          "gp_96261572b5e8b4f5"
+        ],
+        [
+          "gp_aa6795b28ee9b016",
+          "gp_9ecad55b20213f69"
+        ],
+        [
+          "gp_96261572b5e8b4f5",
+          "gp_2b2258062ae8efe9"
+        ],
+        [
+          "gp_9ecad55b20213f69",
+          "gp_1f365e391c786b73"
+        ]
+      ],
+      "topological_order": [
+        "gp_e1b019f770ac660d",
+        "gp_aa6795b28ee9b016",
+        "gp_96261572b5e8b4f5",
+        "gp_9ecad55b20213f69",
+        "gp_2b2258062ae8efe9",
+        "gp_1f365e391c786b73"
+      ],
+      "eligible": [
+        "gp_aa6795b28ee9b016",
+        "gp_96261572b5e8b4f5"
+      ],
+      "blocked": [
+        "gp_9ecad55b20213f69",
+        "gp_2b2258062ae8efe9",
+        "gp_1f365e391c786b73"
+      ],
+      "parallel_groups": [
+        [
+          "gp_aa6795b28ee9b016"
+        ],
+        [
+          "gp_96261572b5e8b4f5",
+          "gp_9ecad55b20213f69"
+        ],
+        [
+          "gp_2b2258062ae8efe9",
+          "gp_1f365e391c786b73"
+        ]
+      ],
+      "downstream_importance": {
+        "gp_e1b019f770ac660d": 0.4,
+        "gp_aa6795b28ee9b016": 0.4,
+        "gp_96261572b5e8b4f5": 0.2,
+        "gp_9ecad55b20213f69": 0.2,
+        "gp_2b2258062ae8efe9": 0.0,
+        "gp_1f365e391c786b73": 0.0
+      }
+    },
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "conflicts": [],
+      "warnings": [
+        "Greedy allocation is deterministic, not proof of a globally optimal schedule."
+      ]
+    },
+    "performance": 0.7999999999999999,
+    "missed_count": 1,
+    "sustainable_percent": 100,
+    "processed_feedback": [
+      "demo-missed-001"
+    ],
+    "feedback_audit": [
+      {
+        "feedback_id": "demo-missed-001",
+        "observed_on": "2026-11-30",
+        "unallocated_actual_minutes": 120,
+        "reported_reasons": [
+          "unspecified",
+          "scheduling_conflict"
+        ]
+      }
+    ],
+    "revisions": [
+      {
+        "version": 1,
+        "date": "2026-11-30",
+        "reason": "Student confirmed the reviewed revision",
+        "changes": [
+          "Rolling-horizon refresh"
+        ]
+      },
+      {
+        "version": 2,
+        "date": "2026-11-30",
+        "reason": "Student confirmed the reviewed revision",
+        "changes": [
+          "gp_e1b019f770ac660d: completed; preserved cumulative evidence and effort.",
+          "Reschedule unfinished work for gp_96261572b5e8b4f5; reported cause: scheduling_conflict.",
+          "Updated planning availability/constraints from feedback.",
+          "Adapted to validated progress feedback"
+        ]
+      }
+    ],
+    "changes": [],
+    "assumptions": [
+      "Initial task effort and priority weights are engineering estimates, not validated forecasts.",
+      "Source horizons are coarse goals. Only explicit deadlines are scheduling constraints.",
+      "Academic semesters default to 16-week blocks unless actual dates are supplied.",
+      "Offline assignments use a bounded skill exercise catalog; unsupported work needs student details. Initial exercises demonstrate progress, not the full career transition or required proficiency."
+    ]
+  }
+}
