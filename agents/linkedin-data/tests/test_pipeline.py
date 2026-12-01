@@ -4,7 +4,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from pathwise_linkedin import Config, MockSocialFetchClient, SearchOptions, estimate_credits, find_usc_alumni
+from pathwise_linkedin import (
+    Config,
+    MockSocialFetchClient,
+    SearchOptions,
+    estimate_credits,
+    find_usc_alumni,
+)
 from pathwise_linkedin.cache import FileCache
 from pathwise_linkedin.client import BudgetExceeded, SocialFetchClient
 from pathwise_linkedin.extract import split_activities
@@ -147,9 +153,102 @@ class PartialResults(unittest.TestCase):
                 return super().get_profile(**kw)
 
         r = find_usc_alumni("GOOGLE SWE", client=PaywallAfterOne(Config()), options=SearchOptions())
-        self.assertEqual(r["stats"]["excluded"]["profile_fetch_blocked"], 1)
-        self.assertGreater(r["stats"]["excluded"]["not_checked"], 0)
-        self.assertTrue(any("Stopped fetching profiles" in w for w in r["warnings"]))
+        full = [a for a in r["alumni"] if not a["data_quality"]["partial"]]
+        partial = [a for a in r["alumni"] if a["data_quality"]["partial"]]
+        self.assertEqual(len(full), 1)
+        # Remaining search hits whose headline matches the role+company are kept as partial records.
+        self.assertGreater(len(partial), 0)
+        for a in partial:
+            self.assertFalse(a["data_quality"]["enriched_with_full_profile"])
+            self.assertEqual(a["trajectory_summary"]["timing_quality"], "no_graduation_date")
+            self.assertEqual(set(a), set(full[0]))  # same shape as a full record
+        self.assertEqual(r["errors"][0]["code"], "payment_history_required")
+        self.assertIn("profile lookups", r["errors"][0]["message"])
+        self.assertEqual(r["stats"]["partial_records"], len(partial))
+        jsonschema = __import__("jsonschema")
+        jsonschema.validate(r, SCHEMA)
+
+    def test_partial_record_requires_matching_headline(self):
+        from pathwise_linkedin.extract import build_partial_record
+        ok = build_partial_record({"entityId": "A", "firstName": "Sam", "headline": "Software Engineer at Google"},
+                                  canonical_role="software engineer", canonical_company="google")
+        self.assertEqual(ok["target_role"]["company"], "Google")
+        for headline in ["Student @ USC Marshall School of Business", "Software Engineer at Meta", "Google", ""]:
+            self.assertIsNone(build_partial_record({"entityId": "B", "headline": headline},
+                                                   canonical_role="software engineer", canonical_company="google"),
+                              headline)
+
+
+class CompanyWideScope(unittest.TestCase):
+    def test_school_filter_off_includes_other_schools(self):
+        usc = run("GOOGLE SWE")
+        wide = run("GOOGLE SWE", school_filter=False)
+        self.assertEqual(usc["query"]["scope"], "usc")
+        self.assertEqual(wide["query"]["scope"], "company")
+        self.assertGreater(len(wide["alumni"]), len(usc["alumni"]))
+        self.assertTrue(all(a["school_match"] == "usc" for a in usc["alumni"]))
+        other = [a for a in wide["alumni"] if a["school_match"] == "other"]
+        self.assertTrue(other)
+        self.assertNotEqual(other[0]["usc"]["degrees"][0]["school_name"], "University of Southern California")
+        self.assertEqual(wide["query"]["school"]["linkedin_school_ids"], [])  # no school lookup credits spent
+
+
+class ErrorsAndTiming(unittest.TestCase):
+    def test_error_messages_are_specific(self):
+        from pathwise_linkedin.client import SocialFetchError
+        cases = {(401, "unauthorized"): "API key", (402, "insufficient_credits"): "out of credits",
+                 (429, "rate_limited"): "too many requests", (503, "server_error"): "trouble on their end",
+                 (0, "network_error"): "reach SocialFetch"}
+        for (status, code), needle in cases.items():
+            d = SocialFetchError(status, code, "x", endpoint="/v2/linkedin/profiles").to_dict()
+            self.assertIn(needle, d["message"], code)
+            self.assertEqual(d["http_status"], status)
+        self.assertTrue(SocialFetchError(401, "unauthorized", "x").blocking)
+        self.assertFalse(SocialFetchError(503, "server_error", "x").blocking)
+
+    def test_timing_quality(self):
+        from pathwise_linkedin.extract import timing_quality_for
+        self.assertEqual(timing_quality_for("2026-05", -0.3), "start_before_graduation")
+        self.assertEqual(timing_quality_for(None, None), "no_graduation_date")
+        self.assertEqual(timing_quality_for("2022", 1.0), "ok")
+
+    def test_mock_no_coverage_warning(self):
+        r = find_usc_alumni("Investment Banking Analyst at Lincoln International",
+                            client=MockSocialFetchClient(Config()), options=SearchOptions())
+        self.assertEqual(r["alumni"], [])
+        self.assertTrue(any("Mock mode only has sample alumni" in w for w in r["warnings"]))
+
+    def test_cache_path_independent_of_cwd(self):
+        import os
+
+        from pathwise_linkedin.config import PACKAGE_ROOT
+        here = os.getcwd()
+        try:
+            os.chdir(tempfile.gettempdir())
+            self.assertEqual(Config().cache_dir, PACKAGE_ROOT / ".cache")
+            c = SocialFetchClient(Config(api_key="sfk_test"))
+            self.assertEqual(c.cache.root, PACKAGE_ROOT / ".cache" / "socialfetch")  # not .../socialfetch/socialfetch
+        finally:
+            os.chdir(here)
+
+    def test_key_never_leaks(self):
+        from pathwise_linkedin.client import SocialFetchError
+        key = "sfk_test_fixture"
+        cfg = Config(api_key=key)
+        self.assertNotIn(key, json.dumps(cfg.key_status()))
+        c = SocialFetchClient(cfg, max_credits=0)
+        with self.assertRaises(BudgetExceeded) as ctx:
+            c.get_profile(handle="someone")
+        self.assertNotIn(key, str(ctx.exception))
+        self.assertNotIn(key, json.dumps(SocialFetchError(401, "unauthorized", "bad key").to_dict()))
+
+    def test_bad_key_format_rejected(self):
+        from pathwise_linkedin.config import ConfigError
+        with self.assertRaises(ConfigError):
+            SocialFetchClient(Config(api_key="not-a-key"))
+
+    def test_estimate_mentions_free_tier(self):
+        self.assertEqual(estimate_credits(SearchOptions())["free_tier_profile_lookups"], 5)
 
 
 class LiveClientSafety(unittest.TestCase):

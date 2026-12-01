@@ -43,13 +43,45 @@ CREDIT_COST = {
     "/v2/linkedin/profiles": 5,
 }
 
-RETRYABLE_STATUS = {429, 500, 502, 503}
+RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+
+# Plain-language explanations, keyed by SocialFetch error code (falls back to HTTP status).
+ERROR_HELP = {
+    "payment_history_required": "SocialFetch's free plan only covers about 5 full profile lookups. Buying any "
+                                "credit pack at app.socialfetch.dev unlocks more, and searching still works for free",
+    "insufficient_credits": "Your SocialFetch account is out of credits, you can top up at app.socialfetch.dev",
+    "unauthorized": "SocialFetch didn't accept the API key. Make a new one at app.socialfetch.dev/api-keys "
+                    "and paste it into backend/.env",
+    "rate_limited": "SocialFetch is getting too many requests right now, give it a minute and try again",
+    "network_error": "Couldn't reach SocialFetch, check your internet and try again",
+    "server_error": "SocialFetch is having trouble on their end, try again in a bit",
+    "not_cached": "This lookup isn't saved locally yet",
+}
+_STATUS_CODE = {401: "unauthorized", 403: "unauthorized", 429: "rate_limited"}
+
+# Errors that mean "stop spending on this account now" rather than "skip one item".
+BLOCKING_CODES = {"payment_history_required", "insufficient_credits", "unauthorized", "not_cached"}
 
 
 class SocialFetchError(RuntimeError):
-    def __init__(self, status: int, code: str, message: str, request_id: str | None = None):
+    def __init__(self, status: int, code: str, message: str, request_id: str | None = None,
+                 endpoint: str | None = None):
         super().__init__(f"[{status} {code}] {message} (requestId={request_id})")
-        self.status, self.code, self.request_id = status, code, request_id
+        self.status, self.code, self.request_id, self.endpoint = status, code, request_id, endpoint
+        self.raw_message = message
+
+    @property
+    def blocking(self) -> bool:
+        return self.code in BLOCKING_CODES or self.status in (401, 402, 403)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Structured, UI-safe description. Contains no credentials."""
+        help_text = ERROR_HELP.get(self.code) or ERROR_HELP.get(_STATUS_CODE.get(self.status, ""), "")
+        if not help_text and self.status >= 500:
+            help_text = ERROR_HELP["server_error"]
+        return {"source": "socialfetch", "code": self.code, "http_status": self.status,
+                "endpoint": self.endpoint, "request_id": self.request_id,
+                "message": help_text or self.raw_message.split(" | ")[0]}
 
 
 class BudgetExceeded(RuntimeError):
@@ -61,6 +93,7 @@ class Usage:
     api_calls: int = 0
     cache_hits: int = 0
     credits_used: int = 0
+    credits_by_endpoint: dict[str, int] = field(default_factory=dict)
     request_ids: list[str] = field(default_factory=list)
 
 
@@ -90,7 +123,8 @@ class _CachedBase:
 
     def __init__(self, config: Config, cache: FileCache | None = None, use_cache: bool = True):
         self.config = config
-        self.cache = cache or FileCache(config.cache_dir / self.source_name)
+        root = config.cache_dir if config.cache_dir.name == self.source_name else config.cache_dir / self.source_name
+        self.cache = cache or FileCache(root)
         self.use_cache = use_cache
         self.usage = Usage()
 
@@ -189,35 +223,48 @@ class SocialFetchClient(_CachedBase):
             "accept": "application/json",
             "user-agent": "pathwise-linkedin/0.1",
         })
+        server_retries = 0
         for attempt in range(self.config.max_retries + 1):
             try:
                 with urllib.request.urlopen(req, timeout=self.config.timeout_s) as resp:
                     body = json.loads(resp.read().decode())
                 meta = body.get("meta") or {}
+                charged = int(meta.get("creditsCharged") or 0)
                 self.usage.api_calls += 1
-                self.usage.credits_used += int(meta.get("creditsCharged") or 0)
+                self.usage.credits_used += charged
+                self.usage.credits_by_endpoint[endpoint] = self.usage.credits_by_endpoint.get(endpoint, 0) + charged
                 if meta.get("requestId"):
                     self.usage.request_ids.append(meta["requestId"])
                 return body
             except urllib.error.HTTPError as e:
                 try:
                     err = (json.loads(e.read().decode()) or {}).get("error") or {}
-                except Exception:
+                except (AttributeError, json.JSONDecodeError, UnicodeDecodeError):
                     err = {}
-                code = err.get("code", "http_error")
-                # 402/429 insufficient_credits: never loop, the user must top up.
-                if e.code in RETRYABLE_STATUS and code != "insufficient_credits" and attempt < self.config.max_retries:
-                    retry_after = e.headers.get("Retry-After")
-                    delay = float(retry_after) if retry_after else (2 ** attempt) + random.random()
-                    time.sleep(min(delay, 60))
+                code = err.get("code") or _STATUS_CODE.get(e.code) or ("server_error" if e.code >= 500 else "http_error")
+                # Billing/auth errors never retry: the user has to act.
+                retry = False
+                if e.code == 429 and code != "insufficient_credits" and attempt < self.config.max_retries:
+                    retry = True
+                elif e.code >= 500 and server_retries < 1:
+                    retry, server_retries = True, server_retries + 1
+                if retry:
+                    retry_after = e.headers.get("Retry-After") if e.headers else None
+                    try:
+                        delay = float(retry_after) if retry_after else (2 ** attempt) + random.random()
+                    except ValueError:
+                        delay = (2 ** attempt) + random.random()
+                    time.sleep(min(delay, 30))
                     continue
-                raise SocialFetchError(e.code, code, f"{err.get('message', str(e))} | {endpoint} params={params}",
-                                       err.get("requestId")) from None
-            except urllib.error.URLError as e:
-                if attempt < self.config.max_retries:
-                    time.sleep((2 ** attempt) + random.random())
+                raise SocialFetchError(e.code, code, f"{err.get('message', str(e))} | {endpoint}",
+                                       err.get("requestId"), endpoint=endpoint) from None
+            except (urllib.error.URLError, TimeoutError, OSError) as e:
+                if server_retries < 1:
+                    server_retries += 1
+                    time.sleep(1 + random.random())
                     continue
-                raise SocialFetchError(0, "network_error", str(e.reason)) from None
+                reason = getattr(e, "reason", None) or type(e).__name__
+                raise SocialFetchError(0, "network_error", str(reason), endpoint=endpoint) from None
         raise AssertionError("unreachable")
 
 
@@ -232,7 +279,7 @@ class CacheOnlyClient(_CachedBase):
         super().__init__(config, **kw)
 
     def _fetch(self, endpoint: str, params: dict[str, Any]) -> dict[str, Any]:
-        raise SocialFetchError(0, "not_cached", f"{endpoint} params={params} is not in the cache")
+        raise SocialFetchError(0, "not_cached", f"{endpoint} is not in the cache", endpoint=endpoint)
 
 
 class MockSocialFetchClient(_CachedBase):

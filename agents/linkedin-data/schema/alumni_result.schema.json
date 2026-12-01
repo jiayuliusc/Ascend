@@ -55,6 +55,43 @@
       "items": {
         "type": "string"
       }
+    },
+    "errors": {
+      "type": "array",
+      "description": "Structured upstream failures (e.g. SocialFetch 402 payment_history_required). Never contains credentials.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "http_status": {
+            "type": "integer"
+          },
+          "endpoint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "request_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      }
     }
   },
   "$defs": {
@@ -255,7 +292,6 @@
           "properties": {
             "degrees": {
               "type": "array",
-              "minItems": 1,
               "items": {
                 "type": "object",
                 "properties": {
@@ -299,7 +335,8 @@
                     ]
                   }
                 }
-              }
+              },
+              "description": "Empty only for partial records (data_quality.partial)."
             },
             "enrollment_window": {
               "type": "object",
