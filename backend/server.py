@@ -99,7 +99,7 @@ def confirm(body: ConfirmBody, x_session_id: str | None = Header(None)):
 def plan(x_session_id: str | None = Header(None)):
     result = bridge.plan(_sid(x_session_id))
     if result is None:
-        raise HTTPException(404, "no plan yet — confirm a path first")
+        raise HTTPException(404, "no plan yet. confirm a path first!")
     return result
 
 
