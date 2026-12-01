@@ -9,11 +9,12 @@ Scores are career-planning guidance, not hiring eligibility or candidate ranking
 ## What it can do
 - Parse `alumni_history` JSON (legacy format, still fully supported), canonical v2 profile JSON, résumé files, or pasted free text into a canonical profile with provenance
 - Reconcile LinkedIn history with résumé evidence: deduplicate positions, keep provenance (`resume` / `linkedin` / `user` / `onet`), and flag conflicting titles or dates for your confirmation instead of silently dropping them
-- Classify every skill as `demonstrated`, `applied`, `mentioned` or `inferred` — demonstrated evidence counts most, and a job title never invents a skill
+- Keep skills, spoken languages, certifications, interests, activities and leadership distinct; proficiency text remains a claim, and a job title never invents a skill
+- Match reviewed skill names and aliases at token boundaries, retaining source spans and evidence tier (so `Go` does not match `Government` and `C` does not match `Communication`)
 - Benchmark a target role against O*NET (skills with required levels, tasks, job zone, education expectations, outlook), recording source and retrieval date
 - Score readiness deterministically (no LLM in the math): readiness, transferability, evidence strength, transition difficulty, per-category breakdown, assumptions, confidence
 - Distinguish a **confirmed capability gap** from **missing evidence** from an **unverified** claim — missing résumé evidence is not treated as missing ability
-- Generate and compare 2–3 trajectory options (direct / skill-bridge / intermediate-role / longer reskilling) with waypoints, risks and constraint fit
+- Generate and compare defensible trajectory options (observed alumni / direct / skill-bridge / grounded intermediate-role / longer reskilling) with evidence basis, waypoints, risks and constraint fit
 - Run what-if scenarios (certification, degree, relocation, remote-only, accelerated schedule, different target roles) reusing the same engine
 - Hand a validated, versioned payload to the Goal Planning agent — copy-ready on request, auto-forwarded when `AGENT_3_ADDRESS` is set
 
@@ -31,10 +32,10 @@ Scores are career-planning guidance, not hiring eligibility or candidate ranking
 | Résumé file | attach PDF, DOCX, TXT or JSON (inline contents only — remote URLs are never fetched) | `resume` |
 | Pasted career text / résumé text | any message | `user` |
 
-All fields are optional. Missing data produces warnings and lower confidence — never crashes or fabricated facts.
+All profile fields are optional. A benchmark is not: an unknown or unusable benchmark returns `insufficient_data` and produces no scores or routes. Missing profile data produces warnings and lower confidence, never fabricated facts.
 
 ## Résumé ingestion
-Extraction (PDF via pypdf, DOCX via python-docx, text/JSON natively), hygiene (control-character stripping, size caps, instruction-like text detected and ignored as data), section detection, career-fact extraction, normalization and validation are separate stages. Unsupported or undecodable formats return a clear structured response rather than a pretend parse. Résumé content is treated strictly as untrusted career data: nothing is executed and embedded instructions are never followed. Raw file text never reaches the LLM or the logs — only extracted facts do.
+Extraction (PDF via pypdf, DOCX via python-docx, text/JSON natively), hygiene (control-character stripping, size caps, instruction-like text detected and ignored as data), section detection, career-fact extraction, normalization and validation are separate stages. The deterministic parser supports inline title/company/dates, title/company followed by dates, and company/location followed by title/dates. Unsupported, undecodable or ambiguous layouts return structured warnings rather than a pretend parse. Résumé content is treated strictly as untrusted career data: nothing is executed and embedded instructions are never followed. Raw file text never reaches the LLM or the logs — only extracted facts do.
 
 ## Canonical input schema (v2.0)
 ```json
@@ -44,6 +45,7 @@ Extraction (PDF via pypdf, DOCX via python-docx, text/JSON natively), hygiene (c
   "name": "optional",
   "headline": "optional",
   "location": "optional",
+  "languages": [{"name": "Spanish", "claim": "fluent", "provenance": ["resume"]}],
   "skills": ["SQL", "Python"],
   "education": [{"degree": "MSc", "field": "Statistics", "school": "Northeastern", "end": "2019"}],
   "experiences": [{"title": "Senior Data Analyst", "company": "Acme Labs", "start": "2022-03",
@@ -60,11 +62,28 @@ Extraction (PDF via pypdf, DOCX via python-docx, text/JSON natively), hygiene (c
 ```
 Dates are `YYYY-MM`, `YYYY`, `Mon YYYY` or `"present"`. Fields map to a canonical profile with anonymous `profile_id` (`anon-xxxxxxxx`).
 
+## Deterministic helper interfaces
+
+These are the pure interfaces for the backend bridge and other agent owners. They do not perform network calls:
+
+```python
+career_profile.normalize_input(raw, provenance="resume", as_of=None) -> {"profile": ..., "warnings": [...]}
+career_profile.assess_skills(text, extra_vocabulary=None, list_context=False, line_no=None) -> list[assessment]
+benchmark_policy.evaluate_benchmark(benchmark, profile=None) -> {"state": "ready"|"insufficient_data", ...}
+benchmark_policy.load_curated_benchmark("google_swe"|"finance_analyst") -> benchmark|None
+alumni_patterns.extract_patterns(verified_histories, target_role=None, as_of=None) -> pattern_result
+trajectories.plan(profile, analysis, benchmark, alumni_patterns=None) -> plan|insufficient_data
+trajectories.select(plan, analysis, path_id) -> selection
+trajectories.build_payload(profile, analysis, selection) -> PathFinder 2.0 payload
+```
+
+`assessment` contains `name`, `matched_on`, `match_type`, `claim`, `span`, `excerpt` and `line`; callers assign the final evidence tier from context. Benchmark decisions report reasons, confidence reasons and skill/profile support denominators. Alumni patterns report `eligible`, excluded search/history-free counts, support and share; prevalence is descriptive, not occupational importance or proficiency. `select` carries `benchmark_evidence` and sanitized `alumni_patterns` into `build_payload` automatically when available.
+
 ## Scoring methodology (deterministic, documented, configurable in `scoring.py`)
 | Category | Weight | Missing-data handling (documented assumptions) |
 | --- | --- | --- |
 | Relevant experience | 30% | undated roles contribute no years; noted in assumptions |
-| Skill coverage | 25% | evidence-weighted match against O*NET skills; neutral 60 when the benchmark lacks skills |
+| Skill coverage | 25% | evidence-weighted match against a usable benchmark; an unusable benchmark stops analysis with `insufficient_data` |
 | Achievement evidence | 15% | quantified outcomes + demonstrated benchmark skills + projects |
 | Seniority and scope | 10% | estimated seniority band vs O*NET job zone; neutral when zone unavailable |
 | Domain alignment | 10% | title/project vocabulary overlap; neutral on sparse text |
@@ -90,7 +109,7 @@ The 0–4 proficiency scale: 0 none, 1 awareness, 2 working, 3 proficient, 4 exp
 | `missing_evidence` | nothing on file either way — **not** treated as inability |
 | `unverified` | only list-level or inferred support |
 
-Each gap carries `skill`, `current_level`, `required_level`, `gap_type`, `priority` (high/medium/low), `evidence` and `source`.
+Each gap carries `skill`, `current_level`, `required_level`, `gap_type`, `priority` (high/medium/low), `evidence`, `source`, benchmark `relevance`, evidence `support`, and match quality.
 
 ## Goal Planning output (schema 2.0)
 Say "plan my goals" (or tap **Plan my goals**) after selecting a path. The payload contains **no name, headline or location** — only the anonymous `profile_id` — and no schedules: PathFinder owns outcomes, gaps and waypoints; the Goal Planning agent owns scheduling.
@@ -108,13 +127,16 @@ Say "plan my goals" (or tap **Plan my goals**) after selecting a path. The paylo
   "alternatives": [{"id": "path-2", "title": "Direct transition", "type": "direct_transition"}],
   "strengths": ["Python (level 3/4, demonstrated)"],
   "skill_gaps": [{"skill": "Machine learning", "current_level": 0, "required_level": 2,
-                  "gap_type": "confirmed_gap", "priority": "high", "evidence": [], "source": "O*NET Web Services v2"}],
+                  "gap_type": "missing_evidence", "priority": "high", "evidence": [],
+                  "source": "O*NET Web Services v2", "relevance": 80, "support": 0, "match": "absent"}],
   "waypoints": [{"outcome": "Demonstrate applied Machine learning", "target_horizon": "0-3 months",
                  "success_criteria": ["Complete two evaluated projects using it"]}],
   "assumptions": [], "risks": [], "confidence": 0.72,
   "needs_user_confirmation": [],
   "provenance": [{"source": "resume", "kind": "career_evidence"},
                  {"source": "onet", "kind": "role_benchmark", "role": "Data Scientists", "retrieved_at": "..."}],
+  "benchmark_evidence": {"provider": "O*NET Web Services v2", "label": null, "benchmark_quality": 0.85},
+  "alumni_patterns": {"state": "ready", "eligible": 3, "patterns": [{"from_role": "Data Analyst", "to_role": "Data Scientist", "support": 2, "share": 0.67}]},
   "created_at": "2026-11-24T12:00:00+00:00"
 }
 ```
@@ -127,15 +149,20 @@ The payload is validated before forwarding; an invalid payload is never sent, an
 ## Environment variables
 | Variable | Purpose |
 | --- | --- |
-| `ASI_ONE_API_KEY` | ASI:One chat completions (required) |
+| `OPENROUTER_API_KEY` | OpenRouter model inference (required for the conversational agent loop) |
 | `AGENTVERSE_API_KEY` | Agentverse mailbox registration (required) |
 | `AGENT_SEED` | fixes the agent address (required, secret) |
-| `ASI_ONE_MODEL` | `asi1` (default), `asi1-mini`, `asi1-ultra` |
-| `ONET_API_KEY` | O*NET Web Services v2 key; without it analysis proceeds on the role name alone with reduced confidence |
+| `OPENROUTER_MODEL` | OpenRouter model slug; defaults to `openai/gpt-5.2` (must support tool calling) |
+| `OPENROUTER_SITE_URL` | optional attribution URL sent to OpenRouter; defaults to the Ascend repository URL |
+| `ONET_API_KEY` | O*NET Web Services v2 key; without a usable benchmark analysis returns `insufficient_data` (the two labeled curated demo tracks may be selected explicitly) |
 | `AGENT_3_ADDRESS` | Goal Planning agent address for auto-forwarding |
 
 ## Data source — and its limits
 Occupation grounding comes from [O*NET Web Services](https://services.onetcenter.org) (U.S. Department of Labor). **O*NET is primarily US-oriented**: job zones, outlook and education expectations describe the US labor market and are not calibrated elsewhere. Benchmarks record source, retrieval date and unavailable fields; occupational data is never fabricated when a request fails.
+
+The conversational tool-calling loop uses OpenRouter's OpenAI-compatible endpoint. ASI:One remains the user-facing Chat Protocol client through Agentverse; it is no longer the model-inference provider. Change models with `OPENROUTER_MODEL`, choosing a model whose OpenRouter listing supports the `tools` parameter.
+
+The optional `google_swe` and `finance_analyst` benchmarks are explicitly labeled, team-curated demo data. Their weights are descriptive hiring signals, not O*NET measurements or claims of occupational importance/proficiency. Alumni-derived routes require verified dated histories and at least two observations of the same target-entry transition; zero alumni never supports an alumni claim and does not invalidate a separately usable O*NET or curated benchmark.
 
 ## Privacy limitations
 - Anonymous profile ids for downstream payloads; no name/headline/location leaves this agent
@@ -158,7 +185,10 @@ Occupation grounding comes from [O*NET Web Services](https://services.onetcenter
 
 ## Known limitations
 - Free-text parsing is heuristic: unusual formats may produce "undated role" warnings (by design — send structured JSON for exact results)
+- Arbitrary two-column layouts and OCR recovery are outside this demo; ambiguous extraction is surfaced for review
 - Legacy `.doc` (binary Word) is not supported — save as `.docx` or paste text
+- The reviewed skill alias vocabulary is intentionally bounded; generic fuzzy matching is not used
+- Alumni routes describe the tracked sample only and are never outcome predictions
 - Salary, local-market and employer-specific factors are not modeled
 - New agents can take a few minutes to be indexed by ASI:One search
 - Confidence values reflect evidence quality, not the probability of any outcome

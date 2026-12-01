@@ -44,6 +44,34 @@ def _invoke_tool(tool_obj, **kwargs):
     return json.loads(tool_obj.invoke(kwargs))
 
 
+def test_agent_model_uses_openrouter_configuration(monkeypatch):
+    captured = {}
+    fake_llm = object()
+    fake_agent = object()
+
+    def fake_chat_openai(**kwargs):
+        captured.update(kwargs)
+        return fake_llm
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-openrouter-key")
+    monkeypatch.setenv("OPENROUTER_MODEL", "openai/gpt-5.2")
+    monkeypatch.setattr(brain, "ChatOpenAI", fake_chat_openai)
+    monkeypatch.setattr(
+        brain, "create_agent",
+        lambda llm, tools, system_prompt: fake_agent,
+    )
+    brain._agent = None
+    try:
+        assert brain._get_agent() is fake_agent
+    finally:
+        brain._agent = None
+
+    assert captured["base_url"] == "https://openrouter.ai/api/v1"
+    assert captured["api_key"] == "test-openrouter-key"
+    assert captured["model"] == "openai/gpt-5.2"
+    assert captured["default_headers"]["X-Title"] == "Ascend PathFinder"
+
+
 # --- parse_history ----------------------------------------------------------
 
 
@@ -175,10 +203,14 @@ def test_analyze_readiness_needs_target_role():
     assert "error" not in data
 
 
-def test_analyze_readiness_empty_benchmark_degrades():
+def test_analyze_readiness_empty_benchmark_is_insufficient():
+    # Confirmed problem fixed: an empty benchmark used to yield scores anyway.
+    # Now it must return the insufficient_data state with NO analysis attached.
     data = _invoke_tool(brain.analyze_readiness, profile_json=_profile_json(), benchmark_json="{}")
-    assert data["analysis"]["gaps"] == []
-    assert any("unavailable" in a.lower() or "benchmark" in a.lower() for a in data["analysis"]["assumptions"])
+    assert data["state"] == "insufficient_data"
+    assert data["reasons"]
+    assert "analysis" not in data  # no readiness scores from an unusable benchmark
+    assert data["curated_available"]
 
 
 def test_analyze_readiness_merges_resume_fragment():

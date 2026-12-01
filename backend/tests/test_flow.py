@@ -135,16 +135,17 @@ def test_start_returns_review_and_retains_diagnostics(app):
     assert any(s["category"] == "research" for s in maya["timeline"]) and sum(s["isTarget"] for s in maya["timeline"]) == 1
 
 
-def test_empty_results_keep_warnings_and_block_routes_and_plans(app):
+def test_empty_results_keep_warnings_and_return_insufficient_routes(app):
     c = app()
     body = start(c, {**SWE, "company": "Netflix"})
     assert body["status"] == "empty" and body["alumni"] == [] and body["warnings"]
-    assert body["canAnalyze"] is False
+    assert body["canAnalyze"] is True
     assert c.get("/api/alumni", headers=H).json()["warnings"] == body["warnings"]
     r = c.get("/api/trajectories", headers=H)
-    assert r.status_code == 409 and r.json()["error"]["code"] == "insufficient_alumni"
+    assert r.status_code == 200
+    assert r.json()["status"] == "insufficient_data" and r.json()["trajectories"] == []
     r = c.post("/api/plan", json={"pathId": "path-1"}, headers=H)
-    assert r.status_code == 409
+    assert r.status_code == 409 and r.json()["error"]["code"] == "insufficient_evidence"
     assert c.get("/api/state", headers=H).json()["gates"]["path"] is False
 
 
@@ -155,8 +156,32 @@ def test_single_alumnus_is_insufficient_and_cannot_confirm(app):
     t = c.get("/api/trajectories", headers=H).json()
     assert t["confirmable"] is False and t["blockReason"]
     assert t["evidence"]["timing"]["median"] is None and t["evidence"]["usableProfiles"] == 1
-    r = c.post("/api/plan", json={"pathId": t["trajectories"][0]["id"]}, headers=H)
+    assert t["trajectories"] == []
+    r = c.post("/api/plan", json={"pathId": "path-1"}, headers=H)
     assert r.status_code == 409 and r.json()["error"]["code"] == "insufficient_evidence"
+
+
+def test_zero_alumni_with_usable_occupational_benchmark_still_has_routes(app, monkeypatch):
+    import bridge as bridge_mod
+
+    benchmark = {
+        "role": "Software Engineer",
+        "title": "Software Engineer",
+        "provider": "O*NET Web Services v2",
+        "source": "synthetic O*NET fixture",
+        "core_skills": [
+            {"name": "Python", "importance": 90, "required_level": 3},
+            {"name": "Distributed Systems", "importance": 75, "required_level": 2},
+        ],
+    }
+    monkeypatch.setattr(bridge_mod, "get_benchmark", lambda role, alumni: (benchmark, []))
+    c = app()
+    body = start(c, {**SWE, "company": "Netflix"})
+    assert body["status"] == "empty" and body["canAnalyze"] is True
+    routes = c.get("/api/trajectories", headers=H).json()
+    assert routes["status"] == "ready" and routes["confirmable"]
+    assert routes["trajectories"] and routes["evidence"]["totalProfiles"] == 0
+    assert all(row["evidenceBasis"] == "role_benchmark" for row in routes["trajectories"])
 
 
 def test_partial_results_are_not_hidden(app, monkeypatch):
@@ -236,7 +261,7 @@ def test_skill_assessments_are_disjoint_with_evidence(app):
     java = next(a for a in first["skillAssessments"] if a["skill"] == "java")
     assert java["evidence"] and java["evidence"][0]["source"] == "resume"
     meta = t["evidence"]
-    assert meta["benchmarkProvider"] == "alumni" and meta["usableProfiles"] == 2 and meta["totalProfiles"] == 2
+    assert meta["benchmarkProvider"] == "alumni_observed" and meta["usableProfiles"] == 2 and meta["totalProfiles"] == 2
     assert meta["timing"]["median"] == pytest.approx(1.3) and meta["timing"]["n"] == 2  # (0.2 + 2.4) / 2
     assert "not a probability" in meta["confidenceNote"]
 
@@ -328,6 +353,28 @@ def test_plan_projects_guidance_questions_and_timezone(app):
     assert all(t["state"] != "needs_details" and t["needsDetails"] is None for t in plan["tasks"])
 
 
+def test_future_graduation_becomes_the_goal_planner_deadline(app):
+    c = app()
+    plan = build_plan(c, {**SWE, "graduationYear": "2027"})
+    stored = app.bridges[-1].session(H["X-Session-Id"])
+    assert plan["planId"] == stored.plan.id
+    assert stored.plan.constraints.target_deadline.isoformat() == "2027-05-15"
+
+
+def test_snapshot_v1_migration_invalidates_only_derived_pathfinder_state():
+    from store import migrate
+
+    saved = {
+        "analysis": {"readiness_score": 70}, "plan_options": {"recommended_id": "path-1"},
+        "benchmark": {"provider": "old"}, "benchmark_warnings": ["old"],
+        "analysis_profile_version": 1, "planner": {"plan": {"id": "keep-me"}},
+        "logs": [{"minutes": 30}],
+    }
+    migrated = migrate(saved, 1)
+    assert migrated["analysis"] is None and migrated["plan_options"] is None and migrated["benchmark"] is None
+    assert migrated["planner"]["plan"]["id"] == "keep-me" and migrated["logs"] == [{"minutes": 30}]
+
+
 def test_curated_guidance_removes_detail_gate(app, clock):
     c = app()
     plan = build_plan(c)
@@ -387,7 +434,20 @@ def test_thirty_plus_thirty_then_evidence_completion_is_idempotent(app, clock):
 def test_completion_requires_prerequisites_and_valid_refs(app, clock):
     c = app()
     plan = build_plan(c, FIN, FIN_RESUME)
-    blocked = task_by(plan, lambda t: t["state"] == "blocked")
+    gated = next((t for t in plan["tasks"] if t["state"] == "needs_details" and t["prerequisites"]), None)
+    if gated:
+        refined = c.post(f"/api/plan/tasks/{gated['id']}/details", json={
+            "planId": plan["planId"], "planVersion": plan["version"],
+            "deliverable": "a reviewed work sample demonstrating the milestone",
+            "tools": "Python and a text editor",
+            "checks": ["The work sample runs against the provided fixture.",
+                       "A reviewer checklist records the expected result."],
+        }, headers=H)
+        assert refined.status_code == 200, refined.text
+        plan = refined.json()
+        blocked = task_by(plan, lambda t: t["id"] == gated["id"])
+    else:
+        blocked = task_by(plan, lambda t: t["state"] == "blocked")
     r = c.post(f"/api/plan/tasks/{blocked['id']}/complete", json={
         "clientRequestId": rid(), "planId": plan["planId"], "planVersion": plan["version"], "evidence": EVIDENCE}, headers=H)
     assert r.status_code == 409 and r.json()["error"]["code"] == "prerequisites_incomplete"
@@ -414,6 +474,9 @@ def test_log_reference_validation_and_atomic_rejection(app, clock):
         ({"scheduledSessionId": "missing"}, 404, "unknown_scheduled_session"),
         ({"scheduledSessionId": other_slot}, 422, "invalid_reference"),
     ]
+    gated = next((t for t in plan["tasks"] if t["state"] == "needs_details"), None)
+    if gated:
+        cases.append(({"taskId": gated["id"]}, 409, "task_needs_details"))
     for override, status, code in cases:
         r = log(c, plan, task, ago, 20, **override)
         assert r.status_code == status and r.json()["error"]["code"] == code, (override, r.text)
@@ -573,12 +636,17 @@ def test_same_route_reconfirm_keeps_progress(app, clock):
     assert task_by(r.json(), lambda t: t["id"] == task["id"])["actualMinutes"] == 25
 
 
-def test_new_route_requires_confirmation_and_keeps_old_logs(app, clock):
+def test_changed_profile_requires_confirmation_and_keeps_old_logs(app, clock):
     c = app()
     plan = build_plan(c)
     task = task_by(plan, lambda t: t["canStart"])
     log(c, plan, task, clock() - timedelta(minutes=40), 25)
-    other = next(t["id"] for t in c.get("/api/trajectories", headers=H).json()["trajectories"] if t["id"] != plan["pathId"])
+    review = c.get("/api/profile", headers=H).json()
+    changed = c.post("/api/profile/corrections", json={
+        "profileVersion": review["version"], "addSkills": [{"name": "Rust", "detail": "class project"}],
+    }, headers=H)
+    assert changed.status_code == 200, changed.text
+    other = c.get("/api/trajectories", headers=H).json()["trajectories"][0]["id"]
     r = c.post("/api/plan", json={"pathId": other}, headers=H)
     assert r.status_code == 409 and r.json()["error"]["code"] == "plan_replace_requires_confirmation"
     r = c.post("/api/plan", json={"pathId": other, "replace": True}, headers=H)

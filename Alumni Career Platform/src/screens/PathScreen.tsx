@@ -88,6 +88,12 @@ export default function PathScreen({ onConfirmed }: { onConfirmed: (plan: Plan) 
           {status === "ready" ? (countWords[options.length] ?? options.length) : "a few"}{" "}
           {options.length === 1 ? "route" : "routes"} from here.
         </h2>
+        {result?.readiness !== null && result?.readiness !== undefined && (
+          <p>
+            You&apos;re <strong>{result.readiness}%</strong> ready for the target role. Route scores below also
+            account for time, remaining gaps, constraint fit, and confidence.
+          </p>
+        )}
       </header>
       <AsyncMessage state={status} loading="pathfinder is comparing the evidence…" error={error} onRetry={load} />
       {status === "ready" && result && meta && (
@@ -144,9 +150,9 @@ export default function PathScreen({ onConfirmed }: { onConfirmed: (plan: Plan) 
                 </span>
                 {result.currentPlan?.pathId === option.id && <Badge tone="good">your current plan</Badge>}
                 <h3>{option.roles.join(" → ")}</h3>
-                <strong className="readiness">{option.readiness}%</strong>
+                <strong className="readiness">{option.routeScore ?? option.readiness}</strong>
                 <p className="fine-print">
-                  readiness · compared with {option.usableProfiles ?? option.alumniCount} alumni histories
+                  route score · compared with {option.usableProfiles ?? option.alumniCount} alumni histories
                   {option.estimatedMonths ? ` · ~${option.estimatedMonths} months (estimate)` : ""}
                 </p>
                 <Skills trajectory={option} />
@@ -163,7 +169,7 @@ export default function PathScreen({ onConfirmed }: { onConfirmed: (plan: Plan) 
       {selected && !reviewing && (
         <div className="confirm-bar">
           <p>
-            {selected.title} · {selected.readiness}% ready
+            {selected.title} · route score {selected.routeScore ?? selected.readiness}
           </p>
           <PillButton onClick={() => setReviewing(true)} disabled={result?.confirmable === false}>
             {result?.confirmable === false ? "not enough evidence to plan" : "confirm this path"}
@@ -176,7 +182,7 @@ export default function PathScreen({ onConfirmed }: { onConfirmed: (plan: Plan) 
             <span className="eyebrow">review your path</span>
             <h3>{selected.roles.join(" → ")}</h3>
           </div>
-          <strong>{selected.readiness}%</strong>
+          <strong>{selected.routeScore ?? selected.readiness}</strong>
           <div>
             <span className="eyebrow">gaps to close</span>
             <p>

@@ -23,6 +23,7 @@ ability: absence of evidence on a thin profile yields ``missing_evidence`` /
 from datetime import date
 from typing import ClassVar
 
+import benchmark_policy
 import career_profile as pf
 
 # Documented proficiency scale: 0 none, 1 awareness, 2 working, 3 proficient, 4 expert.
@@ -343,6 +344,17 @@ def build_gaps(profile: dict, benchmark: dict, matches: list[dict], completeness
             gap_type = "confirmed_gap"
         diff = required - current_level
         priority = "high" if (diff >= 2 or required >= 3) else ("medium" if diff == 1 else "low")
+        if current_level == 0 and not evidence_items:
+            match_quality = "absent"
+        elif tier in ("mentioned", "inferred"):
+            match_quality = "claim_only"
+        else:
+            match_quality = "evidence_matched"
+        try:
+            relevance = round(float(match.get("importance")), 1) \
+                if match.get("importance") is not None else None
+        except (TypeError, ValueError):
+            relevance = None
         gaps.append({
             "skill": match["name"],
             "current_level": current_level,
@@ -354,6 +366,12 @@ def build_gaps(profile: dict, benchmark: dict, matches: list[dict], completeness
                 for item in evidence_items[:2]
             ],
             "source": benchmark.get("provider") or "O*NET",
+            # metadata for downstream rendering (Ximena): how relevant the skill
+            # is to the role (benchmark importance), how much evidence exists,
+            # and how the requirement was matched.
+            "relevance": relevance,
+            "support": len(evidence_items),
+            "match": match_quality,
         })
     high_first = {"high": 0, "medium": 1, "low": 2}
     return sorted(gaps, key=lambda g: (high_first[g["priority"]], -g["required_level"]))[:12]
@@ -400,6 +418,42 @@ def analyze(profile: dict, benchmark: dict, as_of: date | None = None,
     """Score the unified profile against one benchmark. Deterministic and bounded."""
     config = config or ScoringConfig()
     as_of = as_of or date.today()
+    # Keep the scoring API safe even when it is called directly (outside the
+    # chat/backend orchestration): an unusable benchmark is an analysis state,
+    # never a set of neutral-looking invented scores.
+    benchmark_decision = benchmark_policy.evaluate_benchmark(benchmark, profile)
+    if benchmark_decision["state"] == benchmark_policy.DECISION_INSUFFICIENT:
+        return {
+            "state": benchmark_policy.DECISION_INSUFFICIENT,
+            "reasons": benchmark_decision["reasons"],
+            "target_role": benchmark.get("role") or benchmark.get("title"),
+            "as_of": as_of.isoformat(),
+            "readiness_score": None,
+            "transferability_score": None,
+            "evidence_strength_score": None,
+            "transition_difficulty": None,
+            "confidence": 0.0,
+            "completeness": pf.completeness(profile),
+            "benchmark_quality": 0.0,
+            "breakdown": {},
+            "strengths": [],
+            "transferable_skills": [],
+            "gaps": [],
+            "prerequisites": [],
+            "assumptions": ["Benchmark unavailable: " + reason
+                            for reason in benchmark_decision["reasons"]],
+            "warnings": list(profile.get("warnings") or []),
+            "conflicts": list(profile.get("conflicts") or []),
+            "needs_user_confirmation": pf.needs_confirmation(profile),
+            "clarifying_questions": [],
+            "benchmark": {
+                "role": benchmark.get("role"), "title": benchmark.get("title"),
+                "provider": benchmark.get("provider"), "label": benchmark.get("label"),
+                "source": benchmark.get("source"),
+                "retrieved_at": benchmark.get("retrieved_at"),
+                "unavailable_fields": benchmark.get("unavailable_fields") or [],
+            },
+        }
     matches = _match_benchmark_skills(profile, benchmark)
     full = pf.completeness(profile)
     categories = {
@@ -506,7 +560,8 @@ def analyze(profile: dict, benchmark: dict, as_of: date | None = None,
         "clarifying_questions": _clarifying_questions(profile, matches),
         "benchmark": {
             "role": benchmark.get("role"), "title": benchmark.get("title"),
-            "provider": benchmark.get("provider"), "retrieved_at": benchmark.get("retrieved_at"),
+            "provider": benchmark.get("provider"), "label": benchmark.get("label"),
+            "source": benchmark.get("source"), "retrieved_at": benchmark.get("retrieved_at"),
             "unavailable_fields": benchmark.get("unavailable_fields") or [],
         },
     }
