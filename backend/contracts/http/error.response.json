@@ -1,0 +1,9 @@
+{
+ "detail": "start with your profile so pathfinder has evidence to compare.",
+ "error": {
+  "code": "no_profile",
+  "message": "start with your profile so pathfinder has evidence to compare.",
+  "retryable": false,
+  "details": {}
+ }
+}

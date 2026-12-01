@@ -1,0 +1,259 @@
+{
+ "trajectories": [
+  {
+   "id": "path-2",
+   "title": "stepping-stone route",
+   "roles": [
+    "entry-level investment banking analyst role (stepping stone)",
+    "investment banking analyst"
+   ],
+   "readiness": 23,
+   "alumniCount": 3,
+   "usableProfiles": 3,
+   "estimatedMonths": 22,
+   "recommended": true,
+   "skills": {
+    "have": [],
+    "almost": [
+     "excel",
+     "accounting"
+    ],
+    "missing": [],
+    "unknown": [
+     "financial modeling",
+     "valuation",
+     "sql",
+     "due diligence"
+    ]
+   },
+   "skillAssessments": [
+    {
+     "skill": "financial modeling",
+     "status": "unknown",
+     "currentLevel": 0,
+     "requiredLevel": 3,
+     "gapType": "missing_evidence",
+     "evidence": [],
+     "alumniSupport": 3,
+     "source": "alumni"
+    },
+    {
+     "skill": "excel",
+     "status": "almost",
+     "currentLevel": 1,
+     "requiredLevel": 3,
+     "gapType": "unverified",
+     "evidence": [
+      {
+       "source": "resume",
+       "tier": "mentioned",
+       "detail": ""
+      }
+     ],
+     "alumniSupport": 3,
+     "source": "alumni"
+    },
+    {
+     "skill": "valuation",
+     "status": "unknown",
+     "currentLevel": 0,
+     "requiredLevel": 2,
+     "gapType": "missing_evidence",
+     "evidence": [],
+     "alumniSupport": 2,
+     "source": "alumni"
+    },
+    {
+     "skill": "accounting",
+     "status": "almost",
+     "currentLevel": 1,
+     "requiredLevel": 2,
+     "gapType": "unverified",
+     "evidence": [
+      {
+       "source": "resume",
+       "tier": "mentioned",
+       "detail": ""
+      }
+     ],
+     "alumniSupport": 2,
+     "source": "alumni"
+    },
+    {
+     "skill": "sql",
+     "status": "unknown",
+     "currentLevel": 0,
+     "requiredLevel": 1,
+     "gapType": "missing_evidence",
+     "evidence": [],
+     "alumniSupport": 1,
+     "source": "alumni"
+    },
+    {
+     "skill": "due diligence",
+     "status": "unknown",
+     "currentLevel": 0,
+     "requiredLevel": 1,
+     "gapType": "missing_evidence",
+     "evidence": [],
+     "alumniSupport": 1,
+     "source": "alumni"
+    }
+   ],
+   "evidence": "Readiness 23/100 and a seniority/skill jump remain: a stepping-stone role builds the missing evidence while staying employed. Across 3 usable alumni histories, the median time from graduation to the role was 2.2 years (small sample (n=3); observed range 0.2–6.7 years).",
+   "confidence": 0.64,
+   "confirmable": true
+  },
+  {
+   "id": "path-1",
+   "title": "reskilling route",
+   "roles": [
+    "entry-level investment banking analyst role (stepping stone)",
+    "investment banking analyst"
+   ],
+   "readiness": 23,
+   "alumniCount": 3,
+   "usableProfiles": 3,
+   "estimatedMonths": 26,
+   "recommended": false,
+   "skills": {
+    "have": [],
+    "almost": [
+     "excel",
+     "accounting"
+    ],
+    "missing": [],
+    "unknown": [
+     "financial modeling",
+     "valuation",
+     "sql",
+     "due diligence"
+    ]
+   },
+   "skillAssessments": [
+    {
+     "skill": "financial modeling",
+     "status": "unknown",
+     "currentLevel": 0,
+     "requiredLevel": 3,
+     "gapType": "missing_evidence",
+     "evidence": [],
+     "alumniSupport": 3,
+     "source": "alumni"
+    },
+    {
+     "skill": "excel",
+     "status": "almost",
+     "currentLevel": 1,
+     "requiredLevel": 3,
+     "gapType": "unverified",
+     "evidence": [
+      {
+       "source": "resume",
+       "tier": "mentioned",
+       "detail": ""
+      }
+     ],
+     "alumniSupport": 3,
+     "source": "alumni"
+    },
+    {
+     "skill": "valuation",
+     "status": "unknown",
+     "currentLevel": 0,
+     "requiredLevel": 2,
+     "gapType": "missing_evidence",
+     "evidence": [],
+     "alumniSupport": 2,
+     "source": "alumni"
+    },
+    {
+     "skill": "accounting",
+     "status": "almost",
+     "currentLevel": 1,
+     "requiredLevel": 2,
+     "gapType": "unverified",
+     "evidence": [
+      {
+       "source": "resume",
+       "tier": "mentioned",
+       "detail": ""
+      }
+     ],
+     "alumniSupport": 2,
+     "source": "alumni"
+    },
+    {
+     "skill": "sql",
+     "status": "unknown",
+     "currentLevel": 0,
+     "requiredLevel": 1,
+     "gapType": "missing_evidence",
+     "evidence": [],
+     "alumniSupport": 1,
+     "source": "alumni"
+    },
+    {
+     "skill": "due diligence",
+     "status": "unknown",
+     "currentLevel": 0,
+     "requiredLevel": 1,
+     "gapType": "missing_evidence",
+     "evidence": [],
+     "alumniSupport": 1,
+     "source": "alumni"
+    }
+   ],
+   "evidence": "Readiness 23/100 with substantial confirmed gaps: a structured reskilling phase comes before any role move. Across 3 usable alumni histories, the median time from graduation to the role was 2.2 years (small sample (n=3); observed range 0.2–6.7 years).",
+   "confidence": 0.64,
+   "confirmable": true
+  }
+ ],
+ "benchmark": "Skills listed by 3 of 3 usable matched USC alumni profiles (LinkedIn)",
+ "disclaimer": "Career-planning guidance only; outcomes are not guaranteed.",
+ "status": "ready",
+ "confirmable": true,
+ "blockReason": null,
+ "evidence": {
+  "totalProfiles": 3,
+  "usableProfiles": 3,
+  "timing": {
+   "median": 2.2,
+   "n": 3,
+   "min": 0.2,
+   "max": 6.7,
+   "excluded": 0,
+   "uncertainty": "small sample (n=3); observed range 0.2–6.7 years"
+  },
+  "commonPriorRoles": [
+   {
+    "title": "analyst",
+    "count": 2,
+    "support": "2 of 3"
+   },
+   {
+    "title": "fp&a analyst",
+    "count": 1,
+    "support": "1 of 3"
+   },
+   {
+    "title": "data fellow",
+    "count": 1,
+    "support": "1 of 3"
+   }
+  ],
+  "benchmarkProvider": "alumni",
+  "benchmarkSource": "Skills listed by 3 of 3 usable matched USC alumni profiles (LinkedIn)",
+  "benchmarkSkills": 6,
+  "confidence": 0.64,
+  "confidenceNote": "evidence quality from your profile and the benchmark, not a probability of getting the role.",
+  "linkedinSource": "mock"
+ },
+ "warnings": [],
+ "clarifyingQuestions": [
+  "Have you actually used Excel in a project or job? Your résumé only lists it.",
+  "Do you have a target timeline in months for this move?"
+ ],
+ "profileVersion": 1,
+ "currentPlan": null
+}
