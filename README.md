@@ -105,3 +105,14 @@ The central principle behind Ascend is **Evolve**. As students develop new skill
 **Discover → Analyze → Plan → Set Goals → Study → Track Progress → Evolve**
 
 Ascend empowers students not only to discover where they want to go, but also to understand how to get there and consistently take the steps necessary to achieve their ambitions.
+
+## Running locally
+
+```bash
+# API (Python 3.12+, uv). It runs the LinkedIn, PathFinder and GoalPlanner agents in-process.
+cd backend && uv sync && uv run uvicorn server:app --reload --port 8787
+# UI. Vite proxies /api to the API.
+cd "Alumni Career Platform" && pnpm install && pnpm dev
+```
+
+See [backend/README.md](backend/README.md) for endpoints, optional API keys and known gaps.
