@@ -474,7 +474,7 @@ def _merge_role_signals(benchmark: dict, alumni_benchmark: dict | None, limit: i
             "name": item.get("name"),
             "importance": None,
             "required_level": 1,
-            "support": item.get("percentage"),
+            "prevalence": item.get("percentage"),
         }, "O*NET in-demand technology")
 
     benchmark["core_skills"] = picked

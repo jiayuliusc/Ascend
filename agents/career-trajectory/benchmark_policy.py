@@ -58,6 +58,7 @@ def canonicalize_skills(skills: list[dict]) -> list[dict]:
             # use these denominators to distinguish a recurring signal from a
             # one-profile anecdote; canonicalization must not erase them.
             "support": skill.get("support"),
+            "prevalence": skill.get("prevalence"),
             "eligible": skill.get("eligible"),
             "total": skill.get("total"),
             "source": skill.get("source"),
