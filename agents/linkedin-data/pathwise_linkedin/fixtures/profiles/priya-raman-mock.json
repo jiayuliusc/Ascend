@@ -1,0 +1,62 @@
+{
+  "entityId": "ACoMOCK003",
+  "handle": "priya-raman-mock",
+  "fullName": "Priya Raman",
+  "headline": "Product Manager at Google",
+  "fullPositions": [
+    {
+      "title": "Product Manager",
+      "organizationName": "Google",
+      "organizationSlug": "google",
+      "organization": {
+        "id": null,
+        "name": "Google",
+        "url": "https://www.linkedin.com/company/google/",
+        "logoUrl": null
+      },
+      "employmentType": "Full-time",
+      "start": {
+        "year": 2021,
+        "month": 1,
+        "day": null
+      },
+      "end": null,
+      "isCurrent": true,
+      "description": null,
+      "location": null,
+      "skills": []
+    }
+  ],
+  "education": [
+    {
+      "schoolName": "University of Southern California",
+      "schoolId": "100001",
+      "schoolUrl": "https://www.linkedin.com/school/usc/",
+      "degreeName": "BS",
+      "fieldOfStudy": "Business Administration",
+      "start": {
+        "year": 2015,
+        "month": 8,
+        "day": null
+      },
+      "end": {
+        "year": 2019,
+        "month": 5,
+        "day": null
+      },
+      "activities": null,
+      "description": null,
+      "grade": null
+    }
+  ],
+  "skills": [],
+  "firstName": "Priya",
+  "lastName": "Raman",
+  "profileUrl": "https://www.linkedin.com/in/priya-raman-mock/",
+  "projects": [],
+  "courses": [],
+  "honorsAndAwards": [],
+  "organizations": [],
+  "volunteering": [],
+  "certifications": []
+}

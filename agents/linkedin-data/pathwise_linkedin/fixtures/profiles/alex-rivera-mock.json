@@ -1,0 +1,62 @@
+{
+  "entityId": "ACoMOCK004",
+  "handle": "alex-rivera-mock",
+  "fullName": "Alex Rivera",
+  "headline": "Software Engineer at Google",
+  "fullPositions": [
+    {
+      "title": "Software Engineer",
+      "organizationName": "Google",
+      "organizationSlug": "google",
+      "organization": {
+        "id": null,
+        "name": "Google",
+        "url": "https://www.linkedin.com/company/google/",
+        "logoUrl": null
+      },
+      "employmentType": "Full-time",
+      "start": {
+        "year": 2020,
+        "month": 1,
+        "day": null
+      },
+      "end": null,
+      "isCurrent": true,
+      "description": null,
+      "location": null,
+      "skills": []
+    }
+  ],
+  "education": [
+    {
+      "schoolName": "University of South Carolina",
+      "schoolId": "100002",
+      "schoolUrl": "https://www.linkedin.com/school/university-of-south-carolina/",
+      "degreeName": "BS",
+      "fieldOfStudy": "Computer Science",
+      "start": {
+        "year": 2015,
+        "month": 8,
+        "day": null
+      },
+      "end": {
+        "year": 2019,
+        "month": 5,
+        "day": null
+      },
+      "activities": null,
+      "description": null,
+      "grade": null
+    }
+  ],
+  "skills": [],
+  "firstName": "Alex",
+  "lastName": "Rivera",
+  "profileUrl": "https://www.linkedin.com/in/alex-rivera-mock/",
+  "projects": [],
+  "courses": [],
+  "honorsAndAwards": [],
+  "organizations": [],
+  "volunteering": [],
+  "certifications": []
+}

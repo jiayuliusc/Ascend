@@ -1,0 +1,635 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pathwise.local/schemas/alumni_result.schema.json",
+  "title": "Pathwise USC alumni result",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "generated_at",
+    "source",
+    "query",
+    "stats",
+    "alumni",
+    "warnings"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "enum": [
+        "socialfetch",
+        "mock"
+      ]
+    },
+    "query": {
+      "type": "object",
+      "required": [
+        "raw",
+        "canonical_role",
+        "canonical_company",
+        "title_variants_searched",
+        "school"
+      ]
+    },
+    "stats": {
+      "type": "object",
+      "required": [
+        "matched",
+        "excluded",
+        "credits_used"
+      ]
+    },
+    "alumni": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/alumnus"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}(-\\d{2})?$",
+      "description": "YYYY-MM, or YYYY when LinkedIn only has a year (graduation/degree end). Year-only starts default to -01."
+    },
+    "experience": {
+      "type": "object",
+      "required": [
+        "title",
+        "company",
+        "category",
+        "start",
+        "end",
+        "is_current"
+      ],
+      "properties": {
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "company": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "company_canonical": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "company_slug": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "category": {
+          "enum": [
+            "internship",
+            "research",
+            "teaching",
+            "leadership",
+            "part_time",
+            "freelance",
+            "full_time",
+            "other"
+          ]
+        },
+        "employment_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "start": {
+          "$ref": "#/$defs/date"
+        },
+        "end": {
+          "$ref": "#/$defs/date"
+        },
+        "is_current": {
+          "type": "boolean"
+        },
+        "location": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "alumnus": {
+      "type": "object",
+      "required": [
+        "person",
+        "target_role",
+        "usc",
+        "before_usc",
+        "after_usc",
+        "skills",
+        "trajectory_summary",
+        "data_quality"
+      ],
+      "properties": {
+        "person": {
+          "type": "object",
+          "required": [
+            "id",
+            "full_name",
+            "profile_url"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "entityId, else handle, else profile URL. Stable dedupe key."
+            },
+            "entity_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "handle": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "full_name": {
+              "type": "string"
+            },
+            "profile_url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "headline": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "location": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "summary": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "target_role": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/experience"
+            },
+            {
+              "type": "object",
+              "required": [
+                "match_type",
+                "first_started_in_role_at_company"
+              ],
+              "properties": {
+                "match_type": {
+                  "enum": [
+                    "exact",
+                    "level_variant"
+                  ],
+                  "description": "exact = 'Software Engineer'; level_variant = 'Senior SWE III'"
+                },
+                "first_started_in_role_at_company": {
+                  "$ref": "#/$defs/date"
+                }
+              }
+            }
+          ]
+        },
+        "usc": {
+          "type": "object",
+          "required": [
+            "degrees",
+            "enrollment_window",
+            "clubs_and_activities",
+            "courses",
+            "experiences_during_usc",
+            "internships",
+            "research",
+            "projects"
+          ],
+          "properties": {
+            "degrees": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "school_name": {
+                    "type": "string"
+                  },
+                  "degree": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "field_of_study": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "start": {
+                    "$ref": "#/$defs/date"
+                  },
+                  "end": {
+                    "$ref": "#/$defs/date"
+                  },
+                  "grade": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "activities": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "enrollment_window": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "$ref": "#/$defs/date"
+                },
+                "end": {
+                  "$ref": "#/$defs/date"
+                }
+              }
+            },
+            "clubs_and_activities": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "courses": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "number": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "courses_attribution": {
+              "enum": [
+                "usc",
+                "profile_level",
+                null
+              ],
+              "description": "LinkedIn courses are profile-level; 'usc' when USC is the only school listed."
+            },
+            "experiences_during_usc": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/experience"
+              }
+            },
+            "internships": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/experience"
+              }
+            },
+            "research": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/experience"
+              }
+            },
+            "organizations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "$ref": "#/$defs/date"
+                  },
+                  "end": {
+                    "$ref": "#/$defs/date"
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "position": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "volunteering": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "$ref": "#/$defs/date"
+                  },
+                  "end": {
+                    "$ref": "#/$defs/date"
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "position": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "cause": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "projects": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "$ref": "#/$defs/date"
+                  },
+                  "end": {
+                    "$ref": "#/$defs/date"
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "honors_and_awards": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "issuer": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "date": {
+                    "$ref": "#/$defs/date"
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "before_usc": {
+          "type": "object",
+          "properties": {
+            "experiences": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/experience"
+              }
+            }
+          }
+        },
+        "after_usc": {
+          "type": "object",
+          "required": [
+            "experiences",
+            "roles_before_target"
+          ],
+          "properties": {
+            "experiences": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/experience"
+              }
+            },
+            "roles_before_target": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/experience"
+              }
+            },
+            "projects": {
+              "type": "array"
+            }
+          }
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "certifications": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "authority": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "issued": {
+                "$ref": "#/$defs/date"
+              }
+            }
+          }
+        },
+        "other_education": {
+          "type": "array"
+        },
+        "trajectory_summary": {
+          "type": "object",
+          "properties": {
+            "usc_graduation": {
+              "$ref": "#/$defs/date"
+            },
+            "highest_usc_degree": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "years_from_graduation_to_target": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "num_internships_during_usc": {
+              "type": "integer"
+            },
+            "had_research_during_usc": {
+              "type": "boolean"
+            },
+            "had_teaching_during_usc": {
+              "type": "boolean"
+            },
+            "num_roles_between_usc_and_target": {
+              "type": "integer"
+            },
+            "companies_before_target": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "returned_to_internship_company": {
+              "type": "boolean"
+            },
+            "usc_graduation_precision": {
+              "enum": [
+                "month",
+                "year",
+                null
+              ]
+            }
+          }
+        },
+        "data_quality": {
+          "type": "object",
+          "properties": {
+            "enriched_with_full_profile": {
+              "type": "boolean"
+            },
+            "from_cache": {
+              "type": "boolean"
+            },
+            "missing_sections": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

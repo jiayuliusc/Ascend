@@ -1,0 +1,29 @@
+[
+  {
+    "organizationId": "100001",
+    "name": "University of Southern California",
+    "subtitle": "School \u2022 Los Angeles, CA",
+    "url": "https://www.linkedin.com/school/usc/",
+    "logoUrl": null,
+    "_aliases": [
+      "usc"
+    ]
+  },
+  {
+    "organizationId": "100002",
+    "name": "University of South Carolina",
+    "subtitle": "School \u2022 Columbia, SC",
+    "url": "https://www.linkedin.com/school/university-of-south-carolina/",
+    "logoUrl": null,
+    "_aliases": [
+      "usc"
+    ]
+  },
+  {
+    "organizationId": "100003",
+    "name": "USC Marshall School of Business",
+    "subtitle": "School \u2022 Los Angeles, CA",
+    "url": "https://www.linkedin.com/school/usc-marshall/",
+    "logoUrl": null
+  }
+]

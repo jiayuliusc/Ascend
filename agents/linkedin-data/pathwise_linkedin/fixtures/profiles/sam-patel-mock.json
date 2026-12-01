@@ -1,0 +1,88 @@
+{
+  "entityId": "ACoMOCK006",
+  "handle": "sam-patel-mock",
+  "fullName": "Sam Patel",
+  "headline": "Staff Engineer at Stripe (ex-Google)",
+  "fullPositions": [
+    {
+      "title": "Software Engineer",
+      "organizationName": "Google",
+      "organizationSlug": "google",
+      "organization": {
+        "id": null,
+        "name": "Google",
+        "url": "https://www.linkedin.com/company/google/",
+        "logoUrl": null
+      },
+      "employmentType": "Full-time",
+      "start": {
+        "year": 2017,
+        "month": 7,
+        "day": null
+      },
+      "end": {
+        "year": 2022,
+        "month": 3,
+        "day": null
+      },
+      "isCurrent": false,
+      "description": null,
+      "location": null,
+      "skills": []
+    },
+    {
+      "title": "Staff Software Engineer",
+      "organizationName": "Stripe",
+      "organizationSlug": "stripe",
+      "organization": {
+        "id": null,
+        "name": "Stripe",
+        "url": "https://www.linkedin.com/company/stripe/",
+        "logoUrl": null
+      },
+      "employmentType": "Full-time",
+      "start": {
+        "year": 2022,
+        "month": 4,
+        "day": null
+      },
+      "end": null,
+      "isCurrent": true,
+      "description": null,
+      "location": null,
+      "skills": []
+    }
+  ],
+  "education": [
+    {
+      "schoolName": "University of Southern California",
+      "schoolId": "100001",
+      "schoolUrl": "https://www.linkedin.com/school/usc/",
+      "degreeName": "BS",
+      "fieldOfStudy": "Computer Science",
+      "start": {
+        "year": 2013,
+        "month": 8,
+        "day": null
+      },
+      "end": {
+        "year": 2017,
+        "month": 5,
+        "day": null
+      },
+      "activities": null,
+      "description": null,
+      "grade": null
+    }
+  ],
+  "skills": [],
+  "firstName": "Sam",
+  "lastName": "Patel",
+  "profileUrl": "https://www.linkedin.com/in/sam-patel-mock/",
+  "projects": [],
+  "courses": [],
+  "honorsAndAwards": [],
+  "organizations": [],
+  "volunteering": [],
+  "certifications": []
+}
