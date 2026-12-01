@@ -60,6 +60,10 @@ network call fails the test.
   credits, capped by `PATHWISE_MAX_CREDITS`. **Not exercised in this integration (unverified).**
 - `ONET_API_KEY`: PathFinder benchmarks the role against O*NET. **Unverified here.** Without it,
   the skill bar comes from skills listed by ≥2 usable alumni histories (level capped at 3/4).
+- `OPENROUTER_API_KEY`: enables richer, role-specific GoalPlanner task guidance. Set
+  `OPENROUTER_MODEL` to any compatible OpenRouter model id (the example uses `openai/gpt-5.2`).
+  An ASI:One/Agentverse key cannot be used as an OpenRouter key. Without this key, deterministic
+  planning remains available.
 
 ## Setup checks
 
