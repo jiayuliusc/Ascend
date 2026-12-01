@@ -5,12 +5,17 @@ import {
   Progress,
   Trajectory,
   confirmTrajectory,
+  deferGoal,
   fetchAlumniPaths,
+  getAlumniPaths,
   getPlan,
   getProgress,
   getTrajectories,
   logSession,
 } from "./services/agents";
+
+const errorText = (error: unknown, fallback: string) =>
+  error instanceof Error && error.message ? error.message : fallback;
 
 type Screen = "start" | "alumni" | "path" | "plan" | "study";
 type LoadState = "idle" | "loading" | "ready" | "error";
@@ -132,22 +137,31 @@ function StartScreen({
   onComplete,
   setWorking,
 }: {
-  onComplete: (paths: AlumniPath[]) => void;
+  onComplete: (paths: AlumniPath[], warnings: string[]) => void;
   setWorking: (value: boolean) => void;
 }) {
   const [status, setStatus] = useState<LoadState>("idle");
-  const [resumeName, setResumeName] = useState("");
+  const [error, setError] = useState("");
+  const [resume, setResume] = useState<File | null>(null);
+  const resumeName = resume?.name ?? "";
   const [linkedin, setLinkedin] = useState("");
-  const [form, setForm] = useState({ school: "", major: "", graduationYear: "", targetRole: "" });
+  const [form, setForm] = useState({
+    school: "",
+    major: "",
+    graduationYear: "",
+    targetRole: "",
+    company: "",
+  });
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setStatus("loading");
     setWorking(true);
     try {
-      const paths = await fetchAlumniPaths({ ...form, resumeName, linkedin });
+      const result = await fetchAlumniPaths({ ...form, resume, linkedin });
       setStatus("ready");
-      onComplete(paths);
-    } catch {
+      onComplete(result.paths, result.warnings);
+    } catch (err) {
+      setError(errorText(err, "the alumni search didn't answer — try again."));
       setStatus("error");
     } finally {
       setWorking(false);
@@ -166,13 +180,13 @@ function StartScreen({
       <form className="start-form" onSubmit={submit}>
         <div className="resume-drop">
           <label htmlFor="resume">
-            résumé <span>pdf or docx</span>
+            résumé <span>pdf, docx or txt</span>
           </label>
           <input
             id="resume"
             type="file"
-            accept=".pdf,.doc,.docx"
-            onChange={(event) => setResumeName(event.target.files?.[0]?.name ?? "")}
+            accept=".pdf,.docx,.txt"
+            onChange={(event) => setResume(event.target.files?.[0] ?? null)}
           />
           <strong>{resumeName || "drop your résumé here, or choose a file"}</strong>
         </div>
@@ -194,7 +208,8 @@ function StartScreen({
               ["school", "school"],
               ["major", "major"],
               ["graduationYear", "graduation year"],
-              ["targetRole", "target role or not sure yet"],
+              ["targetRole", "target role"],
+              ["company", "dream company"],
             ] as const
           ).map(([key, label]) => (
             <label className="field" key={key}>
@@ -215,7 +230,7 @@ function StartScreen({
         <AsyncMessage
           state={status}
           loading="finding alumni who started where you are…"
-          error="the alumni search didn't answer.try again."
+          error={error}
         />
       </form>
     </section>
@@ -224,26 +239,29 @@ function StartScreen({
 
 function AlumniScreen({
   initial,
+  warnings: initialWarnings,
   onPaths,
+  onNext,
 }: {
   initial: AlumniPath[];
+  warnings: string[];
   onPaths: (paths: AlumniPath[]) => void;
+  onNext: () => void;
 }) {
   const [status, setStatus] = useState<LoadState>(initial.length ? "ready" : "loading");
   const [paths, setPaths] = useState(initial);
+  const [warnings, setWarnings] = useState(initialWarnings);
+  const [error, setError] = useState("");
   const load = async () => {
     setStatus("loading");
     try {
-      const data = await fetchAlumniPaths({
-        school: "Northeastern",
-        major: "analytics",
-        graduationYear: "2024",
-        targetRole: "not sure yet",
-      });
-      setPaths(data);
-      onPaths(data);
+      const data = await getAlumniPaths();
+      setPaths(data.paths);
+      setWarnings(data.warnings);
+      onPaths(data.paths);
       setStatus("ready");
-    } catch {
+    } catch (err) {
+      setError(errorText(err, "the alumni search didn't answer — try again"));
       setStatus("error");
     }
   };
@@ -254,7 +272,9 @@ function AlumniScreen({
     <section className="app-screen">
       <header className="screen-heading compact">
         <span className="eyebrow">alumni</span>
-        <h2>38 alumni paths found.</h2>
+        <h2>
+          {paths.length} alumni {paths.length === 1 ? "path" : "paths"} found.
+        </h2>
       </header>
       <div className="filters">
         <button className="pill pill-outline">industry ↓</button>
@@ -264,25 +284,32 @@ function AlumniScreen({
       <AsyncMessage
         state={status}
         loading="following the first few paths…"
-        error="the alumni search didn't answer — try again"
-        empty={status === "ready" && !paths.length}
+        error={error}
+        empty={status === "ready" && !paths.length && !warnings.length}
         onRetry={load}
       />
+      {status === "ready" &&
+        warnings.map((warning) => (
+          <div className="state-line" key={warning}>
+            <span>{warning}</span>
+          </div>
+        ))}
       {status === "ready" && (
         <div className="alumni-list">
           {paths.map((person) => (
             <article className="alumni-row" key={person.id}>
               <div className="alumni-name">
                 <h3>{person.firstName}</h3>
-                <span>class of {person.graduationYear}</span>
+                {person.graduationYear && <span>class of {person.graduationYear}</span>}
               </div>
               <div className="career-line">
                 {person.roles.map((role, index) => (
-                  <div className="career-stop" key={role.title}>
+                  <div className="career-stop" key={`${role.title}-${index}`}>
                     <span className="stop-dot" />
                     <strong>{role.title}</strong>
                     <small>
-                      {role.company} · {role.year}
+                      {role.company}
+                      {role.year ? ` · ${role.year}` : ""}
                     </small>
                     {index < person.roles.length - 1 && <i aria-hidden="true">→</i>}
                   </div>
@@ -290,6 +317,11 @@ function AlumniScreen({
               </div>
             </article>
           ))}
+        </div>
+      )}
+      {status === "ready" && (
+        <div className="form-submit">
+          <PillButton onClick={onNext}>see my routes</PillButton>
         </div>
       )}
     </section>
@@ -321,14 +353,12 @@ function Skills({ trajectory }: { trajectory: Trajectory }) {
   );
 }
 
-function PathScreen({
-  alumni,
-  onConfirmed,
-}: {
-  alumni: AlumniPath[];
-  onConfirmed: (plan: Plan) => void;
-}) {
+const countWords = ["no", "one", "two", "three", "four"];
+
+function PathScreen({ onConfirmed }: { onConfirmed: (plan: Plan) => void }) {
   const [status, setStatus] = useState<LoadState>("loading");
+  const [error, setError] = useState("");
+  const [confirmError, setConfirmError] = useState("");
   const [options, setOptions] = useState<Trajectory[]>([]);
   const [selected, setSelected] = useState<Trajectory | null>(null);
   const [reviewing, setReviewing] = useState(false);
@@ -336,9 +366,10 @@ function PathScreen({
   const load = async () => {
     setStatus("loading");
     try {
-      setOptions(await getTrajectories(alumni));
+      setOptions(await getTrajectories());
       setStatus("ready");
-    } catch {
+    } catch (err) {
+      setError(errorText(err, "pathfinder didn't answer — try again"));
       setStatus("error");
     }
   };
@@ -348,8 +379,11 @@ function PathScreen({
   const confirm = async () => {
     if (!selected) return;
     setConfirming(true);
+    setConfirmError("");
     try {
       onConfirmed(await confirmTrajectory(selected));
+    } catch (err) {
+      setConfirmError(errorText(err, "the planning agent didn't answer — try again"));
     } finally {
       setConfirming(false);
     }
@@ -358,13 +392,16 @@ function PathScreen({
     <section className="app-screen path-screen">
       <header className="screen-heading compact">
         <span className="eyebrow">pathfinder</span>
-        <h2>three routes from here.</h2>
-        <p>Each one follows moves your alumni have already made.</p>
+        <h2>
+          {status === "ready" ? (countWords[options.length] ?? options.length) : "a few"}{" "}
+          {options.length === 1 ? "route" : "routes"} from here.
+        </h2>
+        <p>Each one is scored against the skills your alumni brought to the role.</p>
       </header>
       <AsyncMessage
         state={status}
         loading="pathfinder is comparing the evidence…"
-        error="pathfinder didn't answer — try again"
+        error={error}
         empty={status === "ready" && !options.length}
         onRetry={load}
       />
@@ -382,10 +419,16 @@ function PathScreen({
               <button className="column-select" aria-label={`select ${option.title}`}>
                 <span>{selected?.id === option.id ? "selected" : "select path"}</span>
               </button>
-              <span className="eyebrow">{option.title}</span>
+              <span className="eyebrow">
+                {option.title}
+                {option.recommended ? " · recommended" : ""}
+              </span>
               <h3>{option.roles.join(" → ")}</h3>
               <strong className="readiness">{option.readiness}%</strong>
-              <button className="text-link">based on {option.alumniCount} alumni</button>
+              <button className="text-link">
+                based on {option.alumniCount} alumni
+                {option.estimatedMonths ? ` · ~${option.estimatedMonths} months` : ""}
+              </button>
               <Skills trajectory={option} />
               <div className="evidence">
                 <span className="eyebrow">why this path</span>
@@ -417,6 +460,7 @@ function PathScreen({
           <PillButton onClick={confirm} disabled={confirming}>
             {confirming ? "building your plan…" : "confirm & build my plan"}
           </PillButton>
+          {confirmError && <p>{confirmError}</p>}
         </div>
       )}
     </section>
@@ -462,12 +506,14 @@ function PlanScreen({
   const [status, setStatus] = useState<LoadState>(confirmedPlan ? "ready" : "loading");
   const [plan, setPlan] = useState<Plan | null>(confirmedPlan);
   const [open, setOpen] = useState<string | null>(null);
+  const [error, setError] = useState("");
   const load = async () => {
     setStatus("loading");
     try {
       setPlan(await getPlan());
       setStatus("ready");
-    } catch {
+    } catch (err) {
+      setError(errorText(err, "the planning agent didn't answer — try again"));
       setStatus("error");
     }
   };
@@ -483,17 +529,23 @@ function PlanScreen({
       <AsyncMessage
         state={status}
         loading="turning your route into milestones…"
-        error="the planning agent didn't answer — try again"
+        error={error}
         empty={status === "ready" && !plan}
         onRetry={load}
       />
       {status === "ready" && plan && (
         <>
+          {(plan.notes ?? []).map((note) => (
+            <div className="state-line" key={note}>
+              <span>{note}</span>
+            </div>
+          ))}
           <div className="milestone-path">
             <svg viewBox="0 0 1000 140" preserveAspectRatio="none" aria-hidden="true">
               <path pathLength="1" d="M18 104C183 15 284 128 458 69S758 19 982 79" />
             </svg>
-            {plan.milestones.map((item, index) => (
+            {/* the track is drawn for three stops; the full list is in the accordions below */}
+            {plan.milestones.slice(0, 3).map((item, index) => (
               <button
                 className={`milestone-stop stop-${index + 1}`}
                 key={item.id}
@@ -513,12 +565,13 @@ function PlanScreen({
               ))}
             </div>
             <div>
-              <h3 className="list-heading">today</h3>
+              <h3 className="list-heading">{plan.dailyLabel ?? "today"}</h3>
               {plan.dailyGoals.map((goal) => (
                 <CheckRow
                   key={goal.id}
                   text={goal.text}
                   skill={goal.skill}
+                  meta={goal.time && goal.minutes ? `${goal.time} · ${goal.minutes} min` : undefined}
                   action={
                     <button className="pill pill-outline mini" onClick={onStudy}>
                       start session
@@ -553,25 +606,58 @@ function PlanScreen({
   );
 }
 
-function StudyScreen({ plan }: { plan: Plan | null }) {
+function StudyScreen({
+  plan: initialPlan,
+  onPlan,
+}: {
+  plan: Plan | null;
+  onPlan: (plan: Plan) => void;
+}) {
   const [status, setStatus] = useState<LoadState>("loading");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [progress, setProgress] = useState<Progress | null>(null);
+  const [plan, setPlan] = useState<Plan | null>(initialPlan);
   const [seconds, setSeconds] = useState(25 * 60);
   const [running, setRunning] = useState(false);
-  const [goal, setGoal] = useState(plan?.dailyGoals[0]?.text ?? "recommendation memo");
+  const [goalId, setGoalId] = useState(initialPlan?.dailyGoals[0]?.id ?? "");
+  const [nudgeHidden, setNudgeHidden] = useState(false);
   const timer = useRef<number | null>(null);
+  const goals = plan?.dailyGoals.length
+    ? plan.dailyGoals
+    : [{ id: "default", text: "focused study", skill: "" }];
+  const goal = goals.find((item) => item.id === goalId) ?? goals[0];
+  const updatePlan = (next: Plan) => {
+    setPlan(next);
+    onPlan(next);
+  };
   const load = async () => {
     setStatus("loading");
     try {
-      setProgress(await getProgress());
+      const [nextProgress, nextPlan] = await Promise.all([
+        getProgress(),
+        initialPlan ? Promise.resolve(initialPlan) : getPlan().catch(() => null),
+      ]);
+      setProgress(nextProgress);
+      if (nextPlan) updatePlan(nextPlan);
       setStatus("ready");
-    } catch {
+    } catch (err) {
+      setError(errorText(err, "study tracking didn't answer — try again"));
       setStatus("error");
     }
   };
   useEffect(() => {
     void load();
   }, []);
+  const moveGoal = async () => {
+    try {
+      updatePlan(await deferGoal());
+      setProgress(await getProgress());
+      setNotice("moved — your plan has been rescheduled around it.");
+    } catch (err) {
+      setNotice(errorText(err, "couldn't move that goal — try again"));
+    }
+  };
   useEffect(() => {
     if (running)
       timer.current = window.setInterval(() => setSeconds((value) => Math.max(0, value - 1)), 1000);
@@ -582,11 +668,20 @@ function StudyScreen({ plan }: { plan: Plan | null }) {
   const end = async () => {
     setRunning(false);
     const elapsed = Math.max(1, Math.round((25 * 60 - seconds) / 60));
-    const session = await logSession({ goal, duration: elapsed, notes: "Focused study session." });
-    setProgress((current) =>
-      current ? { ...current, sessions: [session, ...current.sessions] } : current,
-    );
     setSeconds(25 * 60);
+    try {
+      const result = await logSession({
+        goal: goal.text,
+        taskId: "taskId" in goal ? goal.taskId : undefined,
+        duration: elapsed,
+        notes: "Focused study session.",
+      });
+      if (result.plan) updatePlan(result.plan);
+      setNotice(result.warnings[0] ?? "");
+      setProgress(await getProgress());
+    } catch (err) {
+      setNotice(errorText(err, "couldn't save that session — try again"));
+    }
   };
   const time = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
   return (
@@ -598,7 +693,7 @@ function StudyScreen({ plan }: { plan: Plan | null }) {
       <AsyncMessage
         state={status}
         loading="bringing your progress up to date…"
-        error="study tracking didn't answer — try again"
+        error={error}
         empty={status === "ready" && !progress}
         onRetry={load}
       />
@@ -618,17 +713,20 @@ function StudyScreen({ plan }: { plan: Plan | null }) {
             </div>
             <label className="goal-select">
               <span className="eyebrow">this session counts toward</span>
-              <select value={goal} onChange={(event) => setGoal(event.target.value)}>
-                {(
-                  plan?.dailyGoals ?? [
-                    { id: "default", text: "recommendation memo", skill: "writing" },
-                  ]
-                ).map((item) => (
-                  <option key={item.id}>{item.text}</option>
+              <select value={goal.id} onChange={(event) => setGoalId(event.target.value)}>
+                {goals.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.text}
+                  </option>
                 ))}
               </select>
             </label>
           </div>
+          {notice && (
+            <div className="state-line">
+              <span>{notice}</span>
+            </div>
+          )}
           <div className="progress-area">
             <div className="progress-summary">
               <div>
@@ -661,14 +759,20 @@ function StudyScreen({ plan }: { plan: Plan | null }) {
               </div>
             ))}
           </div>
-          <div className="nudge">
-            <span className="eyebrow">ascend*</span>
-            <p>you&apos;re 2 sessions behind this week. want to move a goal to next week?</p>
-            <div>
-              <PillButton>move it</PillButton>
-              <PillButton outline>i&apos;ll catch up</PillButton>
+          {progress.nudge && !nudgeHidden && (
+            <div className="nudge">
+              <span className="eyebrow">ascend*</span>
+              <p>{progress.nudge.text}</p>
+              {progress.nudge.canDefer && (
+                <div>
+                  <PillButton onClick={moveGoal}>move it</PillButton>
+                  <PillButton outline onClick={() => setNudgeHidden(true)}>
+                    i&apos;ll catch up
+                  </PillButton>
+                </div>
+              )}
             </div>
-          </div>
+          )}
           <div className="session-log">
             <h3 className="list-heading">session log</h3>
             <div className="table-head">
@@ -698,6 +802,7 @@ function App() {
   const [step, setStep] = useState(0);
   const [working, setWorking] = useState(false);
   const [alumni, setAlumni] = useState<AlumniPath[]>([]);
+  const [alumniWarnings, setAlumniWarnings] = useState<string[]>([]);
   const [plan, setPlan] = useState<Plan | null>(null);
   const go = (next: Screen) => {
     setScreen(next);
@@ -737,17 +842,25 @@ function App() {
         {screen === "start" && (
           <StartScreen
             setWorking={setWorking}
-            onComplete={(paths) => {
+            onComplete={(paths, warnings) => {
               setAlumni(paths);
+              setAlumniWarnings(warnings);
+              setPlan(null);
               setStep(1);
               go("alumni");
             }}
           />
         )}
-        {screen === "alumni" && <AlumniScreen initial={alumni} onPaths={setAlumni} />}
+        {screen === "alumni" && (
+          <AlumniScreen
+            initial={alumni}
+            warnings={alumniWarnings}
+            onPaths={setAlumni}
+            onNext={() => go("path")}
+          />
+        )}
         {screen === "path" && (
           <PathScreen
-            alumni={alumni}
             onConfirmed={(nextPlan) => {
               setPlan(nextPlan);
               setStep(2);
@@ -764,7 +877,7 @@ function App() {
             }}
           />
         )}
-        {screen === "study" && <StudyScreen plan={plan} />}
+        {screen === "study" && <StudyScreen plan={plan} onPlan={setPlan} />}
       </div>
     </>
   );

@@ -38,6 +38,10 @@ react(),
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,
+      // Ascend API (backend/server.py). Override with ASCEND_API_URL.
+      proxy: {
+        '/api': process.env.ASCEND_API_URL || 'http://127.0.0.1:8787',
+      },
       // Tool files are separate from application source and must not trigger preview updates.
       watch: {
         ignored: ['**/.figma/**'],

@@ -1,9 +1,23 @@
+// Client for the Ascend API (backend/server.py), which runs the agents:
+//   POST /api/start         LinkedIn data agent  -> alumni paths
+//   GET  /api/trajectories  PathFinder           -> route options
+//   POST /api/plan          GoalPlanner          -> milestones + schedule
+//   POST /api/sessions      study log -> progress feedback to GoalPlanner
+// Set VITE_USE_MOCKS=true to run the UI without the backend.
+import * as mocks from "./mocks";
+
 export type AlumniPath = {
   id: string;
   firstName: string;
-  graduationYear: number;
+  graduationYear: number | null;
   school: string;
-  roles: { title: string; company: string; year: number }[];
+  roles: { title: string; company: string; year: number | null }[];
+  yearsToTarget?: number | null;
+};
+
+export type AlumniSearch = {
+  paths: AlumniPath[];
+  warnings: string[];
 };
 
 export type Trajectory = {
@@ -12,6 +26,8 @@ export type Trajectory = {
   roles: string[];
   readiness: number;
   alumniCount: number;
+  estimatedMonths?: number;
+  recommended?: boolean;
   skills: {
     have: string[];
     almost: string[];
@@ -28,13 +44,27 @@ export type Milestone = {
   goals: string[];
 };
 
+export type DailyGoal = {
+  id: string;
+  text: string;
+  skill: string;
+  taskId?: string;
+  minutes?: number;
+  time?: string;
+};
+
 export type Plan = {
+  planId?: string;
+  version?: number;
+  status?: "draft" | "confirmed";
   trajectory: string;
   readiness: number;
   gaps: string[];
   milestones: Milestone[];
   weeklyGoals: { id: string; text: string; skill: string; milestone: string }[];
-  dailyGoals: { id: string; text: string; skill: string }[];
+  dailyGoals: DailyGoal[];
+  dailyLabel?: string;
+  notes?: string[];
 };
 
 export type SessionLog = {
@@ -45,232 +75,117 @@ export type SessionLog = {
   notes: string;
 };
 
+export type SessionResult = {
+  session: SessionLog;
+  plan: Plan | null;
+  warnings: string[];
+};
+
 export type Progress = {
   weeklyHours: number;
   streak: number;
   dailyHours: number[];
   sessions: SessionLog[];
+  nudge?: { text: string; canDefer: boolean } | null;
 };
 
-const wait = (ms = 700) => new Promise((resolve) => window.setTimeout(resolve, ms));
-
-export async function fetchAlumniPaths(_profile: {
-  resumeName?: string;
+export type StartProfile = {
+  resume?: File | null;
   linkedin?: string;
   school: string;
   major: string;
   graduationYear: string;
   targetRole: string;
-}): Promise<AlumniPath[]> {
-  await wait();
-  // TODO: Connect the alumni data agent and pass only validated plain-text profile fields.
-  return [
-    {
-      id: "maya",
-      firstName: "Maya",
-      graduationYear: 2018,
-      school: "Northeastern",
-      roles: [
-        { title: "data analyst", company: "Cedar", year: 2018 },
-        { title: "product analyst", company: "Fieldwork", year: 2020 },
-        { title: "product manager", company: "Northstar", year: 2023 },
-      ],
-    },
-    {
-      id: "theo",
-      firstName: "Theo",
-      graduationYear: 2019,
-      school: "Northeastern",
-      roles: [
-        { title: "research assistant", company: "Civic Lab", year: 2019 },
-        { title: "insights analyst", company: "Frame", year: 2021 },
-        { title: "strategy lead", company: "Lattice", year: 2024 },
-      ],
-    },
-    {
-      id: "imani",
-      firstName: "Imani",
-      graduationYear: 2017,
-      school: "Northeastern",
-      roles: [
-        { title: "business analyst", company: "Arc", year: 2017 },
-        { title: "analytics engineer", company: "Common", year: 2020 },
-        { title: "data lead", company: "Parcel", year: 2023 },
-      ],
-    },
-    {
-      id: "jonah",
-      firstName: "Jonah",
-      graduationYear: 2020,
-      school: "Northeastern",
-      roles: [
-        { title: "marketing analyst", company: "Kindred", year: 2020 },
-        { title: "growth analyst", company: "Meter", year: 2022 },
-        { title: "growth product manager", company: "Folio", year: 2024 },
-      ],
-    },
-  ];
-}
-
-export async function getTrajectories(_alumniPaths?: AlumniPath[]): Promise<Trajectory[]> {
-  await wait();
-  // TODO: Connect Pathfinder and replace the mock evidence with agent output.
-  return [
-    {
-      id: "product",
-      title: "product direction",
-      roles: ["data analyst", "product analyst", "product manager"],
-      readiness: 72,
-      alumniCount: 14,
-      skills: {
-        have: ["sql", "research", "storytelling"],
-        almost: ["roadmapping", "experiments"],
-        missing: ["product strategy", "discovery"],
-      },
-      evidence:
-        "The strongest match for your research background. Most alumni made the second move after owning one cross-functional project.",
-    },
-    {
-      id: "strategy",
-      title: "insights direction",
-      roles: ["data analyst", "insights lead", "strategy lead"],
-      readiness: 84,
-      alumniCount: 11,
-      skills: {
-        have: ["sql", "research", "facilitation"],
-        almost: ["executive writing"],
-        missing: ["market sizing"],
-      },
-      evidence:
-        "Your current evidence is closest to this route. Alumni accelerated after presenting recommendations directly to senior teams.",
-    },
-    {
-      id: "engineering",
-      title: "data direction",
-      roles: ["data analyst", "analytics engineer", "data lead"],
-      readiness: 68,
-      alumniCount: 9,
-      skills: {
-        have: ["sql", "data models"],
-        almost: ["dbt", "quality testing"],
-        missing: ["orchestration", "warehouse design"],
-      },
-      evidence:
-        "A credible technical route with a larger skill gap. Alumni usually built production modeling experience before making the move.",
-    },
-  ];
-}
-
-const mockPlan: Plan = {
-  trajectory: "data analyst → insights lead → strategy lead",
-  readiness: 84,
-  gaps: ["executive writing", "market sizing"],
-  milestones: [
-    {
-      id: "evidence",
-      title: "build strategy evidence",
-      targetMonth: "june",
-      progress: 72,
-      goals: ["Write a recommendation memo", "Lead an insight review"],
-    },
-    {
-      id: "scope",
-      title: "own a wider problem",
-      targetMonth: "august",
-      progress: 38,
-      goals: ["Frame a market question", "Present a sizing model"],
-    },
-    {
-      id: "move",
-      title: "prepare the move",
-      targetMonth: "october",
-      progress: 12,
-      goals: ["Refresh experience story", "Speak with three alumni"],
-    },
-  ],
-  weeklyGoals: [
-    {
-      id: "w1",
-      text: "Draft a one-page recommendation from your latest analysis",
-      skill: "executive writing",
-      milestone: "build strategy evidence",
-    },
-    {
-      id: "w2",
-      text: "Review two market-sizing examples",
-      skill: "market sizing",
-      milestone: "own a wider problem",
-    },
-    {
-      id: "w3",
-      text: "Ask Maya about her move into insights",
-      skill: "alumni evidence",
-      milestone: "prepare the move",
-    },
-  ],
-  dailyGoals: [
-    { id: "d1", text: "Outline the recommendation memo", skill: "executive writing" },
-    { id: "d2", text: "Complete one sizing exercise", skill: "market sizing" },
-    { id: "d3", text: "Write three questions for Maya", skill: "alumni evidence" },
-  ],
+  company: string;
 };
 
+const useMocks = import.meta.env.VITE_USE_MOCKS === "true";
+const API_BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
+
+export class ApiError extends Error {}
+
+function sessionId(): string {
+  const key = "ascend.session";
+  let id = window.localStorage.getItem(key);
+  if (!id) {
+    id = crypto.randomUUID();
+    window.localStorage.setItem(key, id);
+  }
+  return id;
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  headers.set("X-Session-Id", sessionId());
+  if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}/api${path}`, { ...init, headers });
+  } catch {
+    throw new ApiError("couldn't reach the ascend api. is the backend running?");
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    const detail = typeof body?.detail === "string" ? body.detail : null;
+    throw new ApiError(detail ?? `request failed (${response.status})`);
+  }
+  return response.json() as Promise<T>;
+}
+
+export async function fetchAlumniPaths(profile: StartProfile): Promise<AlumniSearch> {
+  if (useMocks) return mocks.fetchAlumniPaths();
+  const form = new FormData();
+  for (const key of ["school", "major", "graduationYear", "targetRole", "company", "linkedin"] as const) {
+    form.set(key, profile[key] ?? "");
+  }
+  if (profile.resume) form.set("resume", profile.resume);
+  const data = await request<{ alumni: AlumniPath[]; warnings: string[] }>("/start", {
+    method: "POST",
+    body: form,
+  });
+  return { paths: data.alumni, warnings: data.warnings };
+}
+
+export async function getAlumniPaths(): Promise<AlumniSearch> {
+  if (useMocks) return mocks.fetchAlumniPaths();
+  const data = await request<{ alumni: AlumniPath[]; warnings: string[] }>("/alumni");
+  return { paths: data.alumni, warnings: data.warnings };
+}
+
+export async function getTrajectories(): Promise<Trajectory[]> {
+  if (useMocks) return mocks.getTrajectories();
+  return (await request<{ trajectories: Trajectory[] }>("/trajectories")).trajectories;
+}
+
 export async function confirmTrajectory(trajectory: Trajectory): Promise<Plan> {
-  await wait();
-  // TODO: Send the confirmed trajectory to the goal planning agent.
-  return {
-    ...mockPlan,
-    trajectory: trajectory.roles.join(" → "),
-    readiness: trajectory.readiness,
-    gaps: [...trajectory.skills.almost, ...trajectory.skills.missing],
-  };
+  if (useMocks) return mocks.confirmTrajectory(trajectory);
+  return request<Plan>("/plan", {
+    method: "POST",
+    body: JSON.stringify({
+      pathId: trajectory.id,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    }),
+  });
 }
 
 export async function getPlan(): Promise<Plan> {
-  await wait();
-  // TODO: Fetch the latest plan from the goal planning agent.
-  return mockPlan;
+  if (useMocks) return mocks.getPlan();
+  return request<Plan>("/plan");
 }
 
-export async function logSession(input: Omit<SessionLog, "id" | "date">): Promise<SessionLog> {
-  await wait(400);
-  // TODO: Send the completed session to the study and accountability agent.
-  return {
-    ...input,
-    id: `session-${Date.now()}`,
-    date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-  };
+export async function logSession(
+  input: Omit<SessionLog, "id" | "date"> & { taskId?: string },
+): Promise<SessionResult> {
+  if (useMocks) return mocks.logSession(input);
+  return request<SessionResult>("/sessions", { method: "POST", body: JSON.stringify(input) });
+}
+
+export async function deferGoal(): Promise<Plan> {
+  if (useMocks) return mocks.deferGoal();
+  return request<Plan>("/plan/defer", { method: "POST" });
 }
 
 export async function getProgress(): Promise<Progress> {
-  await wait();
-  // TODO: Fetch progress and the latest accountability nudge from the study agent.
-  return {
-    weeklyHours: 3.4,
-    streak: 4,
-    dailyHours: [0.5, 0.8, 0, 1.1, 0.6, 0.4, 0],
-    sessions: [
-      {
-        id: "s1",
-        date: "may 12",
-        goal: "recommendation memo",
-        duration: 45,
-        notes: "Drafted the evidence section.",
-      },
-      {
-        id: "s2",
-        date: "may 11",
-        goal: "market sizing",
-        duration: 35,
-        notes: "Finished the first practice case.",
-      },
-      {
-        id: "s3",
-        date: "may 9",
-        goal: "alumni questions",
-        duration: 25,
-        notes: "Prepared questions for Maya.",
-      },
-    ],
-  };
+  if (useMocks) return mocks.getProgress();
+  return request<Progress>("/progress");
 }
