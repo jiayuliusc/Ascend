@@ -39,6 +39,7 @@
       "include_subsidiaries": false,
       "require_current": true,
       "use_company_filter": true,
+      "school_filter": true,
       "max_credits": null,
       "run_timeout_s": null
     }

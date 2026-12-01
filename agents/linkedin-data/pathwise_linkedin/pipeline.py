@@ -53,6 +53,7 @@ class SearchOptions:
     include_subsidiaries: bool = False  # count YouTube/DeepMind as Google, Instagram as Meta, etc.
     require_current: bool = True      # must hold the role *now*
     use_company_filter: bool = True   # pass currentCompany to the API (verified locally either way)
+    school_filter: bool = True        # False enables an explicitly labelled company-wide fallback
     max_credits: int | None = None    # per-run cap override (live only); None = Config.max_credits_per_run (80)
     run_timeout_s: float | None = None  # wall-clock limit for the run; None = Config.run_timeout_s (60 s)
 
@@ -86,7 +87,7 @@ def estimate_credits(opts: SearchOptions, usc_ids_known: bool = False, *, query:
     cfg = config or getattr(client, "config", None) or Config()
     calls: dict[str, list[tuple[str, dict]]] = {"school_lookup": [], "company_lookup": [], "people_search": [],
                                                  "profile_enrichment": []}
-    if not (usc_ids_known or os.environ.get("PATHWISE_USC_SCHOOL_IDS")):
+    if opts.school_filter and not (usc_ids_known or os.environ.get("PATHWISE_USC_SCHOOL_IDS")):
         calls["school_lookup"] = [("/v2/linkedin/schools/search", {"keyword": USC_NAME}),
                                   ("/v2/linkedin/schools/search", {"keyword": "USC"})]
     method, company_calls = _company_plan(q, opts)
@@ -269,7 +270,7 @@ def _prescreen(p: dict, q: ParsedQuery, usc_ids: set[str], opts: SearchOptions) 
                                                                                  opts.include_subsidiaries):
             return "current_intern"
         return "not_in_target_role"
-    if p.get("education") and not usc_education(p, usc_ids):
+    if opts.school_filter and p.get("education") and not usc_education(p, usc_ids):
         return "not_usc"
     return None
 
@@ -340,17 +341,19 @@ def find_usc_alumni(query: str, *, role: str | None = None, company: str | None 
     if client is not None:
         _begin(client, opts)
         # ---- school ----------------------------------------------------------------------------
-        try:
-            usc_ids = resolve_usc_ids(client)
-        except SchoolNotResolved:
-            errors.append(make_error("school_not_resolved", "school_lookup"))
-            warnings.append("Could not resolve USC's LinkedIn school ID. Set PATHWISE_USC_SCHOOL_IDS manually.")
-        except (SocialFetchError, BudgetExceeded) as e:
-            fail(e, "school_lookup", blocking=True)
+        if opts.school_filter:
+            try:
+                usc_ids = resolve_usc_ids(client)
+            except SchoolNotResolved:
+                errors.append(make_error("school_not_resolved", "school_lookup"))
+                warnings.append("Could not resolve USC's LinkedIn school ID. Set PATHWISE_USC_SCHOOL_IDS manually.")
+            except (SocialFetchError, BudgetExceeded) as e:
+                fail(e, "school_lookup", blocking=True)
         usc_set = set(usc_ids)
+        school_ready = bool(usc_ids) or not opts.school_filter
 
         # ---- company ---------------------------------------------------------------------------
-        if usc_ids and opts.use_company_filter:
+        if school_ready and opts.use_company_filter:
             try:
                 company_ids, company_res = resolve_company(client, q, opts.include_subsidiaries, warnings)
             except (SocialFetchError, BudgetExceeded) as e:
@@ -361,12 +364,13 @@ def find_usc_alumni(query: str, *, role: str | None = None, company: str | None 
                                     "(results are still verified locally).")
 
         # ---- search ----------------------------------------------------------------------------
-        if usc_ids and stopped is None:
+        if school_ready and stopped is None:
             for title in titles:
                 start = 0
                 for _page in range(opts.max_pages):
                     try:
-                        data = client.search_people(title=title, school_ids=usc_ids, count=opts.page_size, start=start,
+                        data = client.search_people(title=title, school_ids=usc_ids or None,
+                                                    count=opts.page_size, start=start,
                                                     current_company=",".join(company_ids) or None)
                     except (SocialFetchError, BudgetExceeded) as e:
                         fail(e, "people_search")
@@ -399,6 +403,7 @@ def find_usc_alumni(query: str, *, role: str | None = None, company: str | None 
             out = build_search_only_record(rec, canonical_role=q.canonical_role, canonical_company=q.canonical_company,
                                            usc_ids=usc_set, include_subsidiaries=opts.include_subsidiaries,
                                            require_current=opts.require_current,
+                                           require_usc=opts.school_filter,
                                            company_filter_applied=company_filter_applied, reason=reason)
             if out is None:
                 excluded["company_unverified"] += 1
@@ -450,7 +455,8 @@ def find_usc_alumni(query: str, *, role: str | None = None, company: str | None 
                 continue
             out = build_record(profile, canonical_role=q.canonical_role, canonical_company=q.canonical_company,
                                usc_ids=usc_set, include_subsidiaries=opts.include_subsidiaries,
-                               require_current=opts.require_current, from_cache=from_cache, enriched=enriched)
+                               require_current=opts.require_current, require_usc=opts.school_filter,
+                               from_cache=from_cache, enriched=enriched)
             if out is None:
                 has_role = find_target_position(profile, q.canonical_role, q.canonical_company,
                                                 opts.include_subsidiaries, opts.require_current)
@@ -458,7 +464,7 @@ def find_usc_alumni(query: str, *, role: str | None = None, company: str | None 
                         profile, q.canonical_company, opts.include_subsidiaries):
                     excluded["current_intern"] += 1
                 else:
-                    excluded["not_usc" if has_role else "not_in_target_role"] += 1
+                    excluded["not_usc" if has_role and opts.school_filter else "not_in_target_role"] += 1
                 continue
             alumni.append(out)
 
@@ -475,7 +481,8 @@ def find_usc_alumni(query: str, *, role: str | None = None, company: str | None 
         warnings.append(f'Mock mode: no fixture record holds a "{q.canonical_role}" role at "{q.company_input}", so '
                         "this result reflects fixture coverage, not real alumni.")
     if status == "empty":
-        warnings.append("No matching USC alumni found. Try include_subsidiaries=True, a broader role, "
+        scope = "USC alumni" if opts.school_filter else "company-wide profiles"
+        warnings.append(f"No matching {scope} found. Try include_subsidiaries=True, a broader role, "
                         "or more title variants/pages.")
     elif not alumni and search_only:
         warnings.append(f"{len(search_only)} candidate(s) passed the search filters but could not be enriched; "

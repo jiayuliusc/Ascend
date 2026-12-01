@@ -66,7 +66,7 @@ _ROLE_BREAKERS = ["manager", "director", "head of", "vp", "vice president", "rec
                   "intern", "internship", "co-op", "student", "apprentice", "test engineer", "sdet",
                   "support", "sales", "solutions", "program manager", "technical writer"]
 
-INTERN_PAT = re.compile(r"\b(intern|internship|co-?op|summer analyst|summer associate|extern)\b", re.I)
+INTERN_PAT = re.compile(r"\b(intern|internship|co-?op|summer analyst|summer associate|extern)\b", re.IGNORECASE)
 
 
 def clean(s: str | None) -> str:
@@ -197,7 +197,7 @@ class ParsedQuery:
 def parse_query(raw: str, role: str | None = None, company: str | None = None) -> ParsedQuery:
     if not (role and company):
         txt = raw.strip()
-        m = re.split(r"\s+(?:@|at)\s+|\s*,\s*", txt, maxsplit=1, flags=re.I)
+        m = re.split(r"\s+(?:@|at)\s+|\s*,\s*", txt, maxsplit=1, flags=re.IGNORECASE)
         if len(m) == 2:
             role, company = m[0], m[1]
         else:
@@ -229,12 +229,12 @@ USC_NAME = "University of Southern California"
 _USC_POSITIVE = re.compile(
     r"university of southern california|\busc\b(?!\s*(upstate|aiken|beaufort|lancaster|sumter|salkehatchie|union))"
     r"|\busc (viterbi|marshall|annenberg|dornsife|keck|gould|iovine|thornton|roski|price|rossier|leventhal|"
-    r"kaufman|cinematic|sol price|bovard|school)", re.I)
+    r"kaufman|cinematic|sol price|bovard|school)", re.IGNORECASE)
 # Things also abbreviated "USC" that must NOT count.
 _USC_NEGATIVE = re.compile(
     r"south carolina|santa clara|sunshine coast|san carlos|universidad|universit[éa] .*sherbrooke|"
     r"upstate|aiken|beaufort|vanguard|south china|southern california university|"
-    r"southern california institute|southern california seminary", re.I)
+    r"southern california institute|southern california seminary", re.IGNORECASE)
 
 
 def is_usc(education: dict, usc_school_ids: set[str]) -> bool:

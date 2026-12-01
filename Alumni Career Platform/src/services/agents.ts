@@ -25,6 +25,7 @@ export type AlumniPath = {
   firstName: string;
   graduationYear: number | null;
   school: string;
+  isAlum?: boolean;
   roles: { title: string; company: string; year: number | null }[];
   yearsToTarget?: number | null;
   timeline?: TimelineStop[];
@@ -42,6 +43,7 @@ export type AlumniSearch = {
   errors: { code: string; count: number; message: string }[];
   status: SearchStatus;
   source: string | null;
+  scope?: "usc" | "company";
   stats: { matched: number; usableProfiles: number; excluded: Record<string, number>; creditsUsed: number };
   canAnalyze: boolean;
 };

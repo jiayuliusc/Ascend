@@ -110,6 +110,14 @@ class Pipeline(unittest.TestCase):
         self.assertIn("Sam Patel", names)
         self.assertEqual(run(max_profiles=1)["stats"]["matched"], 1)
 
+    def test_company_wide_mode_includes_other_schools_and_labels_them(self):
+        r = run(school_filter=False)
+        alex = next(a for a in r["alumni"] if a["person"]["full_name"] == "Alex Rivera")
+        self.assertEqual(alex["school_match"], "other")
+        self.assertEqual(alex["verification"]["usc"], "not_required")
+        self.assertEqual(alex["usc"]["degrees"][0]["school_name"], "University of South Carolina")
+        self.assertEqual(r["query"]["school"]["linkedin_school_ids"], [])
+
     def test_schema(self):
         try:
             import jsonschema

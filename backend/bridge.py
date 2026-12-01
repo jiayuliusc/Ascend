@@ -48,7 +48,7 @@ import scoring  # noqa: E402
 import trajectories  # noqa: E402
 from goal_planning.schemas import CareerPlan, SessionState  # noqa: E402
 from goal_planning.service import PlanningService  # noqa: E402
-from pathwise_linkedin import Config, find_usc_alumni, make_client  # noqa: E402
+from pathwise_linkedin import Config, SearchOptions, find_usc_alumni, make_client  # noqa: E402
 
 try:
     from study_coach import StudyCoach  # noqa: E402
@@ -186,7 +186,33 @@ def search_alumni(role: str, company: str) -> dict:
                        "live alumni search isn't configured on this server. set SOCIALFETCH_API_KEY or run in mock mode.")
     client = make_client(cfg, live=True) if live else DemoMockClient(cfg)
     try:
-        return find_usc_alumni(f"{role} at {company}", role=role, company=company, client=client)
+        query = f"{role} at {company}"
+        result = find_usc_alumni(query, role=role, company=company, client=client)
+        result["scope"] = "usc"
+        blocked = any(error.get("blocking") for error in result.get("errors") or [])
+        fallback_on = os.environ.get("PATHWISE_COMPANY_FALLBACK", "1").strip().lower() not in {
+            "0", "false", "no", "off"
+        }
+        if result.get("alumni") or result.get("status") != "empty" or blocked or not fallback_on:
+            return result
+        spent = int(((result.get("stats") or {}).get("credits") or {}).get("actual_spend") or 0)
+        remaining = max(0, cfg.max_credits_per_run - spent)
+        wide = find_usc_alumni(
+            query,
+            role=role,
+            company=company,
+            client=client,
+            options=SearchOptions(school_filter=False, max_credits=remaining),
+        )
+        if not wide.get("alumni"):
+            return result
+        wide["scope"] = "company"
+        wide["warnings"] = [
+            f"no USC alumni were found in this role at {company}, so these are company-wide paths instead.",
+            *(wide.get("warnings") or []),
+        ]
+        wide["errors"] = [*(result.get("errors") or []), *(wide.get("errors") or [])]
+        return wide
     except ValueError as exc:
         raise BridgeError(safe_text(exc), "invalid_query") from exc
     except Exception as exc:  # known provider/config/budget failures become intentional errors
@@ -248,11 +274,14 @@ def alumni_to_ui(record: dict) -> dict:
     summary = record.get("trajectory_summary") or {}
     person = record.get("person") or {}
     legacy_roles = [{"title": s["title"], "company": s["company"], "year": s["year"]} for s in stops]
+    is_alum = record.get("school_match", "usc") == "usc"
+    school = next((d.get("school_name") for d in usc.get("degrees") or [] if d.get("school_name")), None)
     return {
         "id": person.get("id"),
         "firstName": person.get("first_name") or "alum",
         "graduationYear": _year(summary.get("usc_graduation")),
-        "school": "USC",
+        "school": "USC" if is_alum else (school or "school unknown"),
+        "isAlum": is_alum,
         "roles": legacy_roles,
         "yearsToTarget": summary.get("years_from_graduation_to_target"),
         "timeline": stops,
@@ -866,6 +895,7 @@ class Bridge:
                           "targetRole": role[:80], "company": company[:80]}
                 s.search = {
                     "status": status, "source": result.get("source"),
+                    "scope": result.get("scope", "usc"),
                     "stats": result.get("stats") or {}, "query": {k: (result.get("query") or {}).get(k) for k in
                                                                   ("raw", "canonical_role", "canonical_company")},
                     "warnings": [safe_text(w) for w in result.get("warnings") or []],
@@ -882,6 +912,7 @@ class Bridge:
         return {
             "alumni": [alumni_to_ui(a) for a in s.alumni],
             "source": search.get("source"),
+            "scope": search.get("scope", "usc"),
             "status": search.get("status", "empty"),
             "warnings": list(search.get("warnings") or []),
             "errors": list(search.get("errors") or []),
@@ -899,6 +930,7 @@ class Bridge:
         s = self.session(sid)
         if s.search is None:
             return {"alumni": [], "warnings": [], "errors": [], "status": "not_started", "source": None,
+                    "scope": "usc",
                     "stats": {"matched": 0, "usableProfiles": 0, "excluded": {}, "creditsUsed": 0}, "query": {}, "canAnalyze": False}
         return self._alumni_payload(s)
 

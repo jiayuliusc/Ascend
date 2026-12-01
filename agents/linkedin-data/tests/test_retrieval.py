@@ -439,7 +439,7 @@ class CacheRoot(unittest.TestCase):
         client = live_test_client(server, config=cfg, use_cache=True)
         with server.installed():
             client.search_schools("USC")
-        self.assertEqual(client.cache.root, self.tmp)
+        self.assertEqual(client.cache.root.resolve(), self.tmp.resolve())
         self.assertFalse((self.tmp / "socialfetch").exists())
         self.assertEqual(len(list(self.tmp.glob("??/*.json"))), 1)
 

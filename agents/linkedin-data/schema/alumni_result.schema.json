@@ -870,9 +870,10 @@
     "verification_level": {
       "enum": [
         "verified",
-        "search_filtered"
+        "search_filtered",
+        "not_required"
       ],
-      "description": "verified = checked locally on the record's own data; search_filtered = only known to have passed the provider's remote search filter."
+      "description": "verified = checked locally; search_filtered = passed the remote filter; not_required = the explicitly labelled company-wide fallback did not require USC."
     },
     "verification": {
       "type": "object",

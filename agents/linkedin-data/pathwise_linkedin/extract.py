@@ -197,14 +197,16 @@ def usc_education(profile: dict, usc_ids: set[str]) -> list[dict]:
 
 def build_record(profile: dict, *, canonical_role: str, canonical_company: str, usc_ids: set[str],
                  include_subsidiaries: bool = False, require_current: bool = True,
-                 from_cache: bool = False, enriched: bool = True) -> dict | None:
+                 require_usc: bool = True, from_cache: bool = False, enriched: bool = True) -> dict | None:
     target = find_target_position(profile, canonical_role, canonical_company, include_subsidiaries, require_current)
-    usc_edu = usc_education(profile, usc_ids)
-    if not target or not usc_edu:
+    verified_usc = usc_education(profile, usc_ids)
+    matched_edu = verified_usc if require_usc else list(profile.get("education") or [])
+    if not target or not matched_edu:
         return None
+    school_match = "usc" if verified_usc else "other"
 
     degrees, clubs = [], []
-    for e in usc_edu:
+    for e in matched_edu:
         acts = split_activities(e.get("activities"))
         clubs += acts
         degrees.append({
@@ -274,7 +276,7 @@ def build_record(profile: dict, *, canonical_role: str, canonical_company: str, 
 
     courses = [{"title": c.get("title"), "number": c.get("number"),
                 "likely_usc": course_looks_usc(c.get("title"), c.get("number"))} for c in profile.get("courses") or []]
-    other_edu = [e for e in (profile.get("education") or []) if e not in usc_edu]
+    other_edu = [e for e in (profile.get("education") or []) if e not in matched_edu]
 
     skills = []
     for s in profile.get("skills") or []:
@@ -313,6 +315,7 @@ def build_record(profile: dict, *, canonical_role: str, canonical_company: str, 
 
     ident = profile.get("entityId") or profile.get("handle") or profile.get("profileUrl")
     return {
+        "school_match": school_match,
         "person": {
             "id": ident,
             "entity_id": profile.get("entityId"),
@@ -370,7 +373,8 @@ def build_record(profile: dict, *, canonical_role: str, canonical_company: str, 
                 "flags": timing_flags,
             },
         },
-        "verification": {"usc": "verified", "role": "verified", "company": "verified"},
+        "verification": {"usc": "verified" if school_match == "usc" else "not_required",
+                         "role": "verified", "company": "verified"},
         "data_quality": {
             "enriched_with_full_profile": enriched,
             "enriched": enriched,
@@ -386,7 +390,8 @@ def build_record(profile: dict, *, canonical_role: str, canonical_company: str, 
 
 def build_search_only_record(row: dict, *, canonical_role: str, canonical_company: str, usc_ids: set[str],
                              include_subsidiaries: bool = False, require_current: bool = True,
-                             company_filter_applied: bool = True, reason: str) -> dict | None:
+                             require_usc: bool = True, company_filter_applied: bool = True,
+                             reason: str) -> dict | None:
     """Explicit extraction path for a sparse search row that was never enriched.
 
     Keeps only what the row actually says. Each criterion is ``verified`` when the row itself shows it
@@ -399,16 +404,18 @@ def build_search_only_record(row: dict, *, canonical_role: str, canonical_compan
     usc_edu = usc_education(row, usc_ids) if row.get("education") else []
     role_v = "verified" if target else "search_filtered"
     company_v = "verified" if target else ("search_filtered" if company_filter_applied else None)
-    usc_v = "verified" if usc_edu else "search_filtered"
+    usc_v = ("verified" if usc_edu else "search_filtered") if require_usc else "not_required"
     if company_v is None:
         return None
-    overall = "verified" if (role_v, company_v, usc_v) == ("verified",) * 3 else "search_filtered"
+    overall = "verified" if role_v == company_v == "verified" and (not require_usc or usc_v == "verified") \
+        else "search_filtered"
     ident = row.get("entityId") or row.get("handle") or row.get("profileUrl")
     tr = None
     if target:
         tr = {k: target.get(k) for k in ("title", "company", "company_canonical", "start", "end", "is_current",
                                           "start_precision", "match_type", "first_started_in_role_at_company")}
     return {
+        "school_match": "usc" if usc_edu else "other",
         "person": {
             "id": ident,
             "entity_id": row.get("entityId"),

@@ -51,6 +51,7 @@
       "include_subsidiaries": false,
       "require_current": true,
       "use_company_filter": true,
+      "school_filter": true,
       "max_credits": null,
       "run_timeout_s": null
     }
@@ -119,6 +120,7 @@
   },
   "alumni": [
     {
+      "school_match": "usc",
       "person": {
         "id": "ACoMOCK001",
         "entity_id": "ACoMOCK001",
@@ -437,6 +439,7 @@
   ],
   "search_only_candidates": [
     {
+      "school_match": "other",
       "person": {
         "id": "daniel-okafor-mock",
         "entity_id": null,
@@ -474,6 +477,7 @@
       }
     },
     {
+      "school_match": "other",
       "person": {
         "id": "ACoMOCK004",
         "entity_id": "ACoMOCK004",
@@ -511,6 +515,7 @@
       }
     },
     {
+      "school_match": "other",
       "person": {
         "id": "ACoMOCK006",
         "entity_id": "ACoMOCK006",
