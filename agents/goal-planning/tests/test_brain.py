@@ -104,9 +104,9 @@ async def test_actual_langchain_tool_loop_with_mock_model(plan, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_missing_key_natural_help_without_network(monkeypatch):
-    monkeypatch.delenv("ASI_ONE_API_KEY", raising=False)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     reply, state = await answer("Make this less intense", today=TODAY)
-    assert "ASI_ONE_API_KEY" in reply
+    assert "OPENROUTER_API_KEY" in reply
     assert state["plan"] is None
 
 
@@ -144,11 +144,13 @@ def test_llm_client_timeout_and_retries(monkeypatch, plan):
         captured.update(kwargs)
         return object()
 
-    monkeypatch.setenv("ASI_ONE_API_KEY", "mock-only")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "mock-only")
     monkeypatch.setattr(langchain_openai, "ChatOpenAI", fake_llm)
     monkeypatch.setattr(langchain.agents, "create_agent", lambda *a, **k: None)
     build_agent(PlanningService(SessionState(plan=plan), TODAY), None)
     assert captured["timeout"] == 10 and captured["max_retries"] == 0
+    assert captured["base_url"] == "https://openrouter.ai/api/v1"
+    assert captured["model"] == "openai/gpt-5.2"
 
 
 def test_elapsed_time_requires_review_before_confirm(plan):

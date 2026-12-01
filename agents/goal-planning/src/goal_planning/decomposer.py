@@ -5,8 +5,15 @@ import hashlib
 import re
 from datetime import date, timedelta
 
+from .ai_tasks import prefetch
 from .dependencies import build_dependencies
-from .guidance import configure_task, configure_timebound_task, skill_family, validate_guidance
+from .guidance import (
+    configure_task,
+    configure_timebound_task,
+    exercise_count,
+    skill_family,
+    validate_guidance,
+)
 from .schemas import (
     CareerMilestone,
     CareerPlan,
@@ -18,6 +25,9 @@ from .schemas import (
     ValidationResult,
     WeeklyGoal,
 )
+
+# At most this many skill gaps become tasks per milestone (most severe first).
+MAX_SKILLS_PER_MILESTONE = 3
 
 
 def stable_id(*parts) -> str:
@@ -39,6 +49,9 @@ def decompose(
     if finish < start:
         raise ValueError("Target career deadline is in the past")
     milestones, semesters, months, weeks, tasks = [], [], [], [], []
+    deferred: list[str] = []
+    assigned_skills: set[str] = set()
+    skipped: list[str] = []
     semester_periods = [(s.start, s.end, s.label) for s in constraints.semesters]
     if not semester_periods:
         cursor = start
@@ -123,6 +136,17 @@ def decompose(
                 for g in trajectory.skill_gaps
                 if not any(g.skill.lower() in w.outcome.lower() for w in trajectory.waypoints)
             ]
+        # Rank by severity and size of the gap, then cap: a milestone gets a few focused skills, not every gap.
+        # Low-priority gaps are skipped entirely; deferred ones are listed in the plan assumptions.
+        ranked = sorted(
+            {g.skill.lower(): g for g in relevant_gaps if g.priority != "low"}.values(),
+            key=lambda g: (-{"high": 3, "medium": 2, "low": 1}[g.priority],
+                           -(g.required_level - g.current_level)),
+        )
+        deferred += [g.skill for g in ranked[MAX_SKILLS_PER_MILESTONE:]]
+        skipped += [g.skill for g in relevant_gaps if g.priority == "low"]
+        relevant_gaps = [g for g in ranked if g.skill.lower() not in assigned_skills][:MAX_SKILLS_PER_MILESTONE]
+        assigned_skills.update(g.skill.lower() for g in relevant_gaps)  # one task per skill per plan
         prereqs = []
         for gap in relevant_gaps:
             category = {
@@ -201,10 +225,27 @@ def decompose(
             )
         )
     # Task identities and upstream links stay fixed while work becomes concrete.
+    # AI contexts for every skill task and milestone project, fetched in parallel up front (no-op without a key).
+    gap_by_skill = {g.skill.lower(): g for g in trajectory.skill_gaps}
+    contexts: dict[str, dict] = {}
+    for task in tasks:
+        outcome = trajectory.waypoints[task.source_waypoint].outcome
+        if task.skill and task.category in ("practice", "diagnostic", "demonstration"):
+            gap = gap_by_skill.get(task.skill.lower())
+            contexts[task.id] = {"subject": task.skill, "outcome": outcome, "role": trajectory.target_role,
+                                 "kind": "skill", "current": gap.current_level if gap else 0,
+                                 "required": gap.required_level if gap else 2}
+        elif task.category == "project":
+            contexts[task.id] = {"subject": "", "outcome": outcome, "role": trajectory.target_role,
+                                 "kind": "project", "current": 0, "required": 2}
+    prefetch(list(contexts.values()))
     upgraded = []
+    family_uses: dict[str, int] = {}
     for task in tasks:
         waypoint = trajectory.waypoints[task.source_waypoint]
         family = skill_family(task.skill) if task.skill else None
+        if family is None and not task.skill and re.search(r"\b(reach out|apply|network|interview)", waypoint.outcome, re.I):
+            family = skill_family("networking")  # hiring milestones use the outreach/interview exercises
         if family is None and not task.skill:
             associated = [
                 g for g in trajectory.skill_gaps if g.skill.lower() in waypoint.outcome.lower()
@@ -224,13 +265,38 @@ def decompose(
                     if name.lower() in waypoint.outcome.lower():
                         family = skill_family(name)
                         break
+                if family is None and re.search(r"\b(reach out|apply|network)", waypoint.outcome, re.I):
+                    family = skill_family("networking")  # outreach / application milestones
+        advanced = task.difficulty >= 3
+        variant = None
+        if family and exercise_count(family):
+            # Each skill (and each repeat project) gets the next unused exercise in its family; once a
+            # family runs out, the skill gets its own generated or AI-written steps instead of a repeat.
+            counter = f"{family}:project" if task.category == "project" else family
+            uses = family_uses.get(counter, 0)
+            family_uses[counter] = uses + 1
+            if task.category == "project":
+                variant = uses
+            elif uses < exercise_count(family):
+                variant = uses
+            else:
+                family = None
+        elif family and task.skill:
+            uses = family_uses.get(family, 0)  # built-in families: alternate levels, then stop repeating
+            family_uses[family] = uses + 1
+            if uses == 1:
+                advanced = not advanced
+            elif uses >= 2:
+                family = None
         upgraded.append(
             configure_task(
                 task,
                 family,
                 waypoint.outcome,
                 waypoint.success_criteria,
-                advanced=task.difficulty >= 3,
+                advanced=advanced,
+                variant=variant,
+                context=contexts.get(task.id),
             )
         )
     tasks = upgraded
@@ -255,6 +321,9 @@ def decompose(
             "Academic semesters default to 16-week blocks unless actual dates are supplied.",
             "Offline assignments use a bounded skill exercise catalog; unsupported work needs student details. "
             "Initial exercises demonstrate progress, not the full career transition or required proficiency.",
+            *([f"Saving these for later so the plan stays doable: {', '.join(dict.fromkeys(deferred))}"]
+              if deferred else []),
+            *([f"Left out as lower priority: {', '.join(dict.fromkeys(skipped))}"] if skipped else []),
         ],
     )
 

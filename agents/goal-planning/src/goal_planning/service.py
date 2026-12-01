@@ -398,8 +398,9 @@ class PlanningService:
         checked = GreedyScheduler().generate(self._planning_input(), self.today)
         if not checked.validation.valid or checked.validation.conflicts:
             raise ValueError(
-                "Resolve schedule conflicts before confirming: "
-                + "; ".join(c.message for c in checked.validation.conflicts)
+                "This plan is still a draft because a few things don't fit your week yet, like "
+                + " and ".join(c.message.rstrip(".").lower()[:1] + c.message.rstrip(".")[1:]
+                               for c in checked.validation.conflicts[:2])
             )
         candidate = self.state.model_copy(deep=True)
         checked.version += 1

@@ -52,7 +52,7 @@ def test_two_evaluated_projects_are_preserved(actual_payload, constraints):
             "project-2-build",
             "project-2-evaluate",
         }
-        assert any("Get feedback" in i for s in task.steps for i in s.instructions)
+        assert any("feedback" in s.action.lower() for s in task.steps)
         assert task.estimated_minutes == sum(s.minutes for s in task.steps)
 
 
@@ -95,19 +95,20 @@ def test_next_and_task_views_tell_student_what_to_do(plan):
     assert "commerce.sql" in text
     assert "complete " in text and "only after the entire assignment" in text
     brief = task_brief(plan, plan.tasks[0].id)
-    assert "Assess the SQL work sample" in brief
+    assert "Look back at how the SQL attempt went" in brief
 
 
-def test_unsupported_skill_asks_for_details_without_fabricating_a_course(payload, constraints):
+def test_unsupported_skill_gets_concrete_steps_without_fabricating_a_course(payload, constraints):
+    # Unknown skills used to block on "needs details"; now they get posting-grounded steps that are scheduled.
     payload["skill_gaps"][0]["skill"] = "Spectroscopic calibration"
     payload["waypoints"][0]["outcome"] = "Demonstrate spectroscopic calibration"
     plan = GreedyScheduler().generate(
         decompose(CareerTrajectory.model_validate(payload), constraints, TODAY), TODAY
     )
-    uncertain = {t.id for t in plan.tasks if t.needs_details}
-    assert uncertain
-    assert all(s.task_id not in uncertain for s in plan.sessions)
-    assert any(c.code == "task_details_needed" for c in plan.validation.conflicts)
+    task = next(t for t in plan.tasks if t.skill == "Spectroscopic calibration")
+    assert task.needs_details is None
+    assert [s.key for s in task.steps] == ["postings", "build", "feedback"]
+    assert any(s.task_id == task.id for s in plan.sessions)
     assert not any("RMSE" in s.action or "SQL" in s.action for s in plan.sessions)
 
 
@@ -175,7 +176,7 @@ async def test_offline_interactive_guidance_and_progress_commands(payload):
     reply, state = await answer(f"progress {tid} 40 45: Completed the work sample", state, TODAY)
     assert state["plan"]["tasks"][0]["completed_minutes"] == 40
     reply, _ = await answer("next", state, TODAY)
-    assert "Assess the SQL work sample" in reply
+    assert "Look back at how the SQL attempt went" in reply
     _, state = await answer(f"complete {tid}: Saved the sample and rubric", state, TODAY)
     assert state["plan"]["tasks"][0]["status"] == "completed"
 

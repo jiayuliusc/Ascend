@@ -1,4 +1,4 @@
-"""Lazy ASI:One/LangChain tool orchestration around transactional domain logic."""
+"""Lazy OpenRouter/LangChain tool orchestration around transactional domain logic."""
 
 import asyncio
 import json
@@ -21,7 +21,7 @@ HELP = (
     "Commands: show plan, next, task <id>, complete <id>: <evidence>, "
     "progress <id> <completed_minutes> <actual_minutes>: <note>, task details {JSON}, "
     "explain <task_id>, feedback {JSON}, replan 4 2, "
-    "confirm plan, export plan, reset, quit. With ASI_ONE_API_KEY, natural conversation is enabled."
+    "confirm plan, export plan, reset, quit. With OPENROUTER_API_KEY, natural conversation is enabled."
 )
 SYSTEM_PROMPT = """You are GoalPlanner for Ascend. Use tools for all plan facts and changes.
 Ingest a trajectory, collect only missing material constraints (weekly minutes and actual daily
@@ -152,10 +152,12 @@ def build_agent(service: PlanningService, client: httpx.AsyncClient):
     from langchain.agents import create_agent
     from langchain_openai import ChatOpenAI
 
+    from . import openrouter
+
     llm = ChatOpenAI(
-        base_url="https://api.asi1.ai/v1",
-        api_key=os.environ["ASI_ONE_API_KEY"],
-        model=os.getenv("ASI_ONE_MODEL", "asi1"),
+        base_url=openrouter.BASE_URL,
+        api_key=os.environ["OPENROUTER_API_KEY"],
+        model=openrouter.model(),
         temperature=0,
         timeout=10,
         max_retries=0,
@@ -313,8 +315,8 @@ async def answer(
         result = _command(text, service)
         if result is not None:
             return render_result(result, service), service.state.model_dump(mode="json")
-        if runner is None and not os.getenv("ASI_ONE_API_KEY"):
-            return "Natural conversation requires ASI_ONE_API_KEY. " + HELP, original.model_dump(
+        if runner is None and not os.getenv("OPENROUTER_API_KEY"):
+            return "Natural conversation requires OPENROUTER_API_KEY. " + HELP, original.model_dump(
                 mode="json"
             )
         # Send only bounded structured planning data; no credentials or other users' state.
@@ -356,7 +358,7 @@ async def answer(
         return reply or HELP, service.state.model_dump(mode="json")
     except (httpx.HTTPError, TimeoutError):
         return (
-            "ASI:One timed out or was unavailable. Your stored plan was preserved; try again.",
+            "OpenRouter timed out or was unavailable. Your stored plan was preserved; try again.",
             original.model_dump(mode="json"),
         )
     except Exception:

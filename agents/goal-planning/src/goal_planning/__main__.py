@@ -1,4 +1,4 @@
-"""Offline local CLI or ASI:One conversation when a key is configured."""
+"""Offline local CLI or OpenRouter conversation when a key is configured."""
 
 import argparse
 import asyncio
