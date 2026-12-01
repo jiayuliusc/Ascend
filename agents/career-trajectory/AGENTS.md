@@ -1,6 +1,6 @@
 # AGENTS.md
 
-You are building a **uAgent** that people can talk to in **ASI:One**. Its brain is a **LangChain agent loop** powered by the **ASI:One chat completions API**. It speaks the **Chat Protocol**, replies with **interactive cards**, and is **registered on Agentverse** through a mailbox.
+You are building a **uAgent** that people can talk to in **ASI:One**. Its brain is a **LangChain agent loop** powered by **OpenRouter**. It speaks the **Chat Protocol**, replies with **interactive cards**, and is **registered on Agentverse** through a mailbox.
 
 The user's prompt only says *what* the agent does (its domain, its tools, its data source). Everything about *how* to build, run and register it is in this file. Follow it top to bottom. Don't ask the user anything this file already answers.
 
@@ -34,10 +34,11 @@ You're finished only when all of these are true:
 The project root needs a `.env` with:
 
 ```dotenv
-ASI_ONE_API_KEY=        # ASI:One chat completions
+OPENROUTER_API_KEY=     # OpenRouter model inference
 AGENTVERSE_API_KEY=     # Agentverse registration + MCP
 AGENT_SEED=             # secret seed that fixes the agent's address
-ASI_ONE_MODEL=asi1      # optional; asi1 | asi1-mini | asi1-ultra
+OPENROUTER_MODEL=openai/gpt-5.2  # optional; must support tool calling
+OPENROUTER_SITE_URL=     # optional OpenRouter attribution URL
 ```
 
 Create `.env.example` with the same keys and empty values, and add `.env` to `.gitignore`.
@@ -47,18 +48,17 @@ Create `.env.example` with the same keys and empty values, and add `.env` to `.g
 - **`AGENT_SEED`:** generate it yourself and write it to `.env` without showing it:
   `uv run python -c "import secrets;print(secrets.token_hex(32))"`
   Keep it forever. A new seed means a new agent address.
-- **`ASI_ONE_API_KEY`:** stop and ask the user to create one, then wait. Tell them:
-  1. Go to https://asi1.ai and sign in.
-  2. Open the **Developer** section.
-  3. Click **Create New**, name the key, and copy it.
-  4. Paste it into `.env` as `ASI_ONE_API_KEY=...`.
+- **`OPENROUTER_API_KEY`:** stop and ask the user to create one, then wait. Tell them:
+  1. Go to https://openrouter.ai and sign in.
+  2. Open **Keys** and create a key.
+  3. Paste it into `.env` as `OPENROUTER_API_KEY=...`.
 - **`AGENTVERSE_API_KEY`:** stop and ask the user to create one, then wait. Tell them:
   1. Go to https://agentverse.ai and sign in.
   2. Open **Profile → API Keys** (https://agentverse.ai/profile/api-keys) and create a key.
   3. Paste it into `.env` as `AGENTVERSE_API_KEY=...`.
 
 After the user says they've added a key, check it's present without printing it:
-`uv run python -c "import os,dotenv;dotenv.load_dotenv();print({k: bool(os.getenv(k)) for k in ['ASI_ONE_API_KEY','AGENTVERSE_API_KEY','AGENT_SEED']})"`
+`uv run python -c "import os,dotenv;dotenv.load_dotenv();print({k: bool(os.getenv(k)) for k in ['OPENROUTER_API_KEY','AGENTVERSE_API_KEY','AGENT_SEED']})"`
 
 ## 4. Project layout
 
@@ -86,12 +86,12 @@ uv add "uagents>=0.25" "uagents-core>=0.4.9" "langchain>=1.0" "langchain-openai>
 uv add --dev pytest pytest-asyncio ruff
 ```
 
-## 5. The brain: a LangChain agent loop on ASI:One (`brain.py`)
+## 5. The brain: a LangChain agent loop on OpenRouter (`brain.py`)
 
-ASI:One's API is OpenAI-compatible:
-- base URL `https://api.asi1.ai/v1`
-- `Authorization: Bearer $ASI_ONE_API_KEY`
-- supports tool calling
+OpenRouter's API is OpenAI-compatible:
+- base URL `https://openrouter.ai/api/v1`
+- `Authorization: Bearer $OPENROUTER_API_KEY`
+- model selected with `OPENROUTER_MODEL`; it must support tool calling
 
 So use `ChatOpenAI` with a different `base_url`, and LangChain v1's `create_agent`. That gives you the ReAct loop: the model decides, a tool runs, the result goes back to the model, and it repeats until the model answers without a tool call.
 
@@ -107,11 +107,15 @@ from langchain_openai import ChatOpenAI
 load_dotenv()
 
 llm = ChatOpenAI(
-    base_url="https://api.asi1.ai/v1",
-    api_key=os.environ["ASI_ONE_API_KEY"],
-    model=os.getenv("ASI_ONE_MODEL", "asi1"),
+    base_url="https://openrouter.ai/api/v1",
+    api_key=os.environ["OPENROUTER_API_KEY"],
+    model=os.getenv("OPENROUTER_MODEL", "openai/gpt-5.2"),
     temperature=0,
     timeout=30,
+    default_headers={
+        "HTTP-Referer": os.getenv("OPENROUTER_SITE_URL", "https://github.com/jiayuliusc/Ascend"),
+        "X-Title": "Ascend Career Trajectory",
+    },
 )
 
 @tool
@@ -350,7 +354,7 @@ Use these tools in this order. Tools that take `api_token` get the value of `AGE
 - Tools: mock HTTP (monkeypatch `httpx.Client.get`). Assert each tool returns valid JSON with `title` and `facts`, or with `error` on failure.
 - Cards: `build_reply` gives one `TextContent` plus one `MetadataContent` whose values are all strings. `card_payload` must parse with `json.loads`, and `card_protocol_version == "1"`.
 - `normalize_incoming`: handles selection JSON, prose, and `@handle` prefixes.
-- Never call the real ASI:One API or Agentverse in tests.
+- Never call the real OpenRouter API or Agentverse in tests.
 
 ## 9. Troubleshooting
 
@@ -360,5 +364,5 @@ Use these tools in this order. Tools that take `api_token` get the value of `AGE
 | Port 8000 in use | Change `port=` in `Agent(...)` and in the `curl` URL |
 | ASI:One doesn't route to the agent | Check `publish_manifest=True`, that the agent is running, that the mailbox is connected, and that the README has example prompts. Wait a few minutes for indexing. |
 | Card doesn't render | Some value isn't a string, `card_protocol_version` is missing, the payload is wrapped, or it's over 64 KB. Validate in the card playground. |
-| Model never calls the tool | Make the tool docstring more specific, keep `temperature=0`, and try `ASI_ONE_MODEL=asi1`. |
-| `KeyError: ASI_ONE_API_KEY` | `.env` is missing or not loaded. See section 3. |
+| Model never calls the tool | Make the tool docstring more specific, keep `temperature=0`, and select a tool-capable `OPENROUTER_MODEL`. |
+| `KeyError: OPENROUTER_API_KEY` | `.env` is missing or not loaded. See section 3. |

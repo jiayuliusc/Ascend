@@ -290,6 +290,47 @@ def test_search_filtered_candidates_are_not_career_histories():
     assert alumni_benchmark("x", [full, thin]) is None
 
 
+def test_onet_benchmark_keeps_traceable_alumni_and_technology_signals():
+    import bridge
+
+    occupational = {
+        "provider": "O*NET Web Services v2",
+        "source": "O*NET",
+        "core_skills": [
+            {"name": "Critical Thinking", "importance": 80, "required_level": 3},
+            {"name": "Python", "importance": 70, "required_level": 3},
+        ],
+        "technology_skills": [{"name": "PyTorch", "percentage": 22, "in_demand": True}],
+        "unavailable_fields": [],
+    }
+    observed = {
+        "source": "2 matched alumni profiles",
+        "profiles": 2,
+        "core_skills": [
+            {"name": "Python", "importance": 100, "required_level": 3, "support": 2},
+            {"name": "FastAPI", "importance": 50, "required_level": 2, "support": 1},
+        ],
+    }
+    merged = bridge._merge_role_signals(occupational, observed)
+    skills = {skill["name"]: skill for skill in merged["core_skills"]}
+    assert merged["provider"] == "O*NET Web Services v2"
+    assert merged["components"] == ["O*NET Web Services v2", "alumni_observed"]
+    assert skills["Python"]["source"] == "alumni_observed"  # exact duplicate is not double counted
+    assert skills["Critical Thinking"]["source"] == "O*NET Web Services v2"
+    assert skills["PyTorch"]["source"] == "O*NET in-demand technology"
+    assert skills["PyTorch"]["required_level"] == 1  # prevalence is not treated as proficiency
+
+
+def test_route_reason_names_the_students_actual_evidence_and_gaps():
+    import bridge
+
+    reason = bridge._specific_route_reason(
+        {"type": "skill_bridge", "roles": ["Intern", "Software Developer"]},
+        {"strengths": ["Python (demonstrated)"], "gaps": [{"skill": "System Design"}]},
+    )
+    assert "Python" in reason and "System Design" in reason
+
+
 # ----------------------------------------------------------------------------- profile review
 
 

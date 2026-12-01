@@ -1,6 +1,6 @@
 """Brain tools, card builders, and the Goal Planning handoff.
 
-Never calls the real ASI:One API, Agentverse, or O*NET: tools are pure or run
+Never calls the real OpenRouter API, Agentverse, or O*NET: tools are pure or run
 against a fake httpx client, and the handoff uses a stub agent Context.
 """
 
