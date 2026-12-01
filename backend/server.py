@@ -19,7 +19,7 @@ from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile  # no
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
-from bridge import Bridge, BridgeError  # noqa: E402
+from bridge import Bridge, BridgeError, study_engine  # noqa: E402
 
 MAX_RESUME_BYTES = 5 * 1024 * 1024
 
@@ -52,6 +52,7 @@ def health():
         "ok": True,
         "linkedin_mode": os.environ.get("PATHWISE_LINKEDIN_MODE", "mock"),
         "onet": bool(os.environ.get("ONET_API_KEY")),
+        "study_engine": study_engine(),
     }
 
 
@@ -123,3 +124,16 @@ def log_session(body: SessionBody, x_session_id: str | None = Header(None)):
 @app.get("/api/progress")
 def progress(x_session_id: str | None = Header(None)):
     return bridge.progress(_sid(x_session_id))
+
+
+class CompleteBody(BaseModel):
+    evidence: str = Field(min_length=1, max_length=4000)
+    score: float | None = Field(default=None, ge=0, le=1)
+
+
+@app.post("/api/tasks/{task_id}/complete")
+def complete_task(task_id: str, body: CompleteBody, x_session_id: str | None = Header(None)):
+    """StudyCoach: mark a plan task complete with evidence (score >= 0.85 = mastered)."""
+    if len(task_id) > 64:
+        raise HTTPException(400, "invalid task id")
+    return _run(bridge.complete_task, _sid(x_session_id), task_id, body.evidence, body.score)

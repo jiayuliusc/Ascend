@@ -3,6 +3,7 @@ import {
   AlumniPath,
   Plan,
   Progress,
+  StudyInsights,
   Trajectory,
   confirmTrajectory,
   deferGoal,
@@ -606,6 +607,46 @@ function PlanScreen({
   );
 }
 
+function AccountabilityPanel({ insights }: { insights: StudyInsights }) {
+  const rows: { label: string; value: number }[] = [];
+  if (insights.adherence !== null) rows.push({ label: "planned sessions done this week", value: insights.adherence });
+  if (insights.productivity !== null) rows.push({ label: "focus while studying", value: Math.round(insights.productivity) });
+  const next = insights.next;
+  if (!rows.length && !insights.slipping.length && !next) return null;
+  const when = next
+    ? new Date(`${next.date}T00:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()
+    : "";
+  return (
+    <div className="milestone-progress">
+      <h3 className="list-heading">accountability</h3>
+      {rows.map((row) => (
+        <div className="progress-row" key={row.label}>
+          <span>{row.label}</span>
+          <div>
+            <i style={{ width: `${row.value}%` }} />
+          </div>
+          <small>{row.value}%</small>
+        </div>
+      ))}
+      {insights.slipping.slice(0, 3).map((item) => (
+        <div className="state-line" key={item.taskId}>
+          <span>
+            slipping: {item.task.toLowerCase()} · {item.sessions} {item.sessions === 1 ? "session" : "sessions"} missed
+          </span>
+        </div>
+      ))}
+      {next && (
+        <div className="state-line">
+          <span>
+            next: {(next.action || next.task).toLowerCase()} · {when} at {next.time} · {next.minutes} min
+            {next.deliverable ? ` · make ${next.deliverable}` : ""}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function StudyScreen({
   plan: initialPlan,
   onPlan,
@@ -747,6 +788,7 @@ function StudyScreen({
               ))}
             </div>
           </div>
+          {progress.insights && <AccountabilityPanel insights={progress.insights} />}
           <div className="milestone-progress">
             <h3 className="list-heading">milestone progress</h3>
             {(plan?.milestones ?? []).map((item) => (

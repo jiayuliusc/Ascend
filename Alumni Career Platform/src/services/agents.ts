@@ -2,7 +2,8 @@
 //   POST /api/start         LinkedIn data agent  -> alumni paths
 //   GET  /api/trajectories  PathFinder           -> route options
 //   POST /api/plan          GoalPlanner          -> milestones + schedule
-//   POST /api/sessions      study log -> progress feedback to GoalPlanner
+//   POST /api/sessions      StudyCoach           -> study log, progress feedback to GoalPlanner
+//   GET  /api/progress      StudyCoach           -> hours, streak, nudge, accountability insights
 // Set VITE_USE_MOCKS=true to run the UI without the backend.
 import * as mocks from "./mocks";
 
@@ -81,12 +82,32 @@ export type SessionResult = {
   warnings: string[];
 };
 
+// Extra detail from the Study & Accountability agent (StudyCoach). Optional: the
+// stand-in engine and mocks don't send it.
+export type StudyInsights = {
+  adherence: number | null; // % of planned sessions done so far this week
+  due: number;
+  behind: number;
+  productivity: number | null; // focus %: focused / (focused + distracted)
+  topDistraction: string | null;
+  slipping: { taskId: string; task: string; sessions: number; minutes: number }[];
+  next: {
+    task: string;
+    action: string;
+    date: string; // YYYY-MM-DD
+    time: string; // HH:MM
+    minutes: number;
+    deliverable: string;
+  } | null;
+};
+
 export type Progress = {
   weeklyHours: number;
   streak: number;
   dailyHours: number[];
   sessions: SessionLog[];
   nudge?: { text: string; canDefer: boolean } | null;
+  insights?: StudyInsights;
 };
 
 export type StartProfile = {

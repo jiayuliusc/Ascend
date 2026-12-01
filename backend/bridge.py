@@ -7,16 +7,22 @@ their output into the types the UI renders (`src/services/agents.ts`):
     LinkedIn data (pathwise_linkedin)  -> AlumniPath[]
     PathFinder (career-trajectory)     -> Trajectory[]
     GoalPlanner (goal-planning)        -> Plan
+    StudyCoach (study-accountability)  -> SessionResult, Progress, nudges
 
-There is no Study & Accountability agent in the repo yet, so `StudyLog` is a
-small stand-in: it records sessions, computes progress, and reports effort back
-to GoalPlanner as `study-feedback-1.0` (the contract GoalPlanner already accepts
-from StudyCoach), which is what lets the plan adapt.
+Study sessions, progress and "move it" are handled by StudyCoach, the Study &
+Accountability agent. It turns logged study into GoalPlanner `study-feedback-1.0`
+events, which the bridge applies to GoalPlanner in-process so the plan adapts.
+
+The original stand-in (`SessionLog` + `_standin_*`) is kept as a fallback: set
+`ASCEND_STUDY_ENGINE=standin` to use it. It is also used automatically if the
+StudyCoach package can't be imported.
 """
 
 from __future__ import annotations
 
 
+import logging
+import os
 import sys
 import threading
 import uuid
@@ -26,7 +32,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 AGENTS = Path(__file__).resolve().parent.parent / "agents"
-for sub in ("linkedin-data", "career-trajectory", "goal-planning/src"):
+for sub in ("linkedin-data", "career-trajectory", "goal-planning/src", "study-accountability/src"):
     path = str(AGENTS / sub)
     if path not in sys.path:
         sys.path.insert(0, path)
@@ -39,6 +45,20 @@ import trajectories  # noqa: E402
 from goal_planning.schemas import CareerPlan, SessionState  # noqa: E402
 from goal_planning.service import PlanningService  # noqa: E402
 from pathwise_linkedin import Config, find_usc_alumni, make_client  # noqa: E402
+
+log = logging.getLogger("ascend.bridge")
+
+try:  # StudyCoach (Study & Accountability agent)
+    from study_coach import CoachError, StudyCoach  # noqa: E402
+    from study_coach.service import record_to_ui  # noqa: E402
+except ImportError:  # pragma: no cover - only when the agent folder is missing
+    StudyCoach = None  # type: ignore[assignment,misc]
+
+
+def study_engine() -> str:
+    """'agent' (StudyCoach) unless ASCEND_STUDY_ENGINE=standin or StudyCoach is unavailable."""
+    wanted = os.environ.get("ASCEND_STUDY_ENGINE", "agent").strip().lower()
+    return "agent" if wanted != "standin" and StudyCoach is not None else "standin"
 
 
 class BridgeError(Exception):
@@ -329,7 +349,8 @@ class UserSession:
     plan_options: dict | None = None
     planner: SessionState | None = None
     plan_notes: list[str] = field(default_factory=list)
-    logs: list[SessionLog] = field(default_factory=list)
+    logs: list[SessionLog] = field(default_factory=list)  # stand-in only
+    coach: object | None = None  # StudyCoach, created on first use
     lock: threading.RLock = field(default_factory=threading.RLock)
 
 
@@ -432,7 +453,118 @@ class Bridge:
             return None
         return plan_to_ui(s.planner.plan, self._today(), s.plan_notes)
 
-    # -- step 4: study (stand-in for the Study & Accountability agent) --------------
+    # -- step 4: study ----------------------------------------------------------------
+    # Public methods route to StudyCoach (default) or the original stand-in.
+
+    def log_session(self, sid: str, goal: str, duration: int, notes: str, task_id: str | None) -> dict:
+        if study_engine() == "standin":
+            return self._standin_log_session(sid, goal, duration, notes, task_id)
+        return self._coach_log_session(sid, goal, duration, notes, task_id)
+
+    def defer(self, sid: str) -> dict:
+        if study_engine() == "standin":
+            return self._standin_defer(sid)
+        return self._coach_defer(sid)
+
+    def progress(self, sid: str) -> dict:
+        if study_engine() == "standin":
+            return self._standin_progress(sid)
+        return self._coach_progress(sid)
+
+    def complete_task(self, sid: str, task_id: str, evidence: str, score: float | None = None) -> dict:
+        """Mark a task done with evidence (StudyCoach only). GoalPlanner unlocks dependent work."""
+        if study_engine() == "standin":
+            raise BridgeError("task completion needs the study agent (ASCEND_STUDY_ENGINE=agent).")
+        s = self.session(sid)
+        with s.lock:
+            coach = self._coach(s)
+            try:
+                events = coach.complete_task(task_id, evidence, self._today(), score)
+            except CoachError as exc:
+                raise BridgeError(str(exc)) from exc
+            warnings = self._apply_all(s, coach, events)
+            if warnings:
+                raise BridgeError(warnings[0])
+            return {"plan": self.plan(sid), "progress": self._coach_progress(sid)}
+
+    # -- StudyCoach --------------------------------------------------------------------
+
+    def _now_minute(self) -> int:
+        now = self._now()
+        return now.hour * 60 + now.minute
+
+    def _coach(self, s: UserSession):
+        """This browser's StudyCoach, synced to GoalPlanner's current plan."""
+        if s.coach is None:
+            s.coach = StudyCoach()
+        if s.planner and s.planner.plan:
+            plan = s.planner.plan
+            current = s.coach.state.plan
+            if current is None or (current.plan_id, current.version, current.status) != (plan.id, plan.version, plan.status) \
+                    or len(current.processed_feedback) != len(plan.processed_feedback):
+                s.coach.sync_plan(plan.model_dump(mode="json"), require_confirmed=False)
+        return s.coach
+
+    def _apply_event(self, s: UserSession, coach, event: dict) -> dict:
+        """Deliver one StudyCoach feedback event to GoalPlanner in-process; return the new plan."""
+        service = self._service(s)
+        result = service.execute("process_feedback", feedback=event)
+        if "error" in result:
+            coach.acknowledge(event["feedback_id"], False, result["error"])
+            raise BridgeError(result["error"])
+        s.planner = service.state
+        coach.acknowledge(event["feedback_id"], True)
+        return s.planner.plan.model_dump(mode="json")
+
+    def _apply_all(self, s: UserSession, coach, events: list[dict]) -> list[str]:
+        warnings: list[str] = []
+        for event in events:
+            try:
+                self._apply_event(s, coach, event)
+            except BridgeError as exc:
+                warnings.append(str(exc))
+                break
+        if events:
+            s.plan_notes = self._try_confirm(s, self._service(s))
+            self._coach(s)  # pick up the confirmed revision
+        return warnings
+
+    def _coach_log_session(self, sid: str, goal: str, duration: int, notes: str, task_id: str | None) -> dict:
+        s = self.session(sid)
+        with s.lock:
+            coach = self._coach(s)
+            if task_id and coach.state.plan and coach.state.plan.task(task_id) is None:
+                task_id = None  # e.g. the UI's "focused study" placeholder: still counts as study time
+            try:
+                record = coach.log_session(goal=goal, minutes=max(1, int(duration)), today=self._today(),
+                                           task_id=task_id, notes=notes, source="ui")
+            except CoachError as exc:
+                raise BridgeError(str(exc)) from exc
+            warnings = []
+            if s.planner and s.planner.plan:
+                warnings = self._apply_all(s, coach, coach.progress_feedback(self._today()))
+            return {"session": record_to_ui(record), "plan": self.plan(sid), "warnings": warnings}
+
+    def _coach_defer(self, sid: str) -> dict:
+        s = self.session(sid)
+        with s.lock:
+            if not (s.planner and s.planner.plan):
+                raise BridgeError("there's no plan to adjust yet.")
+            coach = self._coach(s)
+            try:
+                coach.defer(self._today(), self._now_minute(), apply=lambda e: self._apply_event(s, coach, e))
+            except CoachError as exc:
+                raise BridgeError(str(exc)) from exc
+            s.plan_notes = self._try_confirm(s, self._service(s))
+            self._coach(s)
+            return self.plan(sid)
+
+    def _coach_progress(self, sid: str) -> dict:
+        s = self.session(sid)
+        with s.lock:
+            return self._coach(s).progress(self._today(), self._now_minute())
+
+    # -- stand-in (fallback) -----------------------------------------------------------
 
     def _feedback(self, s: UserSession, updates: list[dict], **extra) -> list[str]:
         plan = s.planner.plan
@@ -454,7 +586,7 @@ class Bridge:
         s.plan_notes = self._try_confirm(s, service)
         return []
 
-    def log_session(self, sid: str, goal: str, duration: int, notes: str, task_id: str | None) -> dict:
+    def _standin_log_session(self, sid: str, goal: str, duration: int, notes: str, task_id: str | None) -> dict:
         s = self.session(sid)
         with s.lock:
             log = SessionLog(f"session-{uuid.uuid4().hex[:10]}", self._today(), goal, max(1, int(duration)), notes, task_id)
@@ -476,7 +608,7 @@ class Bridge:
                 )
             return {"session": log.to_ui(), "plan": self.plan(sid), "warnings": warnings}
 
-    def defer(self, sid: str) -> dict:
+    def _standin_defer(self, sid: str) -> dict:
         """'move it': report the next due task as missed (scheduling conflict) so GoalPlanner replans."""
         s = self.session(sid)
         with s.lock:
@@ -495,7 +627,7 @@ class Bridge:
                 raise BridgeError(warnings[0])
             return self.plan(sid)
 
-    def progress(self, sid: str) -> dict:
+    def _standin_progress(self, sid: str) -> dict:
         s = self.session(sid)
         today = self._today()
         monday = today - timedelta(days=today.weekday())

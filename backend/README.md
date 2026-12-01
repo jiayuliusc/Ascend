@@ -11,9 +11,10 @@ are needed.
 | pathfinder | `GET /api/trajectories` | PathFinder scoring + trajectory options |
 | confirm path | `POST /api/plan` | PathFinder handoff payload (schema 2.0) → GoalPlanner |
 | plan | `GET /api/plan` | GoalPlanner |
-| study session | `POST /api/sessions` | logged here, sent to GoalPlanner as `study-feedback-1.0` |
-| "move it" nudge | `POST /api/plan/defer` | GoalPlanner replan (task reported missed: scheduling conflict) |
-| progress | `GET /api/progress` | computed here |
+| study session | `POST /api/sessions` | StudyCoach logs it → `study-feedback-1.0` → GoalPlanner |
+| "move it" nudge | `POST /api/plan/defer` | StudyCoach reports the slipping task missed → GoalPlanner replans |
+| progress | `GET /api/progress` | StudyCoach: hours, streak, nudge, plus `insights` (adherence, focus, slipping, next) |
+| complete a task | `POST /api/tasks/{id}/complete` | StudyCoach (evidence required) → GoalPlanner unlocks dependent work |
 
 ## Run
 
@@ -40,9 +41,9 @@ another origin (then set `ASCEND_CORS_ORIGINS` here too).
 
 ## Known gaps
 
-- **There is no Study & Accountability agent yet.** Session logging, streaks and nudges are a
-  stand-in in `bridge.py`. It speaks GoalPlanner's StudyCoach feedback contract, so a real agent
-  can replace it.
+- Study is handled by StudyCoach (`agents/study-accountability`). The original stand-in is still
+  in `bridge.py` as a fallback: set `ASCEND_STUDY_ENGINE=standin`. `/api/health` reports which
+  engine is running.
 - State is kept in memory per browser (`X-Session-Id` in localStorage) and is lost on restart.
 - Study availability isn't collected yet. Plans use `DEFAULT_CONSTRAINTS` (10 h/week, weekday
   evenings plus Saturday morning) and the browser's timezone.
@@ -50,5 +51,5 @@ another origin (then set `ASCEND_CORS_ORIGINS` here too).
 - GoalPlanner only has offline exercise recipes for ML, statistics, SQL, Python, research and
   writing. For other skills, e.g. Go or Kubernetes, it schedules "define a work sample" briefs
   and keeps the plan as a draft. The UI shows that note above the plan.
-- Plan checkboxes are visual only. Marking a task complete in GoalPlanner requires evidence, and
-  the UI doesn't collect it yet.
+- Plan checkboxes are visual only. Task completion with evidence exists in the API
+  (`POST /api/tasks/{id}/complete`) but the UI doesn't collect evidence yet.
