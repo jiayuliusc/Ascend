@@ -1,0 +1,130 @@
+[
+  {
+    "entityId": "ACoMOCK001",
+    "handle": "maya-chen-mock",
+    "fullName": "Maya Chen",
+    "firstName": "Maya",
+    "lastName": "Chen",
+    "headline": "Software Engineer at Google",
+    "profileUrl": "https://www.linkedin.com/in/maya-chen-mock/",
+    "location": "Mountain View, California, United States"
+  },
+  {
+    "entityId": null,
+    "handle": "daniel-okafor-mock",
+    "fullName": "Daniel Okafor",
+    "firstName": "Daniel",
+    "lastName": "Okafor",
+    "headline": "Senior Software Engineer @ Google | USC",
+    "profileUrl": "https://www.linkedin.com/in/daniel-okafor-mock/",
+    "location": "Los Angeles, California, United States"
+  },
+  {
+    "entityId": "ACoMOCK003",
+    "handle": "priya-raman-mock",
+    "fullName": "Priya Raman",
+    "firstName": "Priya",
+    "lastName": "Raman",
+    "headline": "Product Manager at Google",
+    "profileUrl": "https://www.linkedin.com/in/priya-raman-mock/",
+    "location": null,
+    "currentPositions": [
+      {
+        "title": "Product Manager",
+        "organizationName": "Google",
+        "organizationSlug": "google",
+        "organization": {
+          "id": null,
+          "name": "Google",
+          "url": "https://www.linkedin.com/company/google/",
+          "logoUrl": null
+        },
+        "employmentType": "Full-time",
+        "start": {
+          "year": 2021,
+          "month": 1,
+          "day": null
+        },
+        "end": null,
+        "isCurrent": true,
+        "description": null,
+        "location": null,
+        "skills": []
+      }
+    ]
+  },
+  {
+    "entityId": "ACoMOCK004",
+    "handle": "alex-rivera-mock",
+    "fullName": "Alex Rivera",
+    "firstName": "Alex",
+    "lastName": "Rivera",
+    "headline": "Software Engineer at Google",
+    "profileUrl": "https://www.linkedin.com/in/alex-rivera-mock/",
+    "location": null
+  },
+  {
+    "entityId": "ACoMOCK005",
+    "handle": "jordan-lee-mock",
+    "fullName": "Jordan Lee",
+    "firstName": "Jordan",
+    "lastName": "Lee",
+    "headline": "Software Engineer at YouTube",
+    "profileUrl": "https://www.linkedin.com/in/jordan-lee-mock/",
+    "location": null
+  },
+  {
+    "entityId": "ACoMOCK006",
+    "handle": "sam-patel-mock",
+    "fullName": "Sam Patel",
+    "firstName": "Sam",
+    "lastName": "Patel",
+    "headline": "Staff Engineer at Stripe (ex-Google)",
+    "profileUrl": "https://www.linkedin.com/in/sam-patel-mock/",
+    "location": null
+  },
+  {
+    "entityId": "ACoMOCK007",
+    "handle": "chris-nguyen-mock",
+    "fullName": "Chris Nguyen",
+    "firstName": "Chris",
+    "lastName": "Nguyen",
+    "headline": "Software Engineering Manager at Google",
+    "profileUrl": "https://www.linkedin.com/in/chris-nguyen-mock/",
+    "location": null,
+    "currentPositions": [
+      {
+        "title": "Software Engineering Manager",
+        "organizationName": "Google",
+        "organizationSlug": "google",
+        "organization": {
+          "id": null,
+          "name": "Google",
+          "url": "https://www.linkedin.com/company/google/",
+          "logoUrl": null
+        },
+        "employmentType": "Full-time",
+        "start": {
+          "year": 2019,
+          "month": 1,
+          "day": null
+        },
+        "end": null,
+        "isCurrent": true,
+        "description": null,
+        "location": null,
+        "skills": []
+      }
+    ]
+  },
+  {
+    "entityId": "ACoMOCK008",
+    "handle": "taylor-brooks-mock",
+    "fullName": "Taylor Brooks",
+    "firstName": "Taylor",
+    "lastName": "Brooks",
+    "headline": "SWE Intern @ Google | USC '27",
+    "profileUrl": "https://www.linkedin.com/in/taylor-brooks-mock/",
+    "location": null
+  }
+]

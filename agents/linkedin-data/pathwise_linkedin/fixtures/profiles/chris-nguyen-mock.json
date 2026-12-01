@@ -1,0 +1,62 @@
+{
+  "entityId": "ACoMOCK007",
+  "handle": "chris-nguyen-mock",
+  "fullName": "Chris Nguyen",
+  "headline": "Software Engineering Manager at Google",
+  "fullPositions": [
+    {
+      "title": "Software Engineering Manager",
+      "organizationName": "Google",
+      "organizationSlug": "google",
+      "organization": {
+        "id": null,
+        "name": "Google",
+        "url": "https://www.linkedin.com/company/google/",
+        "logoUrl": null
+      },
+      "employmentType": "Full-time",
+      "start": {
+        "year": 2019,
+        "month": 1,
+        "day": null
+      },
+      "end": null,
+      "isCurrent": true,
+      "description": null,
+      "location": null,
+      "skills": []
+    }
+  ],
+  "education": [
+    {
+      "schoolName": "University of Southern California",
+      "schoolId": "100001",
+      "schoolUrl": "https://www.linkedin.com/school/usc/",
+      "degreeName": "BS",
+      "fieldOfStudy": "Computer Science",
+      "start": {
+        "year": 2008,
+        "month": 8,
+        "day": null
+      },
+      "end": {
+        "year": 2012,
+        "month": 5,
+        "day": null
+      },
+      "activities": null,
+      "description": null,
+      "grade": null
+    }
+  ],
+  "skills": [],
+  "firstName": "Chris",
+  "lastName": "Nguyen",
+  "profileUrl": "https://www.linkedin.com/in/chris-nguyen-mock/",
+  "projects": [],
+  "courses": [],
+  "honorsAndAwards": [],
+  "organizations": [],
+  "volunteering": [],
+  "certifications": []
+}
