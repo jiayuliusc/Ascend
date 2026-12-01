@@ -17,6 +17,10 @@ import hashlib
 import json
 from datetime import UTC, datetime
 
+import alumni_patterns as alumni_patterns_policy
+import benchmark_policy
+import career_profile as pf
+
 SCHEMA_VERSION = "2.0"
 
 PATH_TYPE_DIRECT = "direct_transition"
@@ -67,28 +71,47 @@ def _estimate_months(analysis: dict, path_type: str) -> int:
     return int(min(max(months, _MONTH_FLOOR), _MONTH_CAP))
 
 
-def _intermediate_role(analysis: dict, benchmark: dict, profile: dict) -> str:
-    """Suggested stepping-stone title: a real O*NET related title sharing
-    vocabulary with the user's history, else a clearly-labeled entry variant.
-    Heuristic waypoint naming, not occupational data."""
+def _intermediate_role(analysis: dict, benchmark: dict, profile: dict) -> str | None:
+    """Suggested stepping-stone title: a real related title from the benchmark
+    sharing vocabulary with the user's history. Returns None when no grounded
+    stepping stone exists - the target role itself is NEVER used as its own
+    stepping stone (no invented 'Entry-level <target>' hop)."""
     target = benchmark.get("title") or analysis.get("target_role") or "the target role"
+    target_words = set(pf.normalize_skill(target).split())
+    senior_markers = {"senior", "sr", "staff", "lead", "principal", "manager", "director", "head"}
     user_words = set()
     for role in profile.get("experiences") or []:
         user_words.update(word for word in str(role.get("title") or "").lower().split() if len(word) > 3)
     for related in benchmark.get("related_titles") or []:
         words = {w.lower() for w in related.split() if len(w) > 3}
-        if words & user_words and related != target:
+        related_words = set(pf.normalize_skill(related).split())
+        # A senior/lead/staff variant of the target cannot be a stepping stone
+        # into the less-senior target. It is a later progression, not a bridge.
+        is_more_senior_target = target_words <= related_words \
+            and bool((related_words - target_words) & senior_markers)
+        if words & user_words and not is_more_senior_target and related != target \
+                and pf.normalize_skill(related) != pf.normalize_skill(target):
             return related
-    return f"Entry-level {target} role (stepping stone)"
+    return None
 
 
-def _roles_for(path_type: str, profile: dict, analysis: dict, benchmark: dict) -> list[str]:
+def _roles_for(path_type: str, profile: dict, analysis: dict, benchmark: dict,
+               as_of=None) -> list[str]:
     target = benchmark.get("title") or analysis.get("target_role") or "Target role"
-    current = (profile.get("experiences") or [{}])[-1].get("title") if profile.get("experiences") else ""
-    roles = [r for r in (current, target) if r]
-    if path_type in (PATH_TYPE_INTERMEDIATE, PATH_TYPE_RESKILL):
-        roles = [r for r in (current, _intermediate_role(analysis, benchmark, profile), target) if r]
-    return roles
+    latest = pf.latest_role(profile, as_of) or {}
+    current = str(latest.get("title") or "")  # latest BY DATES, casing preserved
+    if path_type == PATH_TYPE_INTERMEDIATE:
+        stepping_stone = _intermediate_role(analysis, benchmark, profile)
+        if stepping_stone is None:
+            return []  # no grounded stepping stone: this archetype is not offered
+        return [r for r in (current, stepping_stone, target) if r]
+    if path_type == PATH_TYPE_RESKILL:
+        # reskilling happens alongside the current role; a stepping stone is
+        # optional here (it is only essential for the intermediate archetype)
+        stepping_stone = _intermediate_role(analysis, benchmark, profile)
+        roles = [r for r in (current, stepping_stone, target) if r]
+        return roles or [target]
+    return [r for r in (current, target) if r]
 
 
 def _capability_waypoints(analysis: dict, path_type: str, months: int) -> list[dict]:
@@ -120,6 +143,19 @@ def _capability_waypoints(analysis: dict, path_type: str, months: int) -> list[d
         waypoints.append({"outcome": "Secure the stepping-stone role and perform in it for one review cycle",
                           "target_horizon": f"{months - 6}-{months} months" if months > 8 else "final stretch",
                           "success_criteria": ["Update evidence log with two outcomes from the new role"]})
+    # Skill evidence is necessary but not sufficient: every route must also
+    # prepare the actual transition. The Goal Planner maps this relative
+    # horizon onto the disclosed graduation deadline; it does not invent a
+    # company recruiting date that the user never supplied.
+    search_window = max(2, min(6, max(months // 3, 2)))
+    waypoints.append({
+        "outcome": "Run a target-role application and interview cycle",
+        "target_horizon": f"{max(0, months - search_window)}-{months} months",
+        "success_criteria": [
+            "Tailor and submit an evidence-backed application package",
+            "Complete two role-specific interview rehearsals and record feedback",
+        ],
+    })
     return waypoints
 
 
@@ -146,12 +182,14 @@ def _constraint_fit(analysis: dict, preferences: dict, months: int) -> dict:
 
 
 def _make_path(path_type: str, profile: dict, analysis: dict, benchmark: dict, preferences: dict,
-               index: int) -> dict:
+               index: int, as_of=None) -> dict | None:
     target = benchmark.get("title") or analysis.get("target_role") or "the target role"
     months = _estimate_months(analysis, path_type)
     readiness = analysis.get("readiness_score", 0)
     high_gaps = [g for g in analysis.get("gaps") or [] if g["priority"] == "high"]
-    roles = _roles_for(path_type, profile, analysis, benchmark)
+    roles = _roles_for(path_type, profile, analysis, benchmark, as_of)
+    if not roles:
+        return None  # no grounded stepping stone for this archetype
     titles = {
         PATH_TYPE_DIRECT: f"Direct transition to {target}",
         PATH_TYPE_BRIDGE: f"Skill-bridge into {target}",
@@ -196,6 +234,7 @@ def _make_path(path_type: str, profile: dict, analysis: dict, benchmark: dict, p
         "type": path_type,
         "roles": roles,
         "estimated_months": months,
+        "evidence_basis": "role_benchmark",
         "rationale": rationales[path_type],
         "required_skills": [g["skill"] for g in (analysis.get("gaps") or [])[:6]],
         "evidence_support": strengths[:4],
@@ -238,16 +277,58 @@ def _dedupe(types: list[str]) -> list[str]:
     return ordered
 
 
-def plan(profile: dict, analysis: dict, benchmark: dict) -> dict:
-    """Generate and compare credible trajectory options from one analysis."""
+def plan(profile: dict, analysis: dict, benchmark: dict,
+         alumni_patterns: dict | None = None) -> dict:
+    """Generate and compare credible trajectory options from one analysis.
+
+    Gated by benchmark usability: an unusable/unknown benchmark yields
+    ``state: "insufficient_data"`` with reasons and NO paths - never invented
+    readiness or routes. When verified alumni patterns are supplied and show a
+    defensible observed transition into the target, ONE alumni-observed route
+    leads the options (labeled ``alumni_observed`` with its support counts);
+    role-benchmark routes follow, deduplicated by role sequence, and the
+    target is never used as its own stepping stone.
+    """
+    decision = benchmark_policy.evaluate_benchmark(benchmark, profile)
+    if decision["state"] == benchmark_policy.DECISION_INSUFFICIENT:
+        return {
+            "state": benchmark_policy.DECISION_INSUFFICIENT,
+            "reasons": decision["reasons"],
+            "title": f"Trajectory options toward {analysis.get('target_role') or 'your target role'}",
+            "target_role": analysis.get("target_role"),
+            "paths": [],
+            "comparison": [],
+            "disclaimer": "No routes generated: the benchmark cannot support scoring.",
+        }
     preferences = profile.get("preferences") or {}
     readiness = analysis.get("readiness_score", 0)
     types = _dedupe(_types_for(readiness, analysis.get("completeness", 0)))
-    paths = [_make_path(path_type, profile, analysis, benchmark, preferences, i + 1)
-             for i, path_type in enumerate(types[:3])]
+    paths: list[dict] = []
+    if alumni_patterns and alumni_patterns.get("state") == alumni_patterns_policy.DECISION_READY:
+        route = alumni_patterns_policy.defensible_route(
+            alumni_patterns, analysis, benchmark,
+            months_estimator=lambda a, t: _estimate_months(a, t),
+        )
+        if route:
+            horizon = route.get("estimated_months") or _estimate_months(analysis, PATH_TYPE_BRIDGE)
+            route["estimated_months"] = horizon
+            route["waypoints"] = _capability_waypoints(analysis, PATH_TYPE_BRIDGE, horizon)
+            paths.append(route)
+    seen_sequences: set[tuple] = {tuple(path["roles"]) for path in paths}
+    for path_type in types:
+        if len(paths) >= 3:
+            break
+        path = _make_path(path_type, profile, analysis, benchmark, preferences, len(paths) + 1)
+        if path is None:
+            continue
+        sequence_key = tuple(path["roles"])
+        if sequence_key in seen_sequences:
+            continue  # duplicate route (identical role sequence): keep the first
+        seen_sequences.add(sequence_key)
+        paths.append(path)
     comparison = [compare_row(path, analysis) for path in paths]
-    recommended = max(comparison, key=lambda row: row["composite"])["id"]
-    return {
+    recommended = max(comparison, key=lambda row: row["composite"])["id"] if comparison else ""
+    result = {
         "title": f"Trajectory options toward {analysis.get('target_role') or 'your target role'}",
         "target_role": analysis.get("target_role"),
         "paths": paths,
@@ -255,12 +336,23 @@ def plan(profile: dict, analysis: dict, benchmark: dict) -> dict:
         "recommended_id": recommended,
         "disclaimer": "Career-planning guidance only; outcomes are not guaranteed.",
     }
+    if alumni_patterns:
+        result["alumni_patterns"] = {
+            "state": alumni_patterns.get("state"),
+            "eligible": alumni_patterns.get("eligible", 0),
+            "excluded": alumni_patterns.get("excluded") or {},
+            "patterns": (alumni_patterns.get("target_entry") or [])[:5],
+            "provenance": alumni_patterns.get("provenance"),
+        }
+    return result
 
 
 def compare_row(path: dict, analysis: dict) -> dict:
     """One comparison row + documented composite score."""
     fit = path.get("constraint_fit") or {}
-    months = path.get("estimated_months", 12)
+    months = path.get("estimated_months")
+    if months is None:
+        months = 12
     high = len([g for g in analysis.get("gaps") or [] if g["priority"] == "high"])
     medium = len([g for g in analysis.get("gaps") or [] if g["priority"] == "medium"])
     severity = max(0, 100 - 12 * high - 6 * medium - 2 * len(analysis.get("gaps") or []))
@@ -269,7 +361,7 @@ def compare_row(path: dict, analysis: dict) -> dict:
         "ease": 100 - _DIFFICULTY_NUM.get(analysis.get("transition_difficulty"), 50),
         "gaps": severity,
         "time": 100 * (1 - min(months / _MONTH_CAP, 1.0)),
-        "constraints": fit.get("score", 50),
+        "constraints": fit.get("score") if fit.get("score") is not None else 50,
         "confidence": 100 * path.get("confidence", 0.5),
     }
     composite = round(sum(COMPOSITE_WEIGHTS[key] * value for key, value in parts.items()))
@@ -279,8 +371,9 @@ def compare_row(path: dict, analysis: dict) -> dict:
         "type": path["type"],
         "estimated_months": months,
         "high_priority_gaps": high + medium,
-        "constraint_fit": fit.get("score", 50),
+        "constraint_fit": fit.get("score") if fit.get("score") is not None else 50,
         "confidence": path.get("confidence"),
+        "evidence_basis": path.get("evidence_basis") or "role_benchmark",
         "composite": max(0, min(composite, 100)),
     }
 
@@ -290,11 +383,13 @@ def select(plan_data: dict, analysis: dict, path_id: str) -> dict:
     path = next((p for p in plan_data.get("paths") or [] if p.get("id") == path_id), None)
     if path is None:
         return {"error": f"unknown path '{path_id}'; pick one of the offered options."}
-    return {
+    selection = {
         "title": path["title"],
         "target_role": plan_data.get("target_role"),
         "selected": path_id,
         "type": path.get("type"),
+        "evidence_basis": path.get("evidence_basis") or "role_benchmark",
+        **({"support": path["support"]} if path.get("support") else {}),
         "scores": {
             "readiness": analysis.get("readiness_score"),
             "transferability": analysis.get("transferability_score"),
@@ -321,6 +416,17 @@ def select(plan_data: dict, analysis: dict, path_id: str) -> dict:
             for p in plan_data.get("paths") or [] if p.get("id") != path_id
         ],
     }
+    benchmark = analysis.get("benchmark") or {}
+    selection["benchmark_evidence"] = {
+        "provider": benchmark.get("provider"),
+        "label": benchmark.get("label"),
+        "source": benchmark.get("source"),
+        "retrieved_at": benchmark.get("retrieved_at"),
+        "benchmark_quality": analysis.get("benchmark_quality"),
+    }
+    if plan_data.get("alumni_patterns"):
+        selection["alumni_patterns"] = plan_data["alumni_patterns"]
+    return selection
 
 
 # --- Goal Planning Agent payload --------------------------------------------------
@@ -345,13 +451,28 @@ def build_payload(profile: dict, analysis: dict, selection: dict) -> dict:
                                         for skill in profile.get("skills") or []
                                         for item in skill.get("evidence") or []
                                         if item.get("source")})]
+    # benchmark provenance follows the benchmark's ACTUAL provider (O*NET data,
+    # a labeled curated benchmark, or role-name-only) - never hard-coded "onet".
+    benchmark_meta = analysis.get("benchmark") or {}
+    provider = str(benchmark_meta.get("provider") or "unknown")
+    source_alias = {"O*NET Web Services v2": "onet", "curated": "curated_benchmark",
+                    "alumni_observed": "alumni_observed"}.get(
+        provider, provider.lower().replace(" ", "_") or "unknown")
     provenance.append({
-        "source": "onet",
+        "source": source_alias,
         "kind": "role_benchmark",
-        "role": (analysis.get("benchmark") or {}).get("title") or target,
-        "retrieved_at": (analysis.get("benchmark") or {}).get("retrieved_at"),
+        "label": benchmark_meta.get("label"),
+        "role": benchmark_meta.get("title") or target,
+        "retrieved_at": benchmark_meta.get("retrieved_at"),
     })
-    return {
+    if selection.get("evidence_basis") == "alumni_observed":
+        provenance.append({
+            "source": "alumni_observed",
+            "kind": "trajectory_pattern",
+            "role": target,
+            "support": selection.get("support") or {},
+        })
+    payload = {
         "schema_version": SCHEMA_VERSION,
         "trajectory_id": _trajectory_id(str(profile.get("profile_id")), target,
                                          str(selection.get("selected"))),
@@ -387,6 +508,15 @@ def build_payload(profile: dict, analysis: dict, selection: dict) -> dict:
         "provenance": provenance,
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
+    # Optional schema-2.0 additive fields (agreed with the Goal Planning agent
+    # and the backend bridge; all three are absent when not applicable):
+    if selection.get("target_company"):
+        payload["target_company"] = str(selection["target_company"])[:80]
+    if selection.get("benchmark_evidence"):
+        payload["benchmark_evidence"] = selection["benchmark_evidence"]
+    if selection.get("alumni_patterns"):
+        payload["alumni_patterns"] = selection["alumni_patterns"]
+    return payload
 
 
 REQUIRED_KEYS = ("schema_version", "trajectory_id", "profile_id", "target_role", "scores",

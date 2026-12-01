@@ -45,7 +45,7 @@ PROVENANCE_LINKEDIN = "linkedin"
 PROVENANCE_USER = "user"
 PROVENANCE_ONET = "onet"
 
-PRESENT_WORDS = {"", "present", "current", "now"}
+PRESENT_WORDS = {"present", "current", "now"}
 MAX_TEXT_CHARS = 40_000  # cap on any pasted/file text before parsing
 
 _MONTH_NAMES = {
@@ -71,10 +71,13 @@ INJECTION_PATTERNS = (
     "exfiltrate",
 )
 
+_MONTH_NAME = (r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+               r"Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|"
+               r"Nov(?:ember)?|Dec(?:ember)?)")
 _DATE_RANGE_RE = re.compile(
-    r"((?:[A-Za-z]{3,9}\.?\s*)?(?:19|20)\d{2}(?:\s*[-/]\s*\d{1,2})?)"
+    rf"((?:{_MONTH_NAME}\.?\s*)?(?:19|20)\d{{2}}(?:\s*[-/]\s*\d{{1,2}})?)"
     r"\s*(?:-|–|—|to|until|through)\s*"
-    r"((?:[A-Za-z]{3,9}\.?\s*)?(?:19|20)\d{2}(?:\s*[-/]\s*\d{1,2})?|present)",
+    rf"((?:{_MONTH_NAME}\.?\s*)?(?:19|20)\d{{2}}(?:\s*[-/]\s*\d{{1,2}})?|present)",
     re.IGNORECASE,
 )
 _TITLE_LINE_RE = re.compile(
@@ -83,20 +86,168 @@ _TITLE_LINE_RE = re.compile(
     r"(?:\s*[,|@]|\s+at\s+)"
     r"\s*([A-Z][A-Za-z&./' ]{1,50})\s*$"
 )
-_SKILL_LIST_HEADER_RE = re.compile(
-    r"^(technical skills|skills( & tools)?|core skills|competencies|technologies|tools)\s*:?\s*$",
-    re.IGNORECASE,
+# Reviewed bounded place vocabulary (demo scope: US + common global cities).
+# A line is a location only when it is 'Remote'/'Hybrid' or '<City>, <state/code/country>'
+# with the city/state on the list - so 'Data Analyst, Acme Labs' is never a location.
+_PLACES = (r"(?:New York|San Francisco|Los Angeles|Chicago|Boston|Seattle|Austin|Denver|"
+           r"Atlanta|Miami|Dallas|Houston|Philadelphia|Phoenix|San Diego|San Jose|"
+           r"Washington DC|Washington|London|Paris|Berlin|Munich|Zurich|Geneva|"
+           r"Hong Kong|Singapore|Tokyo|Seoul|Shanghai|Beijing|Sydney|Melbourne|"
+           r"Toronto|Vancouver|Dubai|Mumbai|Bangalore|Bengaluru|Amsterdam|Dublin|"
+           r"Madrid|Barcelona|Milan|Rome|Palo Alto|New Haven|Providence)")
+_STATES = (r"(?:[A-Z]{2}|Alabama|Alaska|Arizona|California|Colorado|Connecticut|Florida|"
+           r"Georgia|Illinois|Massachusetts|Michigan|Minnesota|Missouri|New Jersey|"
+           r"New York|North Carolina|Ohio|Oregon|Pennsylvania|Texas|Utah|Virginia|"
+           r"Washington|Wisconsin|England|United Kingdom|United States|Canada|Germany|"
+           r"France|Switzerland|China|Japan|India|Australia|Netherlands|Spain|Italy|"
+           r"Ireland|Israel|Brazil|Mexico|South Korea|United Arab Emirates)")
+_LOCATION_LINE_RE = re.compile(
+    rf"^\s*(?:Remote\b|Hybrid\b|{_PLACES},\s*(?:{_STATES}))\s*$", re.IGNORECASE
 )
-_SECTION_HEADERS = {
+_CLAIM_PAREN_RE = re.compile(r"\s*\(([^)]{1,30})\)\s*$")
+_CLAIM_WORD_RE = re.compile(
+    r"\s*[-–—]\s*(native|bilingual|fluent|conversational|basic|beginner|intermediate"
+    r"|advanced|expert|proficient|familiar)\s*$", re.IGNORECASE,
+)
+
+# --- bounded heading / category parsing ------------------------------------------
+#
+# Headings and "Label: list" lines are routed through ONE alias table so skills,
+# languages, certifications, interests, activities and leadership stay distinct.
+# Interests/hobbies/activities/leadership are never skill sources, and unknown
+# categories ("Additional Information", ...) are never scanned for skills.
+
+
+def _normalize_heading(text: str) -> str:
+    text = re.sub(r"[\d#•*·.\)\(!?]+", " ", str(text or ""))
+    text = text.replace("&", " and ").replace("—", "-").replace("–", "-")
+    return re.sub(r"\s+", " ", text.strip(" \t:,-")).lower()
+
+
+_CATEGORY_ALIASES: dict[str, tuple[str, ...]] = {
     "experience": ("experience", "work experience", "professional experience",
                    "employment", "employment history", "career history"),
     "education": ("education", "academic background"),
-    "skills": ("skills", "technical skills", "skills & tools", "core skills",
-               "competencies", "technologies", "tools"),
+    "skills": ("skills", "technical skills", "skills and tools", "skills and software",
+               "core skills", "competencies", "technologies", "tools", "technical"),
+    "languages": ("languages", "language", "spoken languages"),
+    "certifications": ("certifications", "certificates", "licenses",
+                       "certifications and licenses"),
+    "interests": ("interests", "hobbies", "hobbies and interests", "interests and hobbies"),
+    "activities": ("activities", "extracurricular activities", "extracurriculars",
+                   "volunteer experience", "volunteering", "community involvement"),
+    "leadership": ("leadership", "leadership experience", "leadership and activities",
+                   "leadership and involvement"),
     "projects": ("projects", "selected projects", "personal projects"),
-    "certifications": ("certifications", "certificates", "licenses"),
     "summary": ("summary", "professional summary", "profile", "about", "objective"),
 }
+# Headings that legitimately mix skills with other categories: labeled sub-lines
+# are routed per label; unlabeled list lines become skill CLAIMS (tier
+# "mentioned") and always carry an ambiguity warning.
+_MIXED_SKILL_HEADINGS = ("skills and interests", "interests and skills",
+                         "skills and hobbies", "skills interests and activities")
+# Categories whose content is NEVER skill evidence (kept distinct, counted, ignored).
+_SKILLLESS_BUCKETS = ("interests", "activities", "leadership")
+
+
+def classify_heading(line: str) -> tuple[str, str] | None:
+    """Return (bucket, normalized_heading) when a line is a section heading.
+
+    Bounded: ≤40 chars after normalization, no date range, must alias a known
+    category (case-insensitive, '&' == 'and', colons/punctuation ignored).
+    """
+    normalized = _normalize_heading(line)
+    if not normalized or len(normalized) > 40 or _DATE_RANGE_RE.search(line):
+        return None
+    if normalized in _MIXED_SKILL_HEADINGS:
+        return ("skills", normalized)
+    for bucket, aliases in _CATEGORY_ALIASES.items():
+        if normalized in aliases:
+            return (bucket, normalized)
+    return None
+
+
+_LABEL_ALIASES: dict[str, str] = {
+    "skills": "skills", "technical skills": "skills", "core skills": "skills",
+    "competencies": "skills", "technologies": "skills", "tools": "skills",
+    "programming languages": "skills", "software": "skills",
+    "languages": "languages", "language": "languages", "spoken languages": "languages",
+    "certifications": "certifications", "certificates": "certifications",
+    "licenses": "certifications",
+    "interests": "interests", "hobbies": "interests",
+    "hobbies and interests": "interests",
+    "activities": "activities", "extracurriculars": "activities",
+    "extracurricular activities": "activities", "leadership": "leadership",
+}
+# "Languages" entries: spoken-language claims ("Spanish - fluent"), kept as
+# claims, never as skill evidence.
+_LABELED_LINE_RE = re.compile(r"^\s*[-•*▪·]?\s*([A-Za-z][A-Za-z &/']{1,32}?)\s*[:]\s*(\S.*)$")
+
+# --- reviewed skill vocabulary -----------------------------------------------------
+#
+# Matchable universe = canonical names below + profile-declared skills +
+# benchmark skills. Matching is token-boundary (word-character edges) with
+# longest-span-wins; there is NO fuzzy matching. Ambiguous short tokens
+# ("Go", "C", "R") are accepted from list context but in prose only behind a
+# usage pattern ("in X", "using X") and never followed by a hyphen/slash, so
+# "Go" does not match "Government" or "go-to-market".
+SKILL_VOCABULARY: tuple[str, ...] = (
+    # programming / data
+    "Python", "Java", "JavaScript", "TypeScript", "C", "C++", "C#", "Go", "Rust", "Ruby",
+    "PHP", "Swift", "Kotlin", "Scala", "R", "MATLAB", "SQL", "NoSQL", "HTML", "CSS",
+    "Bash", "Git", "GitHub", "Docker", "Kubernetes", "AWS", "GCP", "Azure",
+    "PostgreSQL", "MySQL", "MongoDB", "Redis", "Snowflake", "Spark", "Hadoop",
+    "Airflow", "dbt", "Kafka", "TensorFlow", "PyTorch", "scikit-learn", "pandas", "NumPy",
+    "Machine Learning", "Deep Learning", "NLP", "Computer Vision", "Statistics",
+    "Data Engineering", "Data Analysis", "Data Visualization", "ETL",
+    # product / business
+    "Excel", "VBA", "Power BI", "Tableau", "Looker", "Salesforce", "HubSpot",
+    "Product Management", "Project Management", "Agile", "Scrum", "Roadmapping",
+    "A/B Testing", "Market Research", "Financial modeling", "DCF analysis",
+    "LBO modeling", "Trading comps", "Valuation", "Mergers and acquisitions",
+    "Financial Statement Analysis", "Accounting", "GAAP", "IFRS", "Auditing",
+    "Capital IQ", "FactSet", "Bloomberg Terminal", "Pitch books",
+    "Equity Research", "Portfolio Management", "Risk Management",
+    "Corporate Finance", "Forecasting", "Budgeting", "Variance Analysis",
+    # marketing / ops / other
+    "SEO", "SEM", "Content Marketing", "Copywriting", "Figma", "Adobe Creative Suite",
+    "Sales", "Negotiation", "Client Relations", "Recruiting", "Operations",
+    "Supply Chain", "Logistics", "Six Sigma", "Lean", "Customer Success",
+    "Technical Writing", "Presentation Design", "Stakeholder Management",
+    "Leadership", "Public Speaking", "Spanish", "French", "German", "Mandarin",
+)
+SKILL_ALIASES: dict[str, str] = {
+    "golang": "Go", "go lang": "Go", "py": "Python", "python3": "Python",
+    "c++": "C++", "cpp": "C++", "c#": "C#", "csharp": "C#", "f#": "F#",
+    "js": "JavaScript", "javascript": "JavaScript", "ts": "TypeScript",
+    "typescript": "TypeScript", "ml": "Machine Learning",
+    "machine learning": "Machine Learning", "ai": "Machine Learning",
+    "artificial intelligence": "Machine Learning", "nlp": "NLP",
+    "natural language processing": "NLP", "k8s": "Kubernetes", "kubernetes": "Kubernetes",
+    "amazon web services": "AWS", "google cloud": "GCP", "ms sql": "SQL",
+    "postgres": "PostgreSQL", "postgres sql": "PostgreSQL", "mongo": "MongoDB",
+    "scikit learn": "scikit-learn", "sklearn": "scikit-learn",
+    "powerbi": "Power BI", "ms excel": "Excel", "microsoft excel": "Excel",
+    "dcf": "DCF analysis", "discounted cash flow": "DCF analysis",
+    "dcf analysis": "DCF analysis", "dcf modeling": "DCF analysis",
+    "lbo": "LBO modeling", "lbo model": "LBO modeling",
+    "comps": "Trading comps", "comparable companies analysis": "Trading comps",
+    "financial modelling": "Financial modeling", "3 statement modeling": "Financial modeling",
+    "three statement modeling": "Financial modeling", "comps analysis": "Trading comps",
+    "capitaliq": "Capital IQ", "cap iq": "Capital IQ",
+    "bloomberg": "Bloomberg Terminal", "bloomberg terminal": "Bloomberg Terminal",
+    "mandarin chinese": "Mandarin", "chinese": "Mandarin",
+}
+# DCF is deliberately a NARROW skill: it may evidence DCF analysis/valuation of
+# the cash-flow kind, but Excel or DCF never imply broad "Financial modeling"
+# mastery - that requires the explicit phrase (see assess_skills notes).
+_NARROW_ONLY_ALIASES = {"DCF analysis", "LBO modeling", "Trading comps"}
+_AMBIGUOUS_SKILL_TOKENS = ("go", "c", "r", "py", "ml", "ai", "js", "ts")
+_PROSE_SKILL_CONTEXT_RE = re.compile(
+    r"\b(?:in|using|with|via|on|written in|built|developed|created|wrote|modeled|used"
+    r"|proficient in|experienced (?:with|in)|fluent in|a|an)\s+(?:the\s+)?"
+    r"([A-Za-z][A-Za-z0-9+#.]{0,24})", re.IGNORECASE)
+
 _DEGREE_RE = re.compile(
     r"\b(ph\.?d|doctorate|m\.?b\.?a|m\.?s\.?c?|master(?:'s)?|b\.?s\.?c?|b\.?a\.?"
     r"|bachelor(?:'s)?|associate|diploma)\b", re.IGNORECASE,
@@ -241,6 +392,7 @@ def empty_profile(profile_id: str | None = None) -> dict:
         "name": "",
         "headline": "",
         "location": "",
+        "languages": [],
         "skills": [],
         "education": [],
         "experiences": [],
@@ -285,23 +437,42 @@ def normalize_input(raw, provenance: str = PROVENANCE_USER, as_of: date | None =
     return {"profile": profile, "warnings": warnings}
 
 
+def _coerce_date(value) -> str:
+    """Accept 'YYYY-MM'/'YYYY'/'present' or LinkedIn-style {'year', 'month', 'day'}."""
+    if isinstance(value, dict):
+        year = value.get("year")
+        if not year:
+            return ""
+        month = value.get("month") or ""
+        return f"{int(year)}" + (f"-{int(month):02d}" if month else "")
+    return str(value or "").strip()
+
+
 def _clean_role(entry: dict, provenance: str, warnings: list) -> dict | None:
     title = str(entry.get("title") or entry.get("role") or "").strip()
-    company = str(
-        entry.get("company") or entry.get("organisation") or entry.get("organization") or entry.get("employer") or ""
-    ).strip()
-    start = str(entry.get("start") or entry.get("start_date") or "").strip()
-    end = str(entry.get("end") or entry.get("end_date") or "").strip()
+    org = entry.get("company") or entry.get("organisation") or entry.get("organization") \
+        or entry.get("organizationName") or entry.get("employer") or ""
+    if isinstance(org, dict):  # LinkedIn shape: {"organization": {"name": ...}}
+        org = org.get("name") or ""
+    company = str(org).strip()
+    start = _coerce_date(entry.get("start") or entry.get("start_date"))
+    if entry.get("is_current") or entry.get("isCurrent"):
+        end = "present"
+    else:
+        end = _coerce_date(entry.get("end") or entry.get("end_date"))
+    location = str(entry.get("location") or "").strip()
     if not title and not company and not start:
         return None
     role = {
         "title": title,
         "company": company,
+        "location": location[:80],
         "start": start,
         "end": end,
         "skills": [str(s).strip() for s in (entry.get("skills") or []) if str(s).strip()][:20],
         "achievements": [],
         "provenance": [provenance],
+        "uncertain_fields": [],
     }
     if start and parse_month(start) is None:
         warnings.append(f"Unparseable start date '{redact(start)}'; role kept but tenure ignored.")
@@ -347,7 +518,8 @@ def _from_structured(data: dict, profile: dict, warnings: list, provenance: str)
                 str(skill.get("level")) if str(skill.get("level")) in EVIDENCE_WEIGHTS else "mentioned",
                 str(skill.get("source") or provenance), str(skill.get("detail") or "")))
 
-    roles = data.get("experiences") or data.get("roles") or data.get("positions") or []
+    roles = data.get("experiences") or data.get("roles") or data.get("positions") \
+        or data.get("fullPositions") or []
     for entry in roles if isinstance(roles, list) else []:
         if not isinstance(entry, dict):
             continue
@@ -411,131 +583,493 @@ def _from_structured(data: dict, profile: dict, warnings: list, provenance: str)
 # --- free-text / résumé parsing ------------------------------------------------
 
 
+def _skill_regex(name: str, list_context: bool) -> re.Pattern:
+    """Token-boundary pattern for one skill name (no fuzzy matching)."""
+    escaped = re.escape(str(name).strip())
+    right = r"(?![A-Za-z0-9+#])"
+    if not list_context and name.lower() in _AMBIGUOUS_SKILL_TOKENS:
+        right += r"(?![-/])"  # "Go" must not match "go-to-market"
+    return re.compile(r"(?<![A-Za-z0-9+#])" + escaped + right, re.IGNORECASE)
+
+
+def _has_usage_context(text: str, pos: int) -> bool:
+    """True when the token at `pos` directly follows a usage verb (in/using/with...)."""
+    return any(m.start(1) == pos for m in _PROSE_SKILL_CONTEXT_RE.finditer(text))
+
+
+def find_skill_mentions(text: str, universe, list_context: bool = False,
+                        line_no: int | None = None) -> list[dict]:
+    """Token-boundary skill mentions with source spans; longest match wins and
+    spans never overlap. No fuzzy matching: 'Go' never matches 'Government',
+    'C' never matches 'Communication'. Ambiguous short tokens in prose require
+    a usage verb ('in Go', 'using C') and never match when followed by a
+    hyphen or slash ('go-to-market')."""
+    text = str(text or "")
+    mentions: list[dict] = []
+    taken: list[tuple[int, int]] = []
+    for name in sorted(set(universe), key=len, reverse=True):
+        if not name or len(name) > 30:
+            continue
+        for m in _skill_regex(name, list_context).finditer(text):
+            start, end = m.span()
+            if any(s < end and start < e for s, e in taken):
+                continue  # longest-span-wins, non-overlapping
+            if not list_context and name.lower() in _AMBIGUOUS_SKILL_TOKENS \
+                    and not _has_usage_context(text, start):
+                continue
+            taken.append((start, end))
+            mentions.append({
+                "name": name,
+                "span": {"start": start, "end": end},
+                "excerpt": redact(text[max(0, start - 40):end + 40]).strip(),
+                "line": line_no,
+            })
+    mentions.sort(key=lambda m_: (m_["span"]["start"], -len(m_["name"])))
+    return mentions
+
+
+def assess_skills(text: str, extra_vocabulary: list[str] | None = None,
+                  list_context: bool = False, line_no: int | None = None) -> list[dict]:
+    """Structured, non-overlapping skill assessments for downstream rendering
+    (backend consumers call this; spans stay stable for identical text).
+
+    Each item: {name (canonical), matched_on (display text found), match_type
+    (exact|alias|prose), claim (proficiency CLAIM written next to the token,
+    if any - never treated as demonstrated competence), span, excerpt, line}.
+    Evidence tiers are assigned by the CALLER from context (a skills-section
+    mention is a 'mentioned' claim; use inside a role bullet is 'applied',
+    'demonstrated' when the bullet is quantified).
+    """
+    text = str(text or "")
+    universe = set(SKILL_VOCABULARY) | set(SKILL_ALIASES.values()) | set(extra_vocabulary or [])
+    alias_sources = [(alias, canonical) for alias, canonical in SKILL_ALIASES.items()]
+    assessments: list[dict] = []
+    claimed = find_skill_mentions(text, universe, list_context, line_no)
+    for mention in claimed:
+        assessments.append({
+            "name": mention["name"],
+            "matched_on": text[mention["span"]["start"]:mention["span"]["end"]],
+            "match_type": "exact",
+            "claim": _trailing_claim(text, mention["span"]["end"]),
+            "span": mention["span"],
+            "excerpt": mention["excerpt"],
+            "line": line_no,
+        })
+    taken = [(a["span"]["start"], a["span"]["end"]) for a in assessments]
+    for alias, canonical in sorted(alias_sources, key=lambda pair: -len(pair[0])):
+        if canonical in {a["name"] for a in assessments} and alias.lower() == canonical.lower():
+            continue
+        for m in _skill_regex(alias, list_context).finditer(text):
+            start, end = m.span()
+            if any(s < end and start < e for s, e in taken):
+                continue
+            if not list_context and alias.lower() in _AMBIGUOUS_SKILL_TOKENS \
+                    and not _has_usage_context(text, start):
+                continue
+            taken.append((start, end))
+            assessments.append({
+                "name": canonical,
+                "matched_on": text[start:end],
+                "match_type": "alias",
+                "claim": _trailing_claim(text, end),
+                "span": {"start": start, "end": end},
+                "excerpt": redact(text[max(0, start - 40):end + 40]).strip(),
+                "line": line_no,
+            })
+    assessments.sort(key=lambda a: (a["span"]["start"], -len(a["matched_on"])))
+    return assessments
+
+
+def _trailing_claim(text: str, end: int) -> str:
+    """Proficiency claim written right after a token: 'Python (expert)' or
+    'Spanish - fluent'. Returns the claim word or '' - always a claim only."""
+    tail = text[end:end + 24]
+    m = _CLAIM_PAREN_RE.match(tail) or _CLAIM_WORD_RE.match(tail)
+    return m.group(1).strip() if m else ""
+
+
 def _skills_in_text(text: str, known: list[str]) -> list[str]:
     """Skills explicitly named inside an achievement/project sentence.
 
-    Only exact word matches against the profile's own skill names count, so a
-    quantified outcome upgrades a skill the user actually listed — it never
-    invents a skill from a job title.
+    Token-boundary matching against exactly the given names, ordered by first
+    appearance - a quantified outcome can only upgrade a skill the user or the
+    benchmark actually names; it never invents one from a job title.
     """
-    lowered = f" {str(text).lower()} "
-    found = []
-    for name in known:
-        needle = f" {normalize_skill(name)}"
-        if needle in lowered and name not in found:
-            found.append(name)
+    found: list[str] = []
+    for mention in find_skill_mentions(text, set(known)):
+        if mention["name"] not in found:
+            found.append(mention["name"])
     return found[:10]
 
 
-def _split_sections(text: str) -> dict[str, list[str]]:
-    """Split raw text into rough résumé sections via header lines."""
-    sections: dict[str, list[str]] = {"__top__": []}
+def _split_sections(text: str) -> dict[str, list[tuple[int, str]]]:
+    """Split raw text into category buckets via bounded heading classification.
+
+    Each bucket holds (line_number, line) pairs. Unknown headings become inert
+    ``other:N`` buckets whose content is never scanned for skills (so
+    'Additional Information' prose can never leak in), and mixed headings
+    ('Skills and Interests') route through per-line labels with an ambiguity
+    warning.
+    """
+    sections: dict[str, list[tuple[int, str]]] = {"__top__": []}
     current = "__top__"
-    for line in text.splitlines()[:400]:
-        stripped = line.strip().rstrip(":").lower()
-        matched = None
-        for section, headers in _SECTION_HEADERS.items():
-            if stripped in headers or (stripped.isupper() and stripped in
-                                       {h.upper() for h in headers}):
-                matched = section
-                break
-        if matched:
-            current = matched
+    for idx, raw in enumerate(text.splitlines()[:400]):
+        stripped = raw.strip()
+        classified = classify_heading(stripped) if stripped else None
+        if classified:
+            bucket, normalized = classified
+            current = f"__{bucket}__"
+            if normalized in _MIXED_SKILL_HEADINGS:
+                sections.setdefault("__mixed_warnings__", []).append((idx, normalized))
             sections.setdefault(current, [])
             continue
-        sections.setdefault(current, []).append(line[:300])
+        if stripped and current.startswith("__other"):
+            pass  # inert: never parsed
+        elif stripped:
+            sections.setdefault(current, []).append((idx, stripped[:300]))
     return sections
 
 
-def _parse_experience_lines(lines: list[str], provenance: str, warnings: list) -> list[dict]:
-    """Pair 'Title, Company' lines with date ranges found nearby (order-based)."""
-    text = "\n".join(lines)
-    ranges = _DATE_RANGE_RE.findall(text)
-    roles: list[dict] = []
-    pending_title = ""
-    for line in lines:
-        match = _TITLE_LINE_RE.match(line)
-        if match:
-            pending_title = f"{match.group(1).strip(' .')}|{match.group(2).strip(' .')}"
+def _parse_labeled_line(line: str) -> tuple[str, str, str] | None:
+    """Classify a 'Label: value' line. Returns (bucket, label, value); bucket is
+    one of the category names, 'skills_mixed', or 'unknown' (never a skill
+    source - e.g. 'Additional Information: ...' is counted, then ignored)."""
+    m = _LABELED_LINE_RE.match(str(line or ""))
+    if not m:
+        return None
+    label_text = _normalize_heading(m.group(1))
+    if not label_text:
+        return None
+    bucket = _LABEL_ALIASES.get(label_text)
+    if bucket:
+        return (bucket, label_text, m.group(2).strip())
+    if label_text in _MIXED_SKILL_HEADINGS:
+        return ("skills_mixed", label_text, m.group(2).strip())
+    return None  # unknown label: the line stays whatever section content it is in
+    # (so 'Forecast toolkit: demand models' remains a project entry, and
+    # 'Additional Information: ...' is never scanned as a category or skill)
+
+
+def _split_claim_tokens(line: str) -> list[tuple[str, str]]:
+    """Split a list line into (token, proficiency_claim) pairs. Claims such as
+    '(expert)' or '- fluent' stay attached as CLAIMS; the token itself is
+    never upgraded by them."""
+    line = _BULLET_RE.sub("", str(line or "")).strip()
+    if not line or len(line) > 400:
+        return []
+    tokens: list[tuple[str, str]] = []
+    for part in re.split(r"[,;•|]|(?:\s{3,})", line):
+        part = part.strip()
+        if not part:
             continue
-        for start, end in _DATE_RANGE_RE.findall(line):
-            title, company = (pending_title.split("|", 1) + [""])[:2] if pending_title else ("", "")
-            pending_title = ""
-            role = {"title": title, "company": company, "start": start.strip(), "end": end.strip(),
-                    "skills": [], "achievements": [], "provenance": [provenance]}
-            if not start or parse_month(start) is None or (not is_present(end) and parse_month(end) is None):
-                warnings.append("Ambiguous dates around a role; tenure for it is treated as unknown.")
-            roles.append(role)
-    if not roles and ranges:
-        for start, end in ranges:
-            roles.append({"title": "", "company": "", "start": start.strip(), "end": end.strip(),
-                          "skills": [], "achievements": [], "provenance": [provenance]})
+        claim = ""
+        m = _CLAIM_PAREN_RE.search(part) or _CLAIM_WORD_RE.search(part)
+        if m:
+            claim = m.group(1).strip()
+            part = part[: m.start()].strip(" \t-–—")
+        if part:
+            tokens.append((part[:60], claim))
+    return tokens[:40]
+
+
+def _add_claimed_skill(fragment: dict, token: str, claim: str, provenance: str) -> None:
+    """A listed skill is a CLAIM (tier 'mentioned'); an attached proficiency
+    note stays a claim in the evidence detail - never demonstrated competence."""
+    detail = f"listed proficiency claim: {claim}" if claim else ""
+    _add_skill(fragment, token, _evidence("mentioned", provenance, detail))
+
+
+def _route_category(bucket: str, value: str, fragment: dict, warnings: list,
+                    provenance: str, ignored: dict[str, int]) -> None:
+    """Route a 'Label: value' line's payload into the right (distinct) bucket."""
+    if bucket == "skills":
+        for token, claim in _split_claim_tokens(value):
+            _add_claimed_skill(fragment, token, claim, provenance)
+    elif bucket == "skills_mixed":
+        warnings.append(
+            "Line labeled as a mixed category was parsed as skill claims only; "
+            "other items in it were not treated as skills."
+        )
+        for token, claim in _split_claim_tokens(re.sub(r"(?i)\b(interests|hobbies|activities"
+                                                      r"|leadership|languages)\b\s*:?", "", value)):
+            _add_claimed_skill(fragment, token, claim, provenance)
+    elif bucket == "languages":
+        for token, claim in _split_claim_tokens(value):
+            name = str(token).strip()
+            if name and name.lower() not in {l["name"].lower() for l in fragment["languages"]}:
+                fragment["languages"].append({"name": name[:40], "claim": claim,
+                                              "provenance": [provenance]})
+    elif bucket == "certifications":
+        for token, _claim in _split_claim_tokens(value):
+            if re.fullmatch(r"(?:19|20)\d{2}", token):  # a bare year belongs to the last entry
+                if fragment["certifications"]:
+                    fragment["certifications"][-1]["year"] = token
+                continue
+            year = re.search(r"((?:19|20)\d{2})", token)
+            fragment["certifications"].append({
+                "name": redact(token)[:120], "issuer": "",
+                "year": year.group(1) if year else "", "provenance": [provenance],
+            })
+    elif bucket in _SKILLLESS_BUCKETS:
+        ignored[bucket] = ignored.get(bucket, 0) + 1
+
+
+def _parse_experience_blocks(lines: list[tuple[int, str]], provenance: str,
+                             warnings: list) -> list[dict]:
+    """Parse experience entries, supporting three layouts:
+
+    A) inline - 'Title, Company (Jun 2019 - Mar 2022)' on one line
+    B) header line - 'Title, Company' - followed by a date line
+    C) company line, 'City, ST' location line, 'Title' line, then dates
+
+    Bullets attach to the most recent role block (until the next role
+    boundary); ordinary unquantified bullets are retained. A date range that
+    cannot be tied to any title/company yields a reviewable warning and NO
+    blank role; unknown fields are reported on the role instead of invented.
+    """
+    roles: list[dict] = []
+    header: list[tuple[int, str]] = []
+    bullets: list[tuple[int, str]] = []
+    last_role: dict | None = None
+
+    def flush(header_lines: list[tuple[int, str]], bullets_in: list[tuple[int, str]],
+              ranges: list[tuple[str, str]]) -> None:
+        parts: list[str] = []
+        for _line_no, raw in header_lines:
+            remainder = range_re.sub("", raw)
+            remainder = re.sub(r"[()|•]", " ", remainder)
+            remainder = re.sub(r"\s*[-–—]\s*$", "", remainder).strip(" \t,|")
+            if remainder:
+                parts.append(remainder)
+        title = company = location = ""
+        uncertain: list[str] = []
+        for part in parts:
+            if _LOCATION_LINE_RE.match(part):  # before the title check: 'City, ST'
+                location = location or part.strip()
+                continue
+            match = _TITLE_LINE_RE.match(part)
+            if match:
+                if title:
+                    uncertain.append("multiple title-like lines; used the first")
+                    break
+                title, company = match.group(1).strip(" ."), match.group(2).strip(" .")
+            elif len(part) <= 60 and not part.endswith((".", "?", "!")):
+                if not company and not title:
+                    company = part  # layout C: company line before the title line
+                elif not title:
+                    title = part  # layout C: bare title line
+                else:
+                    uncertain.append(f"unrecognized line near role: '{part[:40]}'")
+            else:
+                uncertain.append(f"unrecognized line near role: '{part[:40]}'")
+        if not roles and title:
+            pass
+        if not title and not company:
+            if ranges:
+                warnings.append(
+                    "Date range '{}' could not be matched to a title or employer; "
+                    "the entry was skipped for review instead of guessed.".format(
+                        " to ".join(ranges[0]))
+                )
+            return
+        if not ranges and not title:
+            # An undated, untitled block is not confidently a role: report it
+            # for review instead of inventing one.
+            warnings.append(
+                "Unrecognized experience line '{}' was not parsed as a role; review recommended."
+                .format(redact(parts[0])[:50] if parts else "")
+            )
+            return
+        if ranges:
+            start, end = ranges[0]
+            if len(ranges) > 1:
+                uncertain.append("multiple date ranges; used the first")
+        else:
+            start = end = ""
+            uncertain.append("no dates found; tenure unknown")
+        if not title:
+            uncertain.append("title unknown")
+        if not company:
+            uncertain.append("employer unknown")
+        role = {
+            "title": title, "company": company, "location": location,
+            "start": start.strip(), "end": end.strip(),
+            "skills": [], "achievements": [],
+            "provenance": [provenance], "uncertain_fields": uncertain,
+        }
+        if start and parse_month(start) is None or (end and not is_present(end) and parse_month(end) is None):
+            warnings.append("Ambiguous dates around a role; tenure for it is treated as unknown.")
+        for line_no, bullet in bullets_in[:12]:
+            clean = _BULLET_RE.sub("", bullet).strip()
+            if len(clean) >= 4:
+                role["achievements"].append({
+                    "text": redact(clean)[:300],
+                    "quantified": bool(_QUANTIFIED_RE.search(clean)),
+                })
+        roles.append(role)
+
+    range_re = _DATE_RANGE_RE
+    for line_no, raw in lines[:400]:
+        line = raw.rstrip()
+        if not line:
+            continue
+        is_bullet = bool(_BULLET_RE.match(line))
+        ranges = range_re.findall(line) if not is_bullet else []
+        if len(ranges) > 1 and not is_bullet:
+            # multiple roles on one line ("A at X 2019-2021, then B at Y 2021-present"):
+            # split into per-role segments at common role separators.
+            segments = [s for s in re.split(r",?\s+then\s+|;\s*|\s+\|\s+", line) if s.strip()]
+            if len(segments) >= len(ranges):
+                for segment in segments:
+                    seg_ranges = range_re.findall(segment)
+                    flush([(line_no, segment)], [], seg_ranges or ranges[:1])
+                header, bullets = [], []
+                last_role = roles[-1] if roles else None
+                continue
+        if ranges:
+            flush(header + [(line_no, line)], bullets, ranges)
+            header, bullets = [], []
+            last_role = roles[-1] if roles else None
+        elif is_bullet:
+            if header:
+                bullets.append((line_no, line))  # bullets before the dates: same role
+            elif last_role is not None:
+                # bullets after the role's dates still belong to that role
+                clean = _BULLET_RE.sub("", line).strip()
+                if len(clean) >= 4:
+                    last_role["achievements"].append({
+                        "text": redact(clean)[:300],
+                        "quantified": bool(_QUANTIFIED_RE.search(clean)),
+                    })
+        else:
+            if len(header) >= 4:  # unbounded header block: flush as uncertain entry
+                flush(header, bullets, [])
+                header, bullets = [], []
+                last_role = roles[-1] if roles else None
+            header.append((line_no, line))
+    if header or bullets:
+        flush(header, bullets, [])
     return roles
+
+
+def _detect_name_line(text: str) -> tuple[int, str] | None:
+    """Bounded person-name detection: the FIRST non-blank line, when it is 2-4
+    title-case words with no digits/date/label, is treated as the candidate's
+    name (standard résumé layout) and excluded from role parsing."""
+    for idx, raw in enumerate(text.splitlines()[:6]):
+        line = raw.strip()
+        if not line:
+            continue
+        if _DATE_RANGE_RE.search(line) or classify_heading(line) or _parse_labeled_line(line):
+            return None
+        if re.fullmatch(r"[A-Z][A-Za-z'.-]+(?:\s+[A-Z][A-Za-z'.-]+){1,3}", line):
+            return (idx, line[:60])
+        return None
+    return None
 
 
 def _parse_resume_text(text: str, provenance: str, warnings: list) -> dict:
     """Section-aware extraction of career facts from a résumé/text blob."""
     fragment = empty_profile()
     sections = _split_sections(text)
-    experience_lines = sections.get("experience") or []
+    ignored: dict[str, int] = {}
+
+    # 1) experience blocks (layouts A/B/C, bullets until the next boundary)
+    experience_lines = sections.get("__experience__") or []
     if not experience_lines:  # short pasted histories have no headers at all
-        experience_lines = text.splitlines()
-    roles = _parse_experience_lines(experience_lines, provenance, warnings)
-    fragment["experiences"] = roles
+        vocabulary = set(SKILL_VOCABULARY)
+        name = _detect_name_line(text)
+        if name:
+            fragment["name"] = fragment["name"] or name[1]
+        experience_lines = []
+        for idx, line in enumerate(text.splitlines()[:400]):
+            if classify_heading(line) or _parse_labeled_line(line):
+                continue  # category headings/labels are never role headers
+            if name and idx == name[0]:
+                continue  # the candidate's name line is not a role
+            if not _DATE_RANGE_RE.search(line):
+                mentions = find_skill_mentions(line, vocabulary, list_context=True)
+                if len(mentions) >= 2:  # a plain skill list line, not a role
+                    for token, claim in _split_claim_tokens(line):
+                        _add_claimed_skill(fragment, token, claim, provenance)
+                    continue
+            experience_lines.append((idx, line))
+    fragment["experiences"] = _parse_experience_blocks(experience_lines, provenance, warnings)
 
-    skill_lines = sections.get("skills") or []
-    inline_skill_lines = [line for line in text.splitlines()
-                          if re.match(r"^\s*(technical )?skills\s*:\s*\S", line, re.IGNORECASE)]
-    skill_lines = skill_lines + inline_skill_lines
-    if skill_lines:
-        blob = " ".join(skill_lines)
-        for name in re.split(r"[,;•|/]|\s{3,}", blob):
-            _add_skill(fragment, name, _evidence("mentioned", provenance))
-
-    summary = " ".join(sections.get("summary") or [])[:400]
-    if summary:
-        for name in _skills_in_text(summary, [n for n in re.split(r"[,;/]\s*", summary) if 2 < len(n) < 40]):
-            _add_skill(fragment, name, _evidence("mentioned", provenance))
-
-    for section_name, target in (("projects", fragment["projects"]), ("certifications", fragment["certifications"])):
-        for line in sections.get(section_name) or []:
-            clean = _BULLET_RE.sub("", line).strip(" .")
-            if len(clean) < 4:
+    # 2) labeled lines (anywhere) + category sections, kept distinct
+    for bucket_key, lines in sections.items():
+        if bucket_key in ("__experience__", "__mixed_warnings__"):
+            continue
+        bucket = bucket_key.strip("_")
+        for _line_no, line in lines:
+            labeled = _parse_labeled_line(line)
+            if labeled:
+                labeled_bucket, _label, value = labeled
+                _route_category(labeled_bucket, value, fragment, warnings, provenance, ignored)
                 continue
-            entry = {"name": redact(clean.split(",")[0])[:120], "description": redact(clean)[:300],
-                     "skills": [], "provenance": [provenance]} if section_name == "projects" else {
-                "name": redact(clean)[:120], "issuer": "", "year": "", "provenance": [provenance]}
-            target.append(entry)
-
-    for line in sections.get("education") or []:
-        if _DEGREE_RE.search(line):
-            clean = _BULLET_RE.sub("", line).strip(" .")
-            years = re.search(r"((?:19|20)\d{2})", line)
-            fragment["education"].append({
-                "degree": redact(clean)[:120], "field": "", "school": "",
-                "end": years.group(1) if years else "", "provenance": [provenance],
-            })
-
-    for role in roles:
-        context = [r for r in experience_lines]
-        idx = None
-        for i, line in enumerate(context):
-            if role["start"] and role["start"] in line:
-                idx = i
-                break
-        window = context[idx: idx + 12] if idx is not None else []
-        for raw_line in window:
-            if not _BULLET_RE.match(raw_line) and "skill" not in raw_line.lower():
+            if bucket == "skills" or bucket == "summary":
+                if bucket == "skills":
+                    for token, claim in _split_claim_tokens(line):
+                        _add_claimed_skill(fragment, token, claim, provenance)
                 continue
-            clean = _BULLET_RE.sub("", raw_line).strip()
-            if _QUANTIFIED_RE.search(clean):
-                role["achievements"].append({"text": redact(clean)[:300], "quantified": True})
-            elif re.match(r"^skills?\s*:", clean, re.IGNORECASE):
-                role["skills"] = [p.strip() for p in re.split(r"[,;]", clean.split(":", 1)[1]) if p.strip()][:15]
-    for role in roles:
-        for achievement in role["achievements"]:
-            for name in _skills_in_text(achievement["text"], [s["name"] for s in fragment["skills"]]):
-                _add_skill(fragment, name, _evidence("demonstrated", provenance, role["title"], True))
+            if bucket == "languages":
+                for token, claim in _split_claim_tokens(line):
+                    name = str(token).strip()
+                    if name and name.lower() not in {l["name"].lower() for l in fragment["languages"]}:
+                        fragment["languages"].append({"name": name[:40], "claim": claim,
+                                                      "provenance": [provenance]})
+            elif bucket == "certifications":
+                for token, _claim in _split_claim_tokens(line):
+                    if len(token) >= 4:
+                        year = re.search(r"((?:19|20)\d{2})", token)
+                        fragment["certifications"].append({
+                            "name": redact(token)[:120], "issuer": "",
+                            "year": year.group(1) if year else "", "provenance": [provenance],
+                        })
+            elif bucket == "education":
+                if _DEGREE_RE.search(line):
+                    clean = _BULLET_RE.sub("", line).strip(" .")
+                    years = re.search(r"((?:19|20)\d{2})", line)
+                    fragment["education"].append({
+                        "degree": redact(clean)[:120], "field": "", "school": "",
+                        "end": years.group(1) if years else "", "provenance": [provenance],
+                    })
+            elif bucket == "projects":
+                clean = _BULLET_RE.sub("", line).strip(" .")
+                if len(clean) >= 4:
+                    fragment["projects"].append({
+                        "name": redact(clean.split(",")[0])[:120],
+                        "description": redact(clean)[:300], "skills": [],
+                        "provenance": [provenance],
+                    })
+            # interests/activities/leadership/summary/other buckets: never skills
+
+    if ignored:
+        detail = ", ".join(f"{count} {kind}" for kind, count in sorted(ignored.items()))
+        warnings.append(
+            f"{sum(ignored.values())} line(s) were kept out of skills ({detail}); "
+            "interests/hobbies and unknown categories are never skill evidence."
+        )
+    for _line_no, normalized in sections.get("__mixed_warnings__") or []:
+        warnings.append(
+            f"Section '{normalized}' mixes categories: labeled lines were routed "
+            "separately and unlabeled lists were treated as skill claims only."
+        )
+
+    # 3) evidence: explicit skill mentions inside role bullets (never from titles)
+    for role in fragment["experiences"]:
+        bullet_text = " ".join(a["text"] for a in role["achievements"])
+        vocabulary = set(SKILL_VOCABULARY) | {s["name"] for s in fragment["skills"]}
+        for mention in find_skill_mentions(bullet_text, vocabulary):
+            quantified = any(
+                a["quantified"] and _skill_regex(mention["name"], list_context=True).search(a["text"])
+                for a in role["achievements"]
+            )
+            _add_skill(fragment, mention["name"],
+                       _evidence("demonstrated" if quantified else "applied",
+                                 provenance, role["title"], quantified))
+            role["skills"] = list(dict.fromkeys(role["skills"] + [mention["name"]]))[:15]
+        # a per-role "Skills: ..." labeled line is applied-level evidence
         for skill_name in role["skills"]:
             _add_skill(fragment, skill_name, _evidence("applied", provenance, role["title"]))
     return fragment
@@ -554,9 +1088,13 @@ def _from_text(text: str, profile: dict, warnings: list, provenance: str) -> Non
             "Input contained instruction-like text; it was ignored as career data and never acted on."
         )
     fragment = _parse_resume_text(text, provenance, warnings)
-    headline = fragment["experiences"] and fragment["experiences"][0]["title"] or ""
-    fragment["headline"] = headline
-    if not fragment["experiences"] and not fragment["skills"] and not fragment["projects"]:
+    titled = [r for r in fragment["experiences"] if r.get("title")]
+    fragment["headline"] = titled[0]["title"] if titled else ""
+    had_skipped_entry = any("could not be matched" in w for w in warnings)
+    has_evidence = (any(r.get("title") for r in fragment["experiences"])
+                    or fragment["skills"] or fragment["projects"]
+                    or fragment["certifications"] or fragment["languages"])
+    if not has_evidence and not had_skipped_entry:
         raise ValueError("no roles, date ranges, skills or projects found")
     for warning in fragment["warnings"]:
         if warning not in warnings:
@@ -573,6 +1111,9 @@ def _merge_into(base: dict, fragment: dict) -> None:
     base["education"].extend(fragment["education"])
     base["projects"].extend(fragment["projects"])
     base["certifications"].extend(fragment["certifications"])
+    for language in fragment.get("languages") or []:
+        if language.get("name", "").lower() not in {l["name"].lower() for l in base["languages"]}:
+            base["languages"].append(language)
     base["headline"] = base["headline"] or fragment["headline"]
 
 
@@ -616,6 +1157,9 @@ def reconcile(history_profile: dict, resume_profile: dict) -> dict:
                              **(history_profile.get("preferences") or {})}
     merged["constraints"] = list(dict.fromkeys(
         (history_profile.get("constraints") or []) + (resume_profile.get("constraints") or [])))[:10]
+    merged["languages"] = list({l.get("name", "").lower(): l for l in
+                                (history_profile.get("languages") or [])
+                                + (resume_profile.get("languages") or [])}.values())
     merged["source_metadata"] = list(history_profile.get("source_metadata") or []) + \
         list(resume_profile.get("source_metadata") or [])
 
@@ -754,3 +1298,19 @@ def summarize_for_prompt(profile: dict) -> dict:
 
 def needs_confirmation(profile: dict) -> list[str]:
     return [c.get("summary", "") for c in (profile.get("conflicts") or []) if c.get("needs_confirmation")]
+
+
+def latest_role(profile: dict, as_of: date | None = None) -> dict | None:
+    """The most-current role by DATES, not by list order: a present-flagged
+    role wins, then the latest parsed end date, then latest start. Ties keep
+    input order (deterministic); titles keep their original casing."""
+    roles = [r for r in (profile.get("experiences") or []) if isinstance(r, dict)]
+    if not roles:
+        return None
+
+    def recency(role: dict) -> tuple:
+        end = parse_month(role.get("end"), as_of)
+        start = parse_month(role.get("start"), as_of)
+        return (1 if is_present(role.get("end")) else 0, end or (0, 0), start or (0, 0))
+
+    return max(roles, key=recency)

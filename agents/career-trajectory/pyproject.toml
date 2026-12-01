@@ -1,7 +1,7 @@
 [project]
 name = "demoagent"
 version = "0.1.0"
-description = "PathFinder — Career Trajectory Agent (uAgent on ASI:One, Chat Protocol, mailbox)"
+description = "PathFinder — Career Trajectory Agent (OpenRouter-powered uAgent with ASI:One Chat Protocol and mailbox)"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [

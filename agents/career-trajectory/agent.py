@@ -50,7 +50,8 @@ chat = Protocol(spec=chat_protocol_spec)
 
 _STATE_KEY = "state:{sender}"
 # Per-session engine state, all keyed by the verified sender address.
-_CONTEXT_KEYS = ("profile", "benchmark", "analysis", "plan", "selection", "trajectory", "target_role")
+_CONTEXT_KEYS = ("profile", "benchmark", "analysis", "plan", "selection", "trajectory",
+                 "target_role", "alumni_patterns")
 _CONTEXT_CHARS = 9000  # cap on the context block appended to the prompt
 
 
