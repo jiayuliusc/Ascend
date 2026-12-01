@@ -1,0 +1,258 @@
+{
+  "entityId": "ACoMOCK001",
+  "handle": "maya-chen-mock",
+  "fullName": "Maya Chen",
+  "headline": "Software Engineer at Google",
+  "location": "Mountain View, California, United States",
+  "summary": "Backend + infra. USC Viterbi '20.",
+  "fullPositions": [
+    {
+      "title": "Engineering Practicum Intern",
+      "organizationName": "Google",
+      "organizationSlug": "google",
+      "organization": {
+        "id": null,
+        "name": "Google",
+        "url": "https://www.linkedin.com/company/google/",
+        "logoUrl": null
+      },
+      "employmentType": "Internship",
+      "start": {
+        "year": 2018,
+        "month": 5,
+        "day": null
+      },
+      "end": {
+        "year": 2018,
+        "month": 8,
+        "day": null
+      },
+      "isCurrent": false,
+      "description": "Built a dashboard for Ads quality metrics in Go.",
+      "location": null,
+      "skills": [
+        "Go"
+      ]
+    },
+    {
+      "title": "Undergraduate Research Assistant",
+      "organizationName": "USC Information Sciences Institute",
+      "organizationSlug": "usc-isi",
+      "organization": {
+        "id": null,
+        "name": "USC Information Sciences Institute",
+        "url": "https://www.linkedin.com/company/usc-isi/",
+        "logoUrl": null
+      },
+      "employmentType": "Part-time",
+      "start": {
+        "year": 2018,
+        "month": 9,
+        "day": null
+      },
+      "end": {
+        "year": 2019,
+        "month": 5,
+        "day": null
+      },
+      "isCurrent": false,
+      "description": "NLP research on low-resource translation; co-authored workshop paper.",
+      "location": null,
+      "skills": [
+        "PyTorch"
+      ]
+    },
+    {
+      "title": "Course Producer, CSCI 104",
+      "organizationName": "University of Southern California",
+      "organizationSlug": "usc",
+      "organization": {
+        "id": null,
+        "name": "University of Southern California",
+        "url": "https://www.linkedin.com/company/usc/",
+        "logoUrl": null
+      },
+      "employmentType": "Part-time",
+      "start": {
+        "year": 2019,
+        "month": 1,
+        "day": null
+      },
+      "end": {
+        "year": 2020,
+        "month": 5,
+        "day": null
+      },
+      "isCurrent": false,
+      "description": "Held office hours for 300+ students in data structures.",
+      "location": null,
+      "skills": []
+    },
+    {
+      "title": "Software Engineering Intern",
+      "organizationName": "Google",
+      "organizationSlug": "google",
+      "organization": {
+        "id": null,
+        "name": "Google",
+        "url": "https://www.linkedin.com/company/google/",
+        "logoUrl": null
+      },
+      "employmentType": "Internship",
+      "start": {
+        "year": 2019,
+        "month": 6,
+        "day": null
+      },
+      "end": {
+        "year": 2019,
+        "month": 9,
+        "day": null
+      },
+      "isCurrent": false,
+      "description": "Cut p99 latency 18% on a Spanner-backed service.",
+      "location": null,
+      "skills": [
+        "C++",
+        "Spanner"
+      ]
+    },
+    {
+      "title": "Software Engineer III",
+      "organizationName": "Google",
+      "organizationSlug": "google",
+      "organization": {
+        "id": null,
+        "name": "Google",
+        "url": "https://www.linkedin.com/company/google/",
+        "logoUrl": null
+      },
+      "employmentType": "Full-time",
+      "start": {
+        "year": 2020,
+        "month": 8,
+        "day": null
+      },
+      "end": null,
+      "isCurrent": true,
+      "description": "Storage infrastructure for Google Cloud.",
+      "location": null,
+      "skills": [
+        "C++",
+        "Distributed Systems"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "schoolName": "University of Southern California",
+      "schoolId": "100001",
+      "schoolUrl": "https://www.linkedin.com/school/usc/",
+      "degreeName": "Bachelor of Science - BS",
+      "fieldOfStudy": "Computer Science",
+      "start": {
+        "year": 2016,
+        "month": 8,
+        "day": null
+      },
+      "end": {
+        "year": 2020,
+        "month": 5,
+        "day": null
+      },
+      "activities": "Association for Computing Machinery (ACM), Trojan Robotics; Women in Computing (WiC), HackSC organizer",
+      "description": "Viterbi School of Engineering. Dean's List.",
+      "grade": null
+    }
+  ],
+  "skills": [
+    {
+      "name": "C++"
+    },
+    {
+      "name": "Python"
+    },
+    {
+      "name": "Go"
+    },
+    {
+      "name": "Distributed Systems"
+    },
+    {
+      "name": "Data Structures"
+    },
+    {
+      "name": "PyTorch"
+    }
+  ],
+  "projects": [
+    {
+      "title": "Trojan Robotics autonomous rover",
+      "description": "Path planning in ROS for URC.",
+      "url": null,
+      "start": {
+        "year": 2017,
+        "month": 9,
+        "day": null
+      },
+      "end": {
+        "year": 2019,
+        "month": 5,
+        "day": null
+      }
+    },
+    {
+      "title": "Open-source contributor: gRPC",
+      "description": "Docs and bug fixes.",
+      "url": null,
+      "start": {
+        "year": 2021,
+        "month": 3,
+        "day": null
+      },
+      "end": null
+    }
+  ],
+  "courses": [
+    {
+      "title": "Data Structures and Object Oriented Design",
+      "number": "CSCI 104"
+    },
+    {
+      "title": "Introduction to Algorithms and Theory of Computing",
+      "number": "CSCI 270"
+    },
+    {
+      "title": "Operating Systems",
+      "number": "CSCI 350"
+    }
+  ],
+  "honorsAndAwards": [
+    {
+      "title": "Google STEP Intern",
+      "issuer": "Google",
+      "date": {
+        "year": 2018,
+        "month": 5,
+        "day": null
+      },
+      "description": null
+    },
+    {
+      "title": "Viterbi Undergraduate Research Fellowship",
+      "issuer": "USC Viterbi",
+      "date": {
+        "year": 2018,
+        "month": 9,
+        "day": null
+      },
+      "description": null
+    }
+  ],
+  "organizations": [],
+  "volunteering": [],
+  "certifications": [],
+  "firstName": "Maya",
+  "lastName": "Chen",
+  "profileUrl": "https://www.linkedin.com/in/maya-chen-mock/"
+}

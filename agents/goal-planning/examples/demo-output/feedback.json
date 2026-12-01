@@ -1,0 +1,26 @@
+{
+  "schema_version": "study-feedback-1.0",
+  "feedback_id": "demo-missed-001",
+  "plan_id": "gp_139978ec0c954ac6",
+  "plan_version": 1,
+  "observed_on": "2026-11-30",
+  "updates": [
+    {
+      "task_id": "gp_e1b019f770ac660d",
+      "status": "completed",
+      "completed_minutes": 120,
+      "actual_minutes": 120,
+      "evidence": "Evaluated work artifact with recorded rubric results"
+    },
+    {
+      "task_id": "gp_96261572b5e8b4f5",
+      "status": "missed",
+      "reason": "scheduling_conflict"
+    }
+  ],
+  "constraints_patch": {
+    "weekly_overrides": {
+      "2026-12-07": 300
+    }
+  }
+}

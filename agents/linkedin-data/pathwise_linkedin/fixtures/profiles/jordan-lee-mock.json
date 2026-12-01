@@ -1,0 +1,95 @@
+{
+  "entityId": "ACoMOCK005",
+  "handle": "jordan-lee-mock",
+  "fullName": "Jordan Lee",
+  "headline": "Software Engineer at YouTube",
+  "fullPositions": [
+    {
+      "title": "Software Engineering Intern",
+      "organizationName": "YouTube",
+      "organizationSlug": "youtube",
+      "organization": {
+        "id": null,
+        "name": "YouTube",
+        "url": "https://www.linkedin.com/company/youtube/",
+        "logoUrl": null
+      },
+      "employmentType": "Internship",
+      "start": {
+        "year": 2019,
+        "month": 6,
+        "day": null
+      },
+      "end": {
+        "year": 2019,
+        "month": 9,
+        "day": null
+      },
+      "isCurrent": false,
+      "description": null,
+      "location": null,
+      "skills": []
+    },
+    {
+      "title": "Software Engineer",
+      "organizationName": "YouTube",
+      "organizationSlug": "youtube",
+      "organization": {
+        "id": null,
+        "name": "YouTube",
+        "url": "https://www.linkedin.com/company/youtube/",
+        "logoUrl": null
+      },
+      "employmentType": "Full-time",
+      "start": {
+        "year": 2020,
+        "month": 7,
+        "day": null
+      },
+      "end": null,
+      "isCurrent": true,
+      "description": null,
+      "location": null,
+      "skills": []
+    }
+  ],
+  "education": [
+    {
+      "schoolName": "University of Southern California",
+      "schoolId": "100001",
+      "schoolUrl": "https://www.linkedin.com/school/usc/",
+      "degreeName": "Bachelor of Science - BS",
+      "fieldOfStudy": "Computer Science (Games)",
+      "start": {
+        "year": 2016,
+        "month": 8,
+        "day": null
+      },
+      "end": {
+        "year": 2020,
+        "month": 5,
+        "day": null
+      },
+      "activities": "Game Development Club (GDC); Trojan Marching Band",
+      "description": null,
+      "grade": null
+    }
+  ],
+  "skills": [
+    {
+      "name": "Unity"
+    },
+    {
+      "name": "C++"
+    }
+  ],
+  "firstName": "Jordan",
+  "lastName": "Lee",
+  "profileUrl": "https://www.linkedin.com/in/jordan-lee-mock/",
+  "projects": [],
+  "courses": [],
+  "honorsAndAwards": [],
+  "organizations": [],
+  "volunteering": [],
+  "certifications": []
+}

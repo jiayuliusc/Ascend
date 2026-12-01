@@ -1,0 +1,6 @@
+[
+  {"liveOrganizationId": "900001", "name": "Google", "universalName": "google", "slug": "google", "type": "COMPANY"},
+  {"liveOrganizationId": "900002", "name": "YouTube", "universalName": "youtube", "slug": "youtube", "type": "COMPANY"},
+  {"liveOrganizationId": "900003", "name": "Amazon", "universalName": "amazon", "slug": "amazon", "type": "COMPANY"},
+  {"liveOrganizationId": "900004", "name": "Stripe", "universalName": "stripe", "slug": "stripe", "type": "COMPANY"}
+]

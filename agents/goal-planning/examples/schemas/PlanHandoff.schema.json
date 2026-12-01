@@ -1,0 +1,1808 @@
+{
+  "$defs": {
+    "Assessment": {
+      "additionalProperties": false,
+      "properties": {
+        "score": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Score",
+          "type": "number"
+        },
+        "evidence": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Evidence",
+          "type": "string"
+        }
+      },
+      "required": [
+        "score",
+        "evidence"
+      ],
+      "title": "Assessment",
+      "type": "object"
+    },
+    "CareerMilestone": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parent Id"
+        },
+        "milestone_id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Milestone Id",
+          "type": "string"
+        },
+        "source_waypoint": {
+          "minimum": 0,
+          "title": "Source Waypoint",
+          "type": "integer"
+        },
+        "title": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "success_criteria": {
+          "items": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 30,
+          "minItems": 1,
+          "title": "Success Criteria",
+          "type": "array"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        },
+        "source_horizon": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Source Horizon",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "parent_id",
+        "milestone_id",
+        "source_waypoint",
+        "title",
+        "success_criteria",
+        "start",
+        "end",
+        "source_horizon"
+      ],
+      "title": "CareerMilestone",
+      "type": "object"
+    },
+    "CareerPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "goal-plan-2.0",
+          "default": "goal-plan-2.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "version": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Version",
+          "type": "integer"
+        },
+        "status": {
+          "default": "draft",
+          "enum": [
+            "draft",
+            "confirmed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "trajectory": {
+          "$ref": "#/$defs/Trajectory"
+        },
+        "constraints": {
+          "$ref": "#/$defs/PlanningConstraints"
+        },
+        "objective_id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Objective Id",
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        },
+        "as_of": {
+          "format": "date",
+          "title": "As Of",
+          "type": "string"
+        },
+        "as_of_minute": {
+          "default": 0,
+          "maximum": 1439,
+          "minimum": 0,
+          "title": "As Of Minute",
+          "type": "integer"
+        },
+        "milestones": {
+          "items": {
+            "$ref": "#/$defs/CareerMilestone"
+          },
+          "title": "Milestones",
+          "type": "array"
+        },
+        "semester_goals": {
+          "items": {
+            "$ref": "#/$defs/SemesterGoal"
+          },
+          "title": "Semester Goals",
+          "type": "array"
+        },
+        "monthly_goals": {
+          "items": {
+            "$ref": "#/$defs/MonthlyGoal"
+          },
+          "title": "Monthly Goals",
+          "type": "array"
+        },
+        "weekly_goals": {
+          "items": {
+            "$ref": "#/$defs/WeeklyGoal"
+          },
+          "title": "Weekly Goals",
+          "type": "array"
+        },
+        "tasks": {
+          "items": {
+            "$ref": "#/$defs/LearningTask"
+          },
+          "maxItems": 500,
+          "title": "Tasks",
+          "type": "array"
+        },
+        "sessions": {
+          "items": {
+            "$ref": "#/$defs/ScheduledSession"
+          },
+          "maxItems": 10000,
+          "title": "Sessions",
+          "type": "array"
+        },
+        "history": {
+          "items": {
+            "$ref": "#/$defs/ScheduledSession"
+          },
+          "maxItems": 20000,
+          "title": "History",
+          "type": "array"
+        },
+        "graph": {
+          "$ref": "#/$defs/DependencyGraph"
+        },
+        "validation": {
+          "$ref": "#/$defs/ValidationResult"
+        },
+        "performance": {
+          "default": 1,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Performance",
+          "type": "number"
+        },
+        "missed_count": {
+          "default": 0,
+          "maximum": 1000000,
+          "minimum": 0,
+          "title": "Missed Count",
+          "type": "integer"
+        },
+        "sustainable_percent": {
+          "default": 100,
+          "maximum": 100,
+          "minimum": 25,
+          "title": "Sustainable Percent",
+          "type": "integer"
+        },
+        "processed_feedback": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10000,
+          "title": "Processed Feedback",
+          "type": "array"
+        },
+        "feedback_audit": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "maxItems": 10000,
+          "title": "Feedback Audit",
+          "type": "array"
+        },
+        "revisions": {
+          "items": {
+            "$ref": "#/$defs/PlanRevision"
+          },
+          "title": "Revisions",
+          "type": "array"
+        },
+        "changes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Changes",
+          "type": "array"
+        },
+        "assumptions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Assumptions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "trajectory",
+        "constraints",
+        "objective_id",
+        "start",
+        "as_of",
+        "milestones",
+        "semester_goals",
+        "monthly_goals",
+        "weekly_goals",
+        "tasks",
+        "graph",
+        "validation"
+      ],
+      "title": "CareerPlan",
+      "type": "object"
+    },
+    "Commitment": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "exclusiveMaximum": 1440,
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "maximum": 1440,
+          "title": "End",
+          "type": "integer"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "label": {
+          "default": "Existing commitment",
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "date"
+      ],
+      "title": "Commitment",
+      "type": "object"
+    },
+    "Conflict": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "task_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Task Ids",
+          "type": "array"
+        },
+        "alternatives": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Alternatives",
+          "type": "array"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "Conflict",
+      "type": "object"
+    },
+    "DatePeriod": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        },
+        "capacity_percent": {
+          "default": 50,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Capacity Percent",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "start",
+        "end"
+      ],
+      "title": "DatePeriod",
+      "type": "object"
+    },
+    "DependencyGraph": {
+      "additionalProperties": false,
+      "properties": {
+        "nodes": {
+          "items": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Nodes",
+          "type": "array"
+        },
+        "edges": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Edges",
+          "type": "array"
+        },
+        "topological_order": {
+          "items": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Topological Order",
+          "type": "array"
+        },
+        "eligible": {
+          "items": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Eligible",
+          "type": "array"
+        },
+        "blocked": {
+          "items": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Blocked",
+          "type": "array"
+        },
+        "parallel_groups": {
+          "items": {
+            "items": {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Parallel Groups",
+          "type": "array"
+        },
+        "downstream_importance": {
+          "additionalProperties": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "title": "Downstream Importance",
+          "type": "object"
+        }
+      },
+      "required": [
+        "nodes",
+        "edges",
+        "topological_order",
+        "eligible",
+        "blocked",
+        "parallel_groups",
+        "downstream_importance"
+      ],
+      "title": "DependencyGraph",
+      "type": "object"
+    },
+    "LearningStep": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "maxLength": 120,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "title": "Key",
+          "type": "string"
+        },
+        "action": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Action",
+          "type": "string"
+        },
+        "minutes": {
+          "maximum": 240,
+          "minimum": 5,
+          "title": "Minutes",
+          "type": "integer"
+        },
+        "instructions": {
+          "items": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Instructions",
+          "type": "array"
+        },
+        "deliverable": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Deliverable",
+          "type": "string"
+        },
+        "checks": {
+          "items": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "key",
+        "action",
+        "minutes",
+        "instructions",
+        "deliverable",
+        "checks"
+      ],
+      "title": "LearningStep",
+      "type": "object"
+    },
+    "LearningTask": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "parent_id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Parent Id",
+          "type": "string"
+        },
+        "milestone_id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Milestone Id",
+          "type": "string"
+        },
+        "source_waypoint": {
+          "minimum": 0,
+          "title": "Source Waypoint",
+          "type": "integer"
+        },
+        "title": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "skill": {
+          "default": "",
+          "title": "Skill",
+          "type": "string"
+        },
+        "gap_type": {
+          "anyOf": [
+            {
+              "enum": [
+                "confirmed_gap",
+                "missing_evidence",
+                "unverified"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gap Type"
+        },
+        "category": {
+          "enum": [
+            "diagnostic",
+            "demonstration",
+            "practice",
+            "project",
+            "review",
+            "remediation",
+            "interview"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "estimated_minutes": {
+          "maximum": 100000,
+          "minimum": 5,
+          "title": "Estimated Minutes",
+          "type": "integer"
+        },
+        "difficulty": {
+          "default": 2,
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Difficulty",
+          "type": "integer"
+        },
+        "relevance": {
+          "default": 0.8,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Relevance",
+          "type": "number"
+        },
+        "gap_severity": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Gap Severity",
+          "type": "number"
+        },
+        "priority_score": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Priority Score",
+          "type": "number"
+        },
+        "user_priority": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "User Priority",
+          "type": "number"
+        },
+        "prerequisites": {
+          "items": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Prerequisites",
+          "type": "array"
+        },
+        "success_criteria": {
+          "items": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 30,
+          "minItems": 1,
+          "title": "Success Criteria",
+          "type": "array"
+        },
+        "deadline": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Deadline"
+        },
+        "mandatory": {
+          "default": true,
+          "title": "Mandatory",
+          "type": "boolean"
+        },
+        "status": {
+          "default": "pending",
+          "enum": [
+            "pending",
+            "partial",
+            "completed",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "completed_minutes": {
+          "default": 0,
+          "maximum": 1000000,
+          "minimum": 0,
+          "title": "Completed Minutes",
+          "type": "integer"
+        },
+        "actual_minutes": {
+          "default": 0,
+          "maximum": 1000000,
+          "minimum": 0,
+          "title": "Actual Minutes",
+          "type": "integer"
+        },
+        "completed_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Completed On"
+        },
+        "evidence": {
+          "default": "",
+          "title": "Evidence",
+          "type": "string"
+        },
+        "assessments": {
+          "items": {
+            "$ref": "#/$defs/Assessment"
+          },
+          "maxItems": 100,
+          "title": "Assessments",
+          "type": "array"
+        },
+        "resources": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Resources",
+          "type": "array"
+        },
+        "created_on": {
+          "format": "date",
+          "title": "Created On",
+          "type": "string"
+        },
+        "schedule_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Schedule Ids",
+          "type": "array"
+        },
+        "constraint_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Constraint Ref"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/LearningStep"
+          },
+          "maxItems": 30,
+          "title": "Steps",
+          "type": "array"
+        },
+        "guidance_source": {
+          "default": "legacy",
+          "enum": [
+            "curated",
+            "user",
+            "llm",
+            "legacy"
+          ],
+          "title": "Guidance Source",
+          "type": "string"
+        },
+        "needs_details": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Needs Details"
+        }
+      },
+      "required": [
+        "id",
+        "parent_id",
+        "milestone_id",
+        "source_waypoint",
+        "title",
+        "description",
+        "category",
+        "estimated_minutes",
+        "success_criteria",
+        "created_on"
+      ],
+      "title": "LearningTask",
+      "type": "object"
+    },
+    "MonthlyGoal": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parent Id"
+        },
+        "milestone_id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Milestone Id",
+          "type": "string"
+        },
+        "source_waypoint": {
+          "minimum": 0,
+          "title": "Source Waypoint",
+          "type": "integer"
+        },
+        "title": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "success_criteria": {
+          "items": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 30,
+          "minItems": 1,
+          "title": "Success Criteria",
+          "type": "array"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "parent_id",
+        "milestone_id",
+        "source_waypoint",
+        "title",
+        "success_criteria",
+        "start",
+        "end"
+      ],
+      "title": "MonthlyGoal",
+      "type": "object"
+    },
+    "PlanRevision": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "changes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Changes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "version",
+        "date",
+        "reason",
+        "changes"
+      ],
+      "title": "PlanRevision",
+      "type": "object"
+    },
+    "PlanningConstraints": {
+      "additionalProperties": false,
+      "properties": {
+        "timezone": {
+          "default": "America/Los_Angeles",
+          "title": "Timezone",
+          "type": "string"
+        },
+        "weekly_minutes": {
+          "anyOf": [
+            {
+              "maximum": 10080,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weekly Minutes"
+        },
+        "daily_windows": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/TimeWindow"
+            },
+            "type": "array"
+          },
+          "title": "Daily Windows",
+          "type": "object"
+        },
+        "preferred_days": {
+          "items": {
+            "maximum": 6,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Preferred Days",
+          "type": "array"
+        },
+        "max_session_minutes": {
+          "default": 60,
+          "maximum": 240,
+          "minimum": 5,
+          "title": "Max Session Minutes",
+          "type": "integer"
+        },
+        "daily_limit_minutes": {
+          "default": 180,
+          "maximum": 1440,
+          "minimum": 0,
+          "title": "Daily Limit Minutes",
+          "type": "integer"
+        },
+        "buffer_percent": {
+          "default": 15,
+          "maximum": 40,
+          "minimum": 0,
+          "title": "Buffer Percent",
+          "type": "integer"
+        },
+        "horizon_days": {
+          "default": 14,
+          "maximum": 14,
+          "minimum": 7,
+          "title": "Horizon Days",
+          "type": "integer"
+        },
+        "target_deadline": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Deadline"
+        },
+        "semesters": {
+          "items": {
+            "$ref": "#/$defs/DatePeriod"
+          },
+          "maxItems": 30,
+          "title": "Semesters",
+          "type": "array"
+        },
+        "exam_periods": {
+          "items": {
+            "$ref": "#/$defs/DatePeriod"
+          },
+          "maxItems": 50,
+          "title": "Exam Periods",
+          "type": "array"
+        },
+        "application_deadlines": {
+          "additionalProperties": {
+            "format": "date",
+            "type": "string"
+          },
+          "title": "Application Deadlines",
+          "type": "object"
+        },
+        "unavailable_dates": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "maxItems": 1000,
+          "title": "Unavailable Dates",
+          "type": "array"
+        },
+        "date_windows": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/TimeWindow"
+            },
+            "type": "array"
+          },
+          "propertyNames": {
+            "format": "date"
+          },
+          "title": "Date Windows",
+          "type": "object"
+        },
+        "weekly_overrides": {
+          "additionalProperties": {
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "propertyNames": {
+            "format": "date"
+          },
+          "title": "Weekly Overrides",
+          "type": "object"
+        },
+        "commitments": {
+          "items": {
+            "$ref": "#/$defs/Commitment"
+          },
+          "maxItems": 500,
+          "title": "Commitments",
+          "type": "array"
+        },
+        "learning_methods": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Learning Methods",
+          "type": "array"
+        },
+        "current_proficiency": {
+          "additionalProperties": {
+            "maximum": 4,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Current Proficiency",
+          "type": "object"
+        },
+        "priority_config": {
+          "$ref": "#/$defs/PriorityConfig"
+        },
+        "ewma_alpha": {
+          "default": 0.3,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Ewma Alpha",
+          "type": "number"
+        }
+      },
+      "title": "PlanningConstraints",
+      "type": "object"
+    },
+    "PriorityConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "relevance": {
+          "default": 0.35,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Relevance",
+          "type": "number"
+        },
+        "gap": {
+          "default": 0.25,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Gap",
+          "type": "number"
+        },
+        "urgency": {
+          "default": 0.25,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Urgency",
+          "type": "number"
+        },
+        "downstream": {
+          "default": 0.15,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Downstream",
+          "type": "number"
+        },
+        "aging_bonus": {
+          "default": 0.1,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Aging Bonus",
+          "type": "number"
+        },
+        "preference_bonus": {
+          "default": 0.05,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Preference Bonus",
+          "type": "number"
+        }
+      },
+      "title": "PriorityConfig",
+      "type": "object"
+    },
+    "ScheduledSession": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "task_id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "weekly_goal_id": {
+          "default": "",
+          "title": "Weekly Goal Id",
+          "type": "string"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "start": {
+          "exclusiveMaximum": 1440,
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "maximum": 1440,
+          "title": "End",
+          "type": "integer"
+        },
+        "minutes": {
+          "exclusiveMinimum": 0,
+          "maximum": 240,
+          "title": "Minutes",
+          "type": "integer"
+        },
+        "status": {
+          "default": "planned",
+          "enum": [
+            "planned",
+            "completed",
+            "missed",
+            "partial",
+            "elapsed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "actual_minutes": {
+          "default": 0,
+          "maximum": 1000000,
+          "minimum": 0,
+          "title": "Actual Minutes",
+          "type": "integer"
+        },
+        "step_key": {
+          "default": "",
+          "title": "Step Key",
+          "type": "string"
+        },
+        "action": {
+          "default": "",
+          "title": "Action",
+          "type": "string"
+        },
+        "instructions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Instructions",
+          "type": "array"
+        },
+        "deliverable": {
+          "default": "",
+          "title": "Deliverable",
+          "type": "string"
+        },
+        "checks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Checks",
+          "type": "array"
+        },
+        "effort_start": {
+          "default": 0,
+          "maximum": 1000000,
+          "minimum": 0,
+          "title": "Effort Start",
+          "type": "integer"
+        },
+        "effort_end": {
+          "default": 0,
+          "maximum": 1000000,
+          "minimum": 0,
+          "title": "Effort End",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "task_id",
+        "date",
+        "start",
+        "end",
+        "minutes"
+      ],
+      "title": "ScheduledSession",
+      "type": "object"
+    },
+    "Scores": {
+      "additionalProperties": true,
+      "properties": {
+        "readiness": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Readiness",
+          "type": "integer"
+        },
+        "transferability": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Transferability",
+          "type": "integer"
+        },
+        "evidence_strength": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Evidence Strength",
+          "type": "integer"
+        },
+        "transition_difficulty": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Transition Difficulty",
+          "type": "string"
+        }
+      },
+      "required": [
+        "readiness",
+        "transferability",
+        "evidence_strength",
+        "transition_difficulty"
+      ],
+      "title": "Scores",
+      "type": "object"
+    },
+    "SelectedPath": {
+      "additionalProperties": true,
+      "properties": {
+        "title": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "estimated_months": {
+          "maximum": 120,
+          "minimum": 1,
+          "title": "Estimated Months",
+          "type": "integer"
+        },
+        "roles": {
+          "items": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Roles",
+          "type": "array"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Type"
+        },
+        "rationale": {
+          "default": "",
+          "title": "Rationale",
+          "type": "string"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        }
+      },
+      "required": [
+        "title",
+        "estimated_months"
+      ],
+      "title": "SelectedPath",
+      "type": "object"
+    },
+    "SemesterGoal": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parent Id"
+        },
+        "milestone_id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Milestone Id",
+          "type": "string"
+        },
+        "source_waypoint": {
+          "minimum": 0,
+          "title": "Source Waypoint",
+          "type": "integer"
+        },
+        "title": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "success_criteria": {
+          "items": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 30,
+          "minItems": 1,
+          "title": "Success Criteria",
+          "type": "array"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "parent_id",
+        "milestone_id",
+        "source_waypoint",
+        "title",
+        "success_criteria",
+        "start",
+        "end"
+      ],
+      "title": "SemesterGoal",
+      "type": "object"
+    },
+    "SkillGap": {
+      "additionalProperties": true,
+      "properties": {
+        "skill": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Skill",
+          "type": "string"
+        },
+        "current_level": {
+          "maximum": 4,
+          "minimum": 0,
+          "title": "Current Level",
+          "type": "integer"
+        },
+        "required_level": {
+          "maximum": 4,
+          "minimum": 0,
+          "title": "Required Level",
+          "type": "integer"
+        },
+        "gap_type": {
+          "enum": [
+            "confirmed_gap",
+            "missing_evidence",
+            "unverified"
+          ],
+          "title": "Gap Type",
+          "type": "string"
+        },
+        "priority": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Priority",
+          "type": "string"
+        },
+        "source": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "skill",
+        "current_level",
+        "required_level",
+        "gap_type",
+        "priority",
+        "source"
+      ],
+      "title": "SkillGap",
+      "type": "object"
+    },
+    "TimeWindow": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "exclusiveMaximum": 1440,
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "maximum": 1440,
+          "title": "End",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "TimeWindow",
+      "type": "object"
+    },
+    "Trajectory": {
+      "additionalProperties": true,
+      "properties": {
+        "schema_version": {
+          "const": "2.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "trajectory_id": {
+          "pattern": "^traj_.+",
+          "title": "Trajectory Id",
+          "type": "string"
+        },
+        "profile_id": {
+          "pattern": "^anon-.+",
+          "title": "Profile Id",
+          "type": "string"
+        },
+        "target_role": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Target Role",
+          "type": "string"
+        },
+        "scores": {
+          "$ref": "#/$defs/Scores"
+        },
+        "selected_path": {
+          "$ref": "#/$defs/SelectedPath"
+        },
+        "waypoints": {
+          "items": {
+            "$ref": "#/$defs/Waypoint"
+          },
+          "maxItems": 30,
+          "minItems": 1,
+          "title": "Waypoints",
+          "type": "array"
+        },
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "skill_gaps": {
+          "items": {
+            "$ref": "#/$defs/SkillGap"
+          },
+          "maxItems": 100,
+          "title": "Skill Gaps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "schema_version",
+        "trajectory_id",
+        "profile_id",
+        "target_role",
+        "scores",
+        "selected_path",
+        "waypoints",
+        "confidence",
+        "created_at"
+      ],
+      "title": "Trajectory",
+      "type": "object"
+    },
+    "ValidationResult": {
+      "additionalProperties": false,
+      "properties": {
+        "valid": {
+          "title": "Valid",
+          "type": "boolean"
+        },
+        "errors": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Errors",
+          "type": "array"
+        },
+        "conflicts": {
+          "items": {
+            "$ref": "#/$defs/Conflict"
+          },
+          "title": "Conflicts",
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "valid"
+      ],
+      "title": "ValidationResult",
+      "type": "object"
+    },
+    "Waypoint": {
+      "additionalProperties": true,
+      "properties": {
+        "outcome": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Outcome",
+          "type": "string"
+        },
+        "target_horizon": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Target Horizon",
+          "type": "string"
+        },
+        "success_criteria": {
+          "items": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 30,
+          "title": "Success Criteria",
+          "type": "array"
+        }
+      },
+      "required": [
+        "outcome",
+        "target_horizon"
+      ],
+      "title": "Waypoint",
+      "type": "object"
+    },
+    "WeeklyGoal": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parent Id"
+        },
+        "milestone_id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Milestone Id",
+          "type": "string"
+        },
+        "source_waypoint": {
+          "minimum": 0,
+          "title": "Source Waypoint",
+          "type": "integer"
+        },
+        "title": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "success_criteria": {
+          "items": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 30,
+          "minItems": 1,
+          "title": "Success Criteria",
+          "type": "array"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "parent_id",
+        "milestone_id",
+        "source_waypoint",
+        "title",
+        "success_criteria",
+        "start",
+        "end"
+      ],
+      "title": "WeeklyGoal",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "goal-handoff-1.0",
+      "default": "goal-handoff-1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "handoff_id": {
+      "maxLength": 160,
+      "minLength": 1,
+      "title": "Handoff Id",
+      "type": "string"
+    },
+    "binding_id": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 24,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Binding Id"
+    },
+    "plan": {
+      "$ref": "#/$defs/CareerPlan"
+    }
+  },
+  "required": [
+    "handoff_id",
+    "plan"
+  ],
+  "title": "PlanHandoff",
+  "type": "object"
+}
