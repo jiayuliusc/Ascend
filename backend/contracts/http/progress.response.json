@@ -1,0 +1,50 @@
+{
+ "weeklyHours": 0.5,
+ "streak": 1,
+ "dailyHours": [
+  0.5,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "sessions": [
+  {
+   "id": "session-16b93fd2af",
+   "date": "nov 30",
+   "localDate": "2026-11-30",
+   "goal": "Define a concrete work sample for Financial Modeling",
+   "duration": 30,
+   "notes": "first half",
+   "kind": "planned",
+   "planId": "gp_0fc5b9fe59304376",
+   "planVersion": 0,
+   "taskId": "gp_2e4c4ee5c6fff34a",
+   "scheduledSessionId": null,
+   "startedAt": "2026-11-30T22:20:00Z",
+   "endedAt": "2026-11-30T22:50:00Z",
+   "planLabel": "current plan"
+  }
+ ],
+ "nudge": {
+  "text": "you're on pace with your planned sessions. keep the streak going.",
+  "canDefer": false
+ },
+ "timezone": "America/New_York",
+ "today": "2026-11-30",
+ "weekStart": "2026-11-30",
+ "adherence": {
+  "dueSessions": 0,
+  "dueMinutes": 0,
+  "coveredMinutes": 0,
+  "overdueSessions": 0,
+  "overdue": [],
+  "percent": null,
+  "note": "counts only work linked to scheduled plan tasks; free study is tracked separately."
+ },
+ "freeMinutesThisWeek": 0,
+ "linkedMinutesThisWeek": 30,
+ "timer": null
+}

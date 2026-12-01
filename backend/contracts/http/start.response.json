@@ -1,0 +1,559 @@
+{
+ "alumni": [
+  {
+   "id": "lena-synthetic",
+   "firstName": "Lena",
+   "graduationYear": 2017,
+   "school": "USC",
+   "roles": [
+    {
+     "title": "student ambassador",
+     "company": "USC Admissions",
+     "year": 2014
+    },
+    {
+     "title": "research fellow",
+     "company": "USC Marshall Finance Lab",
+     "year": 2014
+    },
+    {
+     "title": "teaching assistant",
+     "company": "USC Marshall",
+     "year": 2015
+    },
+    {
+     "title": "summer analyst",
+     "company": "Evercore",
+     "year": 2015
+    },
+    {
+     "title": "equity research intern",
+     "company": "Jefferies",
+     "year": 2016
+    },
+    {
+     "title": "treasurer",
+     "company": "Trojan Investment Society",
+     "year": 2016
+    },
+    {
+     "title": "peer mentor",
+     "company": "USC Viterbi",
+     "year": 2017
+    },
+    {
+     "title": "data fellow",
+     "company": "Civic Data Lab",
+     "year": 2017
+    },
+    {
+     "title": "analyst",
+     "company": "Bank of the West",
+     "year": 2018
+    },
+    {
+     "title": "associate",
+     "company": "Bank of the West",
+     "year": 2018
+    },
+    {
+     "title": "financial analyst",
+     "company": "Acme Retail",
+     "year": 2019
+    },
+    {
+     "title": "senior financial analyst",
+     "company": "Acme Retail",
+     "year": 2019
+    },
+    {
+     "title": "corporate development analyst",
+     "company": "Northwind",
+     "year": 2020
+    },
+    {
+     "title": "strategy analyst",
+     "company": "Contoso",
+     "year": 2021
+    },
+    {
+     "title": "valuation analyst",
+     "company": "Fabrikam",
+     "year": 2021
+    },
+    {
+     "title": "credit analyst",
+     "company": "Tailspin Capital",
+     "year": 2022
+    },
+    {
+     "title": "m&a analyst",
+     "company": "Tailspin Capital",
+     "year": 2022
+    },
+    {
+     "title": "consultant",
+     "company": "Litware",
+     "year": 2023
+    },
+    {
+     "title": "investment banking analyst",
+     "company": "Goldman Sachs",
+     "year": 2024
+    },
+    {
+     "title": "fp&a analyst",
+     "company": "Northwind",
+     "year": null
+    }
+   ],
+   "yearsToTarget": 6.7,
+   "timeline": [
+    {
+     "title": "student ambassador",
+     "company": "USC Admissions",
+     "start": "2014-01",
+     "end": "2014-05",
+     "year": 2014,
+     "current": false,
+     "category": "part_time",
+     "period": "usc",
+     "isTarget": false
+    },
+    {
+     "title": "research fellow",
+     "company": "USC Marshall Finance Lab",
+     "start": "2014-07",
+     "end": "2014-11",
+     "year": 2014,
+     "current": false,
+     "category": "research",
+     "period": "usc",
+     "isTarget": false
+    },
+    {
+     "title": "teaching assistant",
+     "company": "USC Marshall",
+     "start": "2015-01",
+     "end": "2015-05",
+     "year": 2015,
+     "current": false,
+     "category": "teaching",
+     "period": "usc",
+     "isTarget": false
+    },
+    {
+     "title": "summer analyst",
+     "company": "Evercore",
+     "start": "2015-07",
+     "end": "2015-11",
+     "year": 2015,
+     "current": false,
+     "category": "internship",
+     "period": "usc",
+     "isTarget": false
+    },
+    {
+     "title": "equity research intern",
+     "company": "Jefferies",
+     "start": "2016-01",
+     "end": "2016-05",
+     "year": 2016,
+     "current": false,
+     "category": "internship",
+     "period": "usc",
+     "isTarget": false
+    },
+    {
+     "title": "treasurer",
+     "company": "Trojan Investment Society",
+     "start": "2016-07",
+     "end": "2016-11",
+     "year": 2016,
+     "current": false,
+     "category": "leadership",
+     "period": "usc",
+     "isTarget": false
+    },
+    {
+     "title": "peer mentor",
+     "company": "USC Viterbi",
+     "start": "2017-01",
+     "end": "2017-05",
+     "year": 2017,
+     "current": false,
+     "category": "part_time",
+     "period": "usc",
+     "isTarget": false
+    },
+    {
+     "title": "data fellow",
+     "company": "Civic Data Lab",
+     "start": "2017-07",
+     "end": "2017-11",
+     "year": 2017,
+     "current": false,
+     "category": "research",
+     "period": "after",
+     "isTarget": false
+    },
+    {
+     "title": "analyst",
+     "company": "Bank of the West",
+     "start": "2018-01",
+     "end": "2018-06",
+     "year": 2018,
+     "current": false,
+     "category": "full_time",
+     "period": "after",
+     "isTarget": false
+    },
+    {
+     "title": "associate",
+     "company": "Bank of the West",
+     "start": "2018-07",
+     "end": "2018-12",
+     "year": 2018,
+     "current": false,
+     "category": "full_time",
+     "period": "after",
+     "isTarget": false
+    },
+    {
+     "title": "financial analyst",
+     "company": "Acme Retail",
+     "start": "2019-01",
+     "end": "2019-06",
+     "year": 2019,
+     "current": false,
+     "category": "full_time",
+     "period": "after",
+     "isTarget": false
+    },
+    {
+     "title": "senior financial analyst",
+     "company": "Acme Retail",
+     "start": "2019-07",
+     "end": "2019-12",
+     "year": 2019,
+     "current": false,
+     "category": "full_time",
+     "period": "after",
+     "isTarget": false
+    },
+    {
+     "title": "corporate development analyst",
+     "company": "Northwind",
+     "start": "2020-07",
+     "end": "2020-12",
+     "year": 2020,
+     "current": false,
+     "category": "full_time",
+     "period": "after",
+     "isTarget": false
+    },
+    {
+     "title": "strategy analyst",
+     "company": "Contoso",
+     "start": "2021-01",
+     "end": "2021-06",
+     "year": 2021,
+     "current": false,
+     "category": "full_time",
+     "period": "after",
+     "isTarget": false
+    },
+    {
+     "title": "valuation analyst",
+     "company": "Fabrikam",
+     "start": "2021-07",
+     "end": "2021-12",
+     "year": 2021,
+     "current": false,
+     "category": "full_time",
+     "period": "after",
+     "isTarget": false
+    },
+    {
+     "title": "credit analyst",
+     "company": "Tailspin Capital",
+     "start": "2022-01",
+     "end": "2022-06",
+     "year": 2022,
+     "current": false,
+     "category": "full_time",
+     "period": "after",
+     "isTarget": false
+    },
+    {
+     "title": "m&a analyst",
+     "company": "Tailspin Capital",
+     "start": "2022-07",
+     "end": "2022-12",
+     "year": 2022,
+     "current": false,
+     "category": "full_time",
+     "period": "after",
+     "isTarget": false
+    },
+    {
+     "title": "consultant",
+     "company": "Litware",
+     "start": "2023-01",
+     "end": "2023-06",
+     "year": 2023,
+     "current": false,
+     "category": "full_time",
+     "period": "after",
+     "isTarget": false
+    },
+    {
+     "title": "investment banking analyst",
+     "company": "Goldman Sachs",
+     "start": "2024-01",
+     "end": null,
+     "year": 2024,
+     "current": true,
+     "category": "full_time",
+     "period": "after",
+     "isTarget": true
+    },
+    {
+     "title": "fp&a analyst",
+     "company": "Northwind",
+     "start": null,
+     "end": "2020-06",
+     "year": null,
+     "current": false,
+     "category": "full_time",
+     "period": "after",
+     "isTarget": false
+    }
+   ],
+   "activities": [
+    {
+     "name": "Trojan Investment Society",
+     "role": "treasurer",
+     "kind": "leadership",
+     "start": "2015-08"
+    },
+    {
+     "name": "Marshall Ambassadors",
+     "role": "",
+     "kind": "club",
+     "start": null
+    }
+   ],
+   "target": {
+    "title": "investment banking analyst",
+    "company": "Goldman Sachs",
+    "start": "2024-01"
+   },
+   "usable": true,
+   "missingSections": [
+    "courses",
+    "projects",
+    "experience_descriptions"
+   ]
+  },
+  {
+   "id": "omar-synthetic",
+   "firstName": "Omar",
+   "graduationYear": 2020,
+   "school": "USC",
+   "roles": [
+    {
+     "title": "finance intern",
+     "company": "Deloitte",
+     "year": 2019
+    },
+    {
+     "title": "analyst",
+     "company": "PwC",
+     "year": 2020
+    },
+    {
+     "title": "investment banking analyst",
+     "company": "Goldman Sachs",
+     "year": 2022
+    }
+   ],
+   "yearsToTarget": 2.2,
+   "timeline": [
+    {
+     "title": "finance intern",
+     "company": "Deloitte",
+     "start": "2019-06",
+     "end": "2019-08",
+     "year": 2019,
+     "current": false,
+     "category": "internship",
+     "period": "usc",
+     "isTarget": false
+    },
+    {
+     "title": "analyst",
+     "company": "PwC",
+     "start": "2020-07",
+     "end": "2022-06",
+     "year": 2020,
+     "current": false,
+     "category": "full_time",
+     "period": "after",
+     "isTarget": false
+    },
+    {
+     "title": "investment banking analyst",
+     "company": "Goldman Sachs",
+     "start": "2022-08",
+     "end": null,
+     "year": 2022,
+     "current": true,
+     "category": "full_time",
+     "period": "after",
+     "isTarget": true
+    }
+   ],
+   "activities": [],
+   "target": {
+    "title": "investment banking analyst",
+    "company": "Goldman Sachs",
+    "start": "2022-08"
+   },
+   "usable": true,
+   "missingSections": [
+    "education.activities",
+    "courses",
+    "projects"
+   ]
+  },
+  {
+   "id": "rina-synthetic",
+   "firstName": "Rina",
+   "graduationYear": 2022,
+   "school": "USC",
+   "roles": [
+    {
+     "title": "summer analyst",
+     "company": "Lazard",
+     "year": 2021
+    },
+    {
+     "title": "investment banking analyst",
+     "company": "Goldman Sachs",
+     "year": 2022
+    }
+   ],
+   "yearsToTarget": 0.2,
+   "timeline": [
+    {
+     "title": "summer analyst",
+     "company": "Lazard",
+     "start": "2021-06",
+     "end": "2021-08",
+     "year": 2021,
+     "current": false,
+     "category": "internship",
+     "period": "usc",
+     "isTarget": false
+    },
+    {
+     "title": "investment banking analyst",
+     "company": "Goldman Sachs",
+     "start": "2022-07",
+     "end": null,
+     "year": 2022,
+     "current": true,
+     "category": "full_time",
+     "period": "after",
+     "isTarget": true
+    }
+   ],
+   "activities": [
+    {
+     "name": "Trojan Investment Society",
+     "role": "",
+     "kind": "club",
+     "start": null
+    }
+   ],
+   "target": {
+    "title": "investment banking analyst",
+    "company": "Goldman Sachs",
+    "start": "2022-07"
+   },
+   "usable": true,
+   "missingSections": [
+    "courses",
+    "projects"
+   ]
+  }
+ ],
+ "source": "mock",
+ "status": "ready",
+ "warnings": [],
+ "errors": [],
+ "stats": {
+  "matched": 3,
+  "usableProfiles": 3,
+  "excluded": {},
+  "creditsUsed": 0
+ },
+ "query": {
+  "raw": "Investment Banking Analyst at Goldman Sachs",
+  "canonical_role": "investment banking analyst",
+  "canonical_company": "goldman sachs"
+ },
+ "canAnalyze": true,
+ "profile": {
+  "version": 1,
+  "skills": [
+   {
+    "name": "Excel",
+    "level": 1,
+    "tier": "mentioned",
+    "sources": [
+     "resume"
+    ]
+   },
+   {
+    "name": "Accounting",
+    "level": 1,
+    "tier": "mentioned",
+    "sources": [
+     "resume"
+    ]
+   }
+  ],
+  "roles": [
+   {
+    "index": 0,
+    "title": "",
+    "company": "",
+    "start": "Jun 2025",
+    "end": "Aug 2025",
+    "achievements": 0,
+    "provenance": [
+     "resume"
+    ]
+   }
+  ],
+  "education": [
+   {
+    "school": "University of Southern California",
+    "field": "Business Administration",
+    "degree": "",
+    "end": "2026",
+    "provenance": [
+     "user"
+    ]
+   }
+  ],
+  "warnings": [],
+  "corrections": [],
+  "targetRole": "Investment Banking Analyst",
+  "company": "Goldman Sachs",
+  "school": "University of Southern California"
+ },
+ "profileWarnings": []
+}

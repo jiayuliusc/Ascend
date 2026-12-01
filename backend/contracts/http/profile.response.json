@@ -1,0 +1,50 @@
+{
+ "version": 1,
+ "skills": [
+  {
+   "name": "Excel",
+   "level": 1,
+   "tier": "mentioned",
+   "sources": [
+    "resume"
+   ]
+  },
+  {
+   "name": "Accounting",
+   "level": 1,
+   "tier": "mentioned",
+   "sources": [
+    "resume"
+   ]
+  }
+ ],
+ "roles": [
+  {
+   "index": 0,
+   "title": "",
+   "company": "",
+   "start": "Jun 2025",
+   "end": "Aug 2025",
+   "achievements": 0,
+   "provenance": [
+    "resume"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "school": "University of Southern California",
+   "field": "Business Administration",
+   "degree": "",
+   "end": "2026",
+   "provenance": [
+    "user"
+   ]
+  }
+ ],
+ "warnings": [],
+ "corrections": [],
+ "targetRole": "Investment Banking Analyst",
+ "company": "Goldman Sachs",
+ "school": "University of Southern California"
+}

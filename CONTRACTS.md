@@ -60,3 +60,73 @@ Semantics both sides must honor:
 - Addresses are derived from each agent's `AGENT_SEED`: **one seed per agent, kept forever** (a new seed = a new identity).
 - Cross-agent messages are Chat Protocol `ChatMessage`s sent with `ctx.send(address, …)`; the target address comes from that agent's env (e.g. `AGENT_3_ADDRESS`).
 - A mailbox agent is only reachable while its process runs locally — plan the joint demo accordingly.
+
+## 4. Contracts the web app consumes unchanged
+
+The web app (`backend/`) calls each core in-process. It does **not** change these schemas; it only
+adds fields in its own HTTP projection (§5).
+
+| Contract | Producer → consumer | Required fields the backend relies on |
+| --- | --- | --- |
+| LinkedIn alumni result `schema_version: "1.0"` (`agents/linkedin-data/schema/alumni_result.schema.json`) | `find_usc_alumni` → backend | `source`, `query`, `stats.{matched, excluded, credits_used}`, `alumni[]`, `warnings[]` |
+| PathFinder handoff `schema_version: "2.0"` (§2) | `trajectories.build_payload` → GoalPlanner `ingest_trajectory` | validated with `trajectories.validate_payload` before sending |
+| `study-feedback-1.0` (`goal_planning.schemas.ProgressFeedback`) | backend → GoalPlanner `process_feedback` | `feedback_id, plan_id, plan_version, observed_on, updates[]` |
+
+Feedback semantics the backend uses (agreed meaning, no schema change):
+
+- `feedback_id` is derived from the browser's `clientRequestId` (`ui-` + sha256(session:request)[:20]), so a retried request is the same feedback and GoalPlanner's `processed_feedback` dedupes it.
+- `completed_minutes` is **credited effort**, kept below `estimated_minutes` (`estimated - 1` at most) while status is `partial`. `actual_minutes` is the real cumulative effort and may reach or exceed the estimate. So a second 30-minute log on a 60-minute task is a valid `partial` update (credited 59, actual 60), not an invalid full-effort partial.
+- Only `status: "completed"` with non-empty `evidence` (after prerequisites are complete) moves `completed_minutes` to the estimate. Completion never changes `actual_minutes`.
+- `session_ids` lists a scheduled session only when the user picked that slot and its date is today or earlier (GoalPlanner rejects future sessions). Free/unlinked study sends no feedback.
+- "Move it" sends `status: "missed"`, `reason: "scheduling_conflict"` for the earliest **overdue** planned task, with its still-scheduled overdue session IDs.
+
+**Open item for the GoalPlanner owner:** a public `record_effort` / `complete_task` operation would replace the `estimated - 1` convention. Until then the backend relies only on `PlanningService.execute(...)`.
+
+**Open item for the PathFinder owner:** the alumni benchmark/pattern policy (usable profiles, minimum support, true median) currently lives in `backend/evidence.py` as the single interim implementation. When PathFinder exposes it publicly, the backend will call that and keep only the HTTP projection.
+
+## 5. Ascend HTTP API (`ascend-http-1.1`, owner: web app)
+
+Served by `backend/server.py`; frozen request/response fixtures in `backend/contracts/http/`,
+checked by `backend/tests/test_contract_fixtures.py` (responses may **add** fields; removing or
+retyping a frozen field fails the test). All requests carry `X-Session-Id` (random, stored in
+`localStorage`). State is persisted per session in SQLite.
+
+### Errors
+
+Every intentional failure is `{"detail": "<safe message>", "error": {"code", "message", "retryable", "details"}}`.
+`detail` stays a string for older clients. Known provider failures are never 500s:
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 402 | `provider_budget_exhausted` | SocialFetch credit cap (`BudgetExceeded`) or 402/insufficient credits |
+| 502 | `provider_auth_failed` | SocialFetch 401/403 |
+| 503 | `provider_not_configured` / `provider_unavailable` / `provider_rate_limited` / `provider_not_cached` | live mode without key, network or 5xx, 429, cache-only miss |
+| 409 | `insufficient_alumni`, `insufficient_evidence`, `no_profile`, `no_plan`, `stale_plan`, `plan_replaced`, `stale_profile`, `plan_replace_requires_confirmation`, `task_completed`, `task_blocked`, `task_needs_details`, `prerequisites_incomplete`, `scheduled_session_done`, `timer_active`, `timer_not_active`, `request_conflict`, `feedback_rejected`, `nothing_due`, `state_conflict` | ordering, staleness, gating |
+| 422 | `invalid_request`, `missing_target`, `unsupported_school`, `invalid_timezone`, `resume_unreadable`, `invalid_correction`, `task_details_invalid` (`details.fields`), `task_details_rejected`, `evidence_required`, `end_before_start`, `end_in_future`, `too_old`, `no_work`, `invalid_duration`, `invalid_reference`, `invalid_request_id` | validation |
+
+O*NET failures degrade to the alumni benchmark with a warning (never an error).
+
+### Endpoints (new fields marked +)
+
+- `GET /api/health`: `ok, linkedin_mode, onet` + `socialfetch_configured, live, persistence, demo_school, contract`. Flags only; no provider is called.
+- `GET /api/state` +: `revision, timezone, availability, demoSchool, form, profile, search, plan, timer, gates{review, alumni, path, plan, study}, archivedPlans`. The UI gates every navigation path, header links included, on `gates`.
+- `POST /api/start` (multipart: `major, graduationYear, targetRole*, company*`, + `timezone` (IANA), `school` (must be USC or empty), `resume`; `linkedin` accepted and ignored): `alumni[], source, warnings[]` + `status, errors[], stats{matched, usableProfiles, excluded, creditsUsed}, query, canAnalyze, profile (review), profileWarnings`.
+  - `status`: `ready` (≥2 usable histories, no fetch problems) · `partial` (records shown, some profiles unchecked or not usable) · `insufficient_data` (<2 usable histories) · `empty` (no records; warnings kept). Fatal provider errors are HTTP errors and change no state.
+  - `alumni[]` keeps `id, firstName, graduationYear, school, roles, yearsToTarget` + `timeline[] {title, company, start, end, year, current, category, period, isTarget}, activities[], target, usable, missingSections`. No full names, URLs or headlines are returned or stored.
+- `GET /api/alumni`: same shape as start (without `profile`), from retained session state.
+- `GET /api/profile` +: `version, skills[] {name, level, tier, sources}, roles[] {index, title, company, start, end, achievements, provenance}, education[], warnings, corrections[], targetRole, company, school`.
+- `POST /api/profile/corrections` +: `{profileVersion, addSkills?[{name, detail?}], removeSkills?[], roles?[{index?, title, company, start, end}], education?[]}`. Extra fields are rejected (no levels, scores or mastery). Added skills carry `mentioned` evidence from source `user`; edited roles get provenance `user_correction`. Invalidates analysis, route selection and any plan **without** logged work; a plan with work is kept and flagged `stale`.
+- `GET /api/trajectories`: `trajectories[], benchmark, disclaimer` + `status, confirmable, blockReason, evidence, warnings, clarifyingQuestions, profileVersion, currentPlan`. 409 `insufficient_alumni` when the search is empty.
+  - Each trajectory: existing fields + `usableProfiles, skills.unknown, skillAssessments[] {skill, status: have|almost|missing|unknown, currentLevel, requiredLevel, gapType, evidence[], alumniSupport, source}, confidence, confirmable`. Each skill appears in exactly one group.
+  - `evidence`: `totalProfiles, usableProfiles, timing{median, n, min, max, excluded, uncertainty}, commonPriorRoles[], benchmarkProvider, benchmarkSource, benchmarkSkills, confidence, confidenceNote, linkedinSource`. The median is a true median of ≥2 finite non-negative values from usable histories, otherwise `null` with the reason.
+- `POST /api/plan` `{pathId, timezone?, replace?}`: plan + `outcome: created|unchanged`. Same route + same profile version returns the existing plan unchanged (progress kept). Replacing a plan that has work requires `replace: true`; the old plan is archived and its logs keep their `planId`.
+- `GET /api/plan`: existing fields (`planId, version, status, trajectory, readiness, gaps, milestones, weeklyGoals, dailyGoals, dailyLabel, notes`) + `tasks[], sessions[], questions[], changes[], confirmable, needsRefresh, timezone, today, asOf, pathId, stale, staleReason, availability`. `dailyGoals[]` add `scheduledSessionId, date, isToday, due, instructions, deliverable, checks`. `tasks[].state` ∈ `ready|in_progress|effort_logged|blocked|needs_details|completed`. Milestone `progress` counts **verified** completions only.
+- `POST /api/plan/confirm`, `POST /api/plan/refresh` + `{planId, planVersion}`.
+- `POST /api/plan/tasks/{taskId}/details` + `{planId, planVersion, deliverable, tools, checks[1-5]}`: user-provided task scope through GoalPlanner `decompose_goals(source="user")`. Field-level errors in `details.fields`.
+- `POST /api/plan/tasks/{taskId}/complete` + `{clientRequestId, planId, planVersion, evidence (≥20 chars)}` → `{plan, unlocked[], replayed, feedbackId}`.
+- `POST /api/timer` + `{kind: planned|free, planId?, planVersion?, taskId?, scheduledSessionId?, targetMinutes?}`; `GET /api/timer`; `POST /api/timer/pause|resume|discard {timerId}`. Elapsed time is computed on the server from timestamps minus paused time and stops at the target. The task is bound at start.
+- `POST /api/sessions`: **`clientRequestId` is now required** (8–64 chars). Either `{timerId}` (duration from the server timer) or `{kind, startedAt, endedAt, planId?, planVersion?, taskId?, scheduledSessionId?, activeMinutes?}` (ISO timestamps with offset). Planned sessions validate every reference and commit the log and GoalPlanner feedback atomically. Response: `session, plan, warnings` + `replayed, feedbackId`. A retry with the same id returns the original result; the same id with a different body is 409 `request_conflict`.
+- `POST /api/plan/defer` + optional `{planId, planVersion, clientRequestId}`.
+- `GET /api/progress`: `weeklyHours, streak, dailyHours, sessions[], nudge` + `timezone, today, weekStart, adherence{dueSessions, dueMinutes, coveredMinutes, overdueSessions, overdue[], percent, note}, freeMinutesThisWeek, linkedMinutesThisWeek, timer`. Days, weeks and streaks use the stored IANA timezone. `sessions[]` add `kind, localDate, planId, planVersion, taskId, scheduledSessionId, startedAt, endedAt, planLabel`. Adherence counts only due scheduled slots of the current plan covered by linked effort; free study never reduces overdue work.
+
+**Breaking change (HTTP only, both sides owned here):** `POST /api/sessions` no longer accepts the old `{goal, duration, taskId}` body. It needs `clientRequestId` plus timestamps or a timer, so retries are safe and end-before-start is impossible.

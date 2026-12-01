@@ -1,0 +1,10 @@
+{
+ "clientRequestId": "fixture-req-0001",
+ "kind": "planned",
+ "planId": "gp_0fc5b9fe59304376",
+ "planVersion": 0,
+ "taskId": "gp_2e4c4ee5c6fff34a",
+ "startedAt": "2026-11-30T22:20:00+00:00",
+ "endedAt": "2026-11-30T22:50:00+00:00",
+ "notes": "first half"
+}

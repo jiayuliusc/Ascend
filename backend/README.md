@@ -1,54 +1,81 @@
 # Ascend API
 
-HTTP bridge between the UI (`Alumni Career Platform/`) and the agents. It calls each
-agent's deterministic core in-process, so no Agentverse mailbox, agent seeds or LLM keys
-are needed.
+HTTP bridge between the UI (`Alumni Career Platform/`) and the agents. It calls each agent's
+deterministic core in-process, so no Agentverse mailbox, agent seeds or LLM keys are needed.
+The full HTTP contract is in [CONTRACTS.md §5](../CONTRACTS.md); frozen fixtures are in
+`contracts/http/`.
 
 | UI step | Endpoint | Agent |
 | --- | --- | --- |
 | start form (+ résumé) | `POST /api/start` | PathFinder résumé parser + LinkedIn data (`pathwise_linkedin`) |
-| alumni | `GET /api/alumni` | cached result of the search above |
-| pathfinder | `GET /api/trajectories` | PathFinder scoring + trajectory options |
-| confirm path | `POST /api/plan` | PathFinder handoff payload (schema 2.0) → GoalPlanner |
-| plan | `GET /api/plan` | GoalPlanner |
-| study session | `POST /api/sessions` | logged here, sent to GoalPlanner as `study-feedback-1.0` |
-| "move it" nudge | `POST /api/plan/defer` | GoalPlanner replan (task reported missed: scheduling conflict) |
-| progress | `GET /api/progress` | computed here |
+| review | `GET /api/profile`, `POST /api/profile/corrections` | PathFinder profile (constrained user edits) |
+| alumni | `GET /api/alumni` | retained result of the search above (status, stats, warnings) |
+| pathfinder | `GET /api/trajectories` | PathFinder scoring + routes; alumni evidence policy in `evidence.py` |
+| confirm path | `POST /api/plan` | PathFinder handoff (schema 2.0) → GoalPlanner |
+| plan | `GET /api/plan`, `POST /api/plan/confirm`, `/refresh`, `/tasks/{id}/details` | GoalPlanner |
+| study | `POST /api/timer…`, `POST /api/sessions` | recorded here; effort sent to GoalPlanner as `study-feedback-1.0` |
+| evidence | `POST /api/plan/tasks/{id}/complete` | GoalPlanner completion (evidence + prerequisites) |
+| "move it" | `POST /api/plan/defer` | GoalPlanner replan of the earliest overdue task |
+| progress | `GET /api/progress` | computed here (timezone-aware, adherence from linked due slots) |
 
-## Run
+## Run (one process)
 
 ```bash
 cd backend
-uv sync
-uv run uvicorn server:app --reload --port 8787
+uv sync                                            # Python 3.12 or 3.13
+uv run uvicorn server:app --port 8787              # single process: it owns the SQLite file
 # in another terminal
-cd "Alumni Career Platform" && pnpm install && pnpm dev   # http://localhost:8443, proxies /api → :8787
-uv run pytest -q   # offline end-to-end tests
+cd "Alumni Career Platform" && pnpm install --frozen-lockfile && pnpm dev   # :8443, proxies /api → :8787
 ```
 
-Set `VITE_USE_MOCKS=true` to run the UI without this server, or `VITE_API_URL` if the API is on
-another origin (then set `ASCEND_CORS_ORIGINS` here too).
+Don't use `--workers N`. A second process using the same database refuses to start.
+`--reload` works because the reloader runs a single worker.
+
+Progress is saved to `backend/.data/ascend.sqlite3` (git-ignored). It holds parsed profile
+facts, anonymized alumni summaries (first name only), plan state and study logs. It never holds
+raw résumé files or credentials. Override with `ASCEND_DB_PATH=/path/file.sqlite3`; set
+`ASCEND_DB_PATH=off` for memory only. Delete the file to reset all local progress.
+
+`VITE_USE_MOCKS=true` runs the UI against a static preview service with no backend. That is only
+a visual preview. Acceptance testing uses `VITE_USE_MOCKS=false` against this server in mock mode.
+
+## Tests (offline, hermetic)
+
+```bash
+PYTHON_DOTENV_DISABLED=1 PATHWISE_LINKEDIN_MODE=mock ONET_API_KEY= uv run pytest -q
+```
+
+`tests/conftest.py` forces mock mode, disables dotenv, blanks keys and points the cache and DB
+at a temp folder, **even if your shell exports live settings**. Any socket, urllib or httpx
+network call fails the test.
 
 ## Keys (all optional, see `.env.example`)
 
-- **No keys:** LinkedIn search uses the agent's bundled mock fixtures. Only a few queries match,
-  e.g. "Software Engineer" at "Google" (2 alumni) or at "Stripe" (1 alumni).
+- **No keys (default):** alumni come from offline fixtures: the LinkedIn agent's mock fixtures
+  plus backend-owned synthetic ones (`demo_fixtures/`). Supported demo searches:
+  - "Software Engineer" at "Google" (2 alumni), at "Stripe" (1 alumni, too few to plan)
+  - "Investment Banking Analyst" at "Goldman Sachs" (3 synthetic alumni, one with a 20-entry history)
+  - anything else returns an empty result, with the warning kept.
 - `PATHWISE_LINKEDIN_MODE=live` + `SOCIALFETCH_API_KEY`: real USC alumni searches. These spend
-  credits, capped by `PATHWISE_MAX_CREDITS`, and are cached in `.cache/`.
-- `ONET_API_KEY`: PathFinder benchmarks the role against O*NET. Without it, the bridge builds the
-  skill benchmark from skills that recur among the matched alumni (required level capped at 3/4).
+  credits, capped by `PATHWISE_MAX_CREDITS`. **Not exercised in this integration (unverified).**
+- `ONET_API_KEY`: PathFinder benchmarks the role against O*NET. **Unverified here.** Without it,
+  the skill bar comes from skills listed by ≥2 usable alumni histories (level capped at 3/4).
 
-## Known gaps
+## Setup checks
 
-- **There is no Study & Accountability agent yet.** Session logging, streaks and nudges are a
-  stand-in in `bridge.py`. It speaks GoalPlanner's StudyCoach feedback contract, so a real agent
-  can replace it.
-- State is kept in memory per browser (`X-Session-Id` in localStorage) and is lost on restart.
-- Study availability isn't collected yet. Plans use `DEFAULT_CONSTRAINTS` (10 h/week, weekday
-  evenings plus Saturday morning) and the browser's timezone.
-- The LinkedIn URL field is not used: none of the agents import a user's own LinkedIn profile.
+- `curl localhost:8787/api/health`: shows mode/configured flags only. It never calls a metered provider.
+- Hero images: `pnpm check:assets` (also runs as part of `pnpm build`) fails if a PNG, JPG or MP4
+  under `public/` is still a Git LFS pointer. Fix with `git lfs install && git lfs pull`.
+
+## Known limitations
+
+- **No Study & Accountability agent.** Sessions, timer, streaks and nudges live in `bridge.py`
+  and report to GoalPlanner through its StudyCoach feedback contract. The timer is a manual
+  timer/log, not attention monitoring.
+- Availability is a fixed, disclosed schedule (Mon/Wed/Fri 18:00–21:00, Sat 10:00–13:00, 10 h/week)
+  in the user's timezone. Only the timezone is collected.
+- USC only. One local server process. Sessions are keyed by a browser-generated id, not an account.
 - GoalPlanner only has offline exercise recipes for ML, statistics, SQL, Python, research and
-  writing. For other skills, e.g. Go or Kubernetes, it schedules "define a work sample" briefs
-  and keeps the plan as a draft. The UI shows that note above the plan.
-- Plan checkboxes are visual only. Marking a task complete in GoalPlanner requires evidence, and
-  the UI doesn't collect it yet.
+  writing. Other skills get "define a work sample" briefs, and specialist tasks wait for the user's
+  details ("add details" on the task), so the plan often stays a **draft** while ready tasks can still be worked.
+- Credited effort stays below the estimate until evidence is accepted (CONTRACTS.md §4).

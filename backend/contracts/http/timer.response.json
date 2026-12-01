@@ -1,0 +1,19 @@
+{
+ "timer": {
+  "id": "timer-392711276cfe",
+  "kind": "free",
+  "planId": null,
+  "planVersion": null,
+  "taskId": null,
+  "taskTitle": "free study",
+  "scheduledSessionId": null,
+  "targetSeconds": 1500,
+  "startedAt": "2026-11-30T23:00:00Z",
+  "pausedAt": null,
+  "pausedSeconds": 0,
+  "elapsedSeconds": 0,
+  "remainingSeconds": 1500,
+  "state": "running",
+  "serverTime": "2026-11-30T23:00:00Z"
+ }
+}
