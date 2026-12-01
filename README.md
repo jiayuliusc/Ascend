@@ -1,4 +1,4 @@
-# EvolvPath — Alumni Career Platform
+# Ascend — Alumni Career Platform
 
 Multi-agent platform that turns alumni career evidence into career trajectories, goals, and study plans. Each agent is a **uAgent** speaking the **Chat Protocol**, reachable in **ASI:One** and registered on **Agentverse** as a mailbox agent.
 
