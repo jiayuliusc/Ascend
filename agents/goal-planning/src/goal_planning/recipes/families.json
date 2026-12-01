@@ -1,0 +1,203 @@
+{
+  "_about": "Exercise families keyed by skill aliases. Every step is sized for a student: one sitting, free tools, a small thing to show for it. Write like a person, no trailing periods, no em dashes, avoid lists of exactly three. Actions must start with a concrete verb (not learn/study/practice), deliverables name a file, checks are things someone could look at and confirm",
+  "financial_modeling": {
+    "aliases": ["financial modeling", "financial modelling", "valuation", "dcf", "dcf analysis", "discounted cash flow", "lbo", "lbo modeling", "financial analysis", "financial statement analysis", "accounting", "corporate finance", "investment research", "equity research", "principal investments", "spreadsheet modeling", "excel", "microsoft excel", "budgeting", "forecasting", "fp&a"],
+    "resources": ["https://www.sec.gov/edgar/search/", "https://pages.stern.nyu.edu/~adamodar/"],
+    "practice": {
+      "foundation": [
+        {"key": "income-statement", "action": "Rebuild one company's income statement in Excel", "minutes": 45,
+         "instructions": ["Pick a company you actually know and grab its latest 10-K from SEC EDGAR or its investor page", "Type in two years of the income statement and check your totals match theirs"],
+         "deliverable": "income_statement.xlsx",
+         "checks": ["Revenue and net income match the 10-K to the dollar", "Every row has a label you could explain out loud"]},
+        {"key": "forecast", "action": "Forecast next year's revenue with one simple assumption", "minutes": 30,
+         "instructions": ["Pick a growth rate and write one line on why, like last year's growth or what management said on the earnings call", "Carry it down to a rough net income"],
+         "deliverable": "income_statement.xlsx (forecast tab)",
+         "checks": ["The growth rate sits in its own cell with a note next to it", "Changing that one cell updates the whole forecast"]}
+      ],
+      "advanced": [
+        {"key": "mini-dcf", "action": "Build a one-tab DCF for the same company", "minutes": 60,
+         "instructions": ["Use a free template like the ones from Wall Street Prep or your finance class and swap in your company's numbers", "Keep it to five years of cash flow and one terminal value", "Add a small table that shows the price at a few discount rates", "Write two sentences on whether the stock looks cheap or expensive"],
+         "deliverable": "mini_dcf.xlsx",
+         "checks": ["Every input is either sourced or marked as your assumption", "The sensitivity table changes when the discount rate does"]},
+        {"key": "comps", "action": "Pull four comparable companies and compare one multiple", "minutes": 40,
+         "instructions": ["Pick four similar public companies and look up their EV/EBITDA or P/E on Yahoo Finance or Capital IQ if your school has it", "Note where your company sits in that range"],
+         "deliverable": "comps.xlsx",
+         "checks": ["Each comparable has a one-line reason it belongs", "The median multiple is calculated, not eyeballed"]}
+      ]
+    },
+    "projects": [
+      ["Value one company and write a half-page take on it", null, "Use your mini DCF and comps, then say what you'd do in plain words"],
+      ["Repeat it for a company in a different industry", null, "Keep it short and note one assumption that changed a lot from the first one"]
+    ]
+  },
+  "market_research": {
+    "aliases": ["market research", "industry analysis", "industry research", "competitive analysis", "competitor analysis", "market analysis", "due diligence", "diligence", "business analysis", "strategy", "business strategy", "strategic analysis", "consulting", "market sizing"],
+    "resources": ["https://www.sec.gov/edgar/search/"],
+    "practice": {
+      "foundation": [
+        {"key": "landscape", "action": "Make a one-page table of the main players in an industry", "minutes": 40,
+         "instructions": ["Choose an industry you'd want to cover in the role", "List six companies with what they sell and roughly how big they are, citing where each number came from"],
+         "deliverable": "industry_table.xlsx",
+         "checks": ["Every size figure has a source next to it", "You can say in one line how the top two companies differ"]},
+        {"key": "sizing", "action": "Estimate how big one market is on a single sheet", "minutes": 30,
+         "instructions": ["Multiply a rough number of customers by a rough price", "Write your guesses down so someone else could poke holes in them"],
+         "deliverable": "market_size.xlsx",
+         "checks": ["The math is visible cell by cell", "Each guess has a source or a short reason"]}
+      ],
+      "advanced": [
+        {"key": "diligence", "action": "Write ten questions you'd ask before investing in one company", "minutes": 40,
+         "instructions": ["Pick a company from your industry table and write questions about its customers, its money and anything that worries you", "Answer whichever ones you can from public info"],
+         "deliverable": "diligence_questions.txt",
+         "checks": ["At least four questions are answered with a source", "No question is a generic one you could ask about any company"]},
+        {"key": "recommendation", "action": "Write a half-page recommendation from your research", "minutes": 35,
+         "instructions": ["Say whether you'd invest or pass in the first sentence", "Back it up with the two strongest facts you found and name the biggest risk"],
+         "deliverable": "recommendation.txt",
+         "checks": ["The recommendation is in the first sentence", "The risk is specific to this company"]}
+      ]
+    },
+    "projects": [
+      ["Write a short industry brief", null, "Your industry table with a half-page view on where it's heading"],
+      ["Do a mini diligence on one company", null, "Ten questions and a pass or invest call based on what you found"]
+    ]
+  },
+  "presentation": {
+    "aliases": ["presentation skills", "presentations", "powerpoint", "microsoft powerpoint", "pitch book", "pitchbook", "public speaking", "storytelling", "slide design", "client presentation"],
+    "resources": [],
+    "practice": {
+      "foundation": [
+        {"key": "deck", "action": "Turn one piece of your work into four slides", "minutes": 40,
+         "instructions": ["Use something you already made, a class project counts", "Make each slide title the actual point, like 'Margins doubled since 2022' instead of 'Margins'"],
+         "deliverable": "deck.pptx",
+         "checks": ["Every slide title is a full sentence", "Each number on a slide says where it came from"]},
+        {"key": "rehearse", "action": "Record yourself walking through the deck in five minutes", "minutes": 20,
+         "instructions": ["Use your phone or Zoom and just talk it through once", "Watch it back and write down where you rambled"],
+         "deliverable": "rehearsal_notes.txt",
+         "checks": ["The recording is under five minutes", "You wrote down at least two specific fixes"]}
+      ],
+      "advanced": [
+        {"key": "one-slide", "action": "Squeeze the deck into one summary slide", "minutes": 25,
+         "instructions": ["Keep your main point and the two facts that prove it"],
+         "deliverable": "summary_slide.pptx",
+         "checks": ["Someone could get the point without you in the room", "It fits on one slide without tiny text"]},
+        {"key": "feedback", "action": "Present to one real person and fix what confused them", "minutes": 40,
+         "instructions": ["A friend, a club member or a TA works", "Write down each question they asked and change the slide that caused it"],
+         "deliverable": "deck_v2.pptx",
+         "checks": ["Each question they asked maps to a change or a note on why you kept it", "The person is real, not made up"]}
+      ]
+    },
+    "projects": [
+      ["Pitch a short deck to someone in your club or class", null, "Four to six slides plus a one-slide summary and notes on their questions"],
+      ["Redo the deck for a different audience", null, "Same content for someone outside the field, and jot down what you cut"]
+    ]
+  },
+  "client_work": {
+    "aliases": ["account management", "client management", "client relations", "client relationship management", "stakeholder management", "customer success", "relationship management", "deal execution", "transaction execution", "project coordination", "client service"],
+    "resources": [],
+    "practice": {
+      "foundation": [
+        {"key": "tracker", "action": "Set up a task tracker for a real group project or club event", "minutes": 30,
+         "instructions": ["Use something you're already running, like a class project or a club event", "Give every item an owner and a due date"],
+         "deliverable": "tracker.xlsx",
+         "checks": ["Every item has an owner and a date", "Anything stuck says what it's waiting on"]},
+        {"key": "update", "action": "Write a short weekly update for that project", "minutes": 20,
+         "instructions": ["Keep it under 150 words", "Open with what you need from people this week"],
+         "deliverable": "weekly_update.txt",
+         "checks": ["The ask is in the first two lines", "Each risk you mention has a next step"]}
+      ],
+      "advanced": [
+        {"key": "timeline", "action": "Map the timeline of a deal or project you read about", "minutes": 40,
+         "instructions": ["Pick a recent acquisition or launch covered in the news", "Lay out the main steps from announcement to close and mark where it could've stalled"],
+         "deliverable": "deal_timeline.xlsx",
+         "checks": ["Steps are in order with rough dates", "You flagged at least two points where it could've stalled, with a reason"]},
+        {"key": "debrief", "action": "Write a quick debrief after your project wraps", "minutes": 20,
+         "instructions": ["Note what slipped and why, then one thing you'd change next time"],
+         "deliverable": "debrief.txt",
+         "checks": ["Each slip has a reason, not only a description", "The change is specific enough to actually try"]}
+      ]
+    },
+    "projects": [
+      ["Run one real project start to finish with a tracker", null, "A club event or group project counts, with weekly updates and a short debrief"],
+      ["Break down a real deal from the news", null, "A timeline of a recent deal and a paragraph on what kept it moving"]
+    ]
+  },
+  "data_analysis": {
+    "aliases": ["data analysis", "data analytics", "analytics", "analytical skills", "quantitative analysis", "tableau", "power bi", "data visualization", "spreadsheets", "reporting"],
+    "resources": ["https://data.gov/"],
+    "practice": {
+      "foundation": [
+        {"key": "clean", "action": "Clean up one small public dataset", "minutes": 40,
+         "instructions": ["Grab a dataset from data.gov or Kaggle that relates to your field", "Fix missing values and duplicates and keep a short log of what you changed"],
+         "deliverable": "clean_data.csv",
+         "checks": ["You noted how many rows you started and ended with", "Every change in the log has a reason"]},
+        {"key": "chart", "action": "Answer one question with a single chart", "minutes": 30,
+         "instructions": ["Write the question first, then make the one chart that answers it", "Put the answer in the chart title"],
+         "deliverable": "chart.png",
+         "checks": ["The title states what you found", "You wrote one honest caveat about the data"]}
+      ],
+      "advanced": [
+        {"key": "compare", "action": "Compare two groups and check the difference holds up", "minutes": 45,
+         "instructions": ["Split the data into two groups that matter", "Check the gap again on a different year or subset"],
+         "deliverable": "comparison.xlsx",
+         "checks": ["Both the first result and the re-check are shown", "You say plainly whether the gap held"]},
+        {"key": "dashboard", "action": "Put four key numbers on one page for someone deciding something", "minutes": 40,
+         "instructions": ["Pick a decision first, then only the numbers that matter for it", "Add a one-line note on how to read each"],
+         "deliverable": "dashboard.png",
+         "checks": ["The decision is written at the top", "Every number has a short definition"]}
+      ]
+    },
+    "projects": [
+      ["Write up a one-page data story", null, "Clean data, one chart and a paragraph on what it means"],
+      ["Make a small dashboard for a real decision", null, "Something a club or a past internship team could actually use"]
+    ]
+  },
+  "design_tools": {
+    "aliases": ["autocad", "cad", "solidworks", "figma", "adobe", "photoshop", "illustrator", "design tools", "ux design", "ui design", "product design", "graphic design"],
+    "resources": [],
+    "practice": {
+      "foundation": [
+        {"key": "recreate", "action": "Recreate one published design in the tool", "minutes": 40,
+         "instructions": ["Pick a drawing or screen from your field and copy it as closely as you can", "Name your layers so someone else could follow them"],
+         "deliverable": "recreation file",
+         "checks": ["Side by side, the two look close enough to pass", "Layers are named and grouped"]},
+        {"key": "variant", "action": "Make two versions with one thing changed", "minutes": 35,
+         "instructions": ["Change one constraint, like size or audience, and redesign", "Write a couple of lines on what got better and what got worse"],
+         "deliverable": "variants file",
+         "checks": ["Both versions meet the constraint you set", "The notes point at specific choices"]}
+      ]
+    },
+    "projects": [
+      ["Design one small piece and write up your choices", null, "Two versions and the one you'd pick, with a short reason"],
+      ["Redo it for a different user", null, "Same piece for a new audience, plus what changed"]
+    ]
+  },
+  "networking": {
+    "aliases": ["networking", "recruiting", "interview preparation", "interviewing skills", "technical interviews", "case interviews", "behavioral interviews", "professional networking"],
+    "resources": [],
+    "practice": {
+      "foundation": [
+        {"key": "list", "action": "List eight people who have the job you want", "minutes": 30,
+         "instructions": ["Start with the alumni this app found, then your school's alumni tool", "For each one, write the one thing about their path you'd actually ask about"],
+         "deliverable": "people_to_contact.xlsx",
+         "checks": ["Each person has a specific question, not 'tell me about your job'", "You noted where you found them"]},
+        {"key": "messages", "action": "Send two short messages asking for a 15 minute chat", "minutes": 25,
+         "instructions": ["Keep each under 80 words and mention something specific about them", "Send them yourself and log the date"],
+         "deliverable": "outreach_log.txt",
+         "checks": ["Each message mentions something specific about that person", "Dates and any replies are logged honestly"]}
+      ],
+      "advanced": [
+        {"key": "answers", "action": "Write answers to the eight questions you're most likely to get", "minutes": 50,
+         "instructions": ["Mix technical and behavioral, using guides like the free ones from Wall Street Oasis or your career center", "Use real stories from your own experience"],
+         "deliverable": "interview_answers.txt",
+         "checks": ["Every behavioral answer uses something that really happened", "Technical answers are checked against a source"]},
+        {"key": "mock", "action": "Do one mock interview and fix the answers you fumbled", "minutes": 40,
+         "instructions": ["Ask a friend, the career center or an alum to run it", "Write down what tripped you up and rewrite those answers"],
+         "deliverable": "mock_notes.txt",
+         "checks": ["Each fumble has a rewritten answer", "The person who ran it is real"]}
+      ]
+    },
+    "projects": [
+      ["Do a two-week outreach push", null, "Your list, a handful of sent messages and notes from any calls"],
+      ["Get interview ready", null, "Your answer sheet and notes from one mock interview"]
+    ]
+  }
+}

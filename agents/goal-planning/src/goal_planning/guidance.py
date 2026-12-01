@@ -5,9 +5,45 @@ scores. They cover a bounded skill set; unsupported domains ask for task details
 The linked primary documentation supports techniques, not the effort estimates.
 """
 
+import json
 import re
+from pathlib import Path
 
 from .schemas import LearningStep
+
+# Data-driven families (recipes/families.json). Built-in families below take precedence.
+_REGISTRY_PATH = Path(__file__).parent / "recipes" / "families.json"
+
+
+def _load_registry() -> dict:
+    try:
+        data = json.loads(_REGISTRY_PATH.read_text())
+    except (OSError, ValueError):
+        return {}
+    return {k: v for k, v in data.items() if not k.startswith("_")}
+
+
+REGISTRY = _load_registry()
+
+
+def _norm(text: str) -> str:
+    return " ".join(re.sub(r"[^a-z0-9&+ ]", " ", str(text or "").lower()).split())
+
+
+def registry_family(skill: str) -> str | None:
+    """Family whose alias equals the skill, or (for multi-word aliases) appears inside it."""
+    text = _norm(skill)
+    if not text:
+        return None
+    for family, spec in REGISTRY.items():
+        if text in {_norm(a) for a in spec.get("aliases", [])}:
+            return family
+    for family, spec in REGISTRY.items():
+        for alias in spec.get("aliases", []):
+            a = _norm(alias)
+            if " " in a and f" {a} " in f" {text} ":
+                return family
+    return None
 
 ML_DOC = "https://scikit-learn.org/stable/common_pitfalls.html"
 METRICS_DOC = "https://scikit-learn.org/stable/modules/model_evaluation.html"
@@ -18,14 +54,20 @@ RESEARCH_DOC = "https://www.gov.uk/service-manual/user-research/plan-round-of-us
 MATERIALS = "examples/materials/"
 
 
+def _sentence(text: str) -> str:
+    """Instructions and checks are sentences, so they end with punctuation. Titles and actions don't."""
+    text = str(text).strip()
+    return text if not text or text[-1] in ".!?:" else text + "."
+
+
 def step(key, action, minutes, instructions, deliverable, checks):
     return LearningStep(
         key=key,
-        action=action,
+        action=str(action).strip().rstrip("."),
         minutes=minutes,
-        instructions=instructions,
+        instructions=[_sentence(i) for i in instructions],
         deliverable=deliverable,
-        checks=checks,
+        checks=[_sentence(c) for c in checks],
     )
 
 
@@ -49,10 +91,32 @@ def skill_family(skill: str) -> str | None:
         return "research"
     if text in ("communication", "written communication", "business writing", "technical writing"):
         return "writing"
-    return None
+    return registry_family(skill)
 
 
-def practice(family: str, advanced: bool) -> list[LearningStep]:
+def _registry_steps(family: str, advanced: bool, variant: int | None = None) -> list[LearningStep]:
+    spec = REGISTRY[family]["practice"]
+    if variant is not None:
+        # One exercise per skill: walk the family's whole list so two skills never get the same one.
+        pool = list(spec["foundation"]) + list(spec.get("advanced") or [])
+        items = [pool[variant % len(pool)]]
+    else:
+        items = spec["advanced"] if advanced and spec.get("advanced") else spec["foundation"]
+    return [step(i["key"], i["action"], i["minutes"], i["instructions"], i["deliverable"], i["checks"])
+            for i in items]
+
+
+def exercise_count(family: str) -> int:
+    """How many distinct single exercises a registry family offers (0 for built-in families)."""
+    if family not in REGISTRY:
+        return 0
+    spec = REGISTRY[family]["practice"]
+    return len(spec["foundation"]) + len(spec.get("advanced") or [])
+
+
+def practice(family: str, advanced: bool, variant: int | None = None) -> list[LearningStep]:
+    if family in REGISTRY:
+        return _registry_steps(family, advanced, variant)
     if family == "ml":
         foundation = [
             step(
@@ -371,16 +435,17 @@ def practice(family: str, advanced: bool) -> list[LearningStep]:
     raise ValueError("Unsupported exercise family")
 
 
-def diagnostic(family: str, skill: str, demonstration: bool = False) -> list[LearningStep]:
+def diagnostic(family: str, skill: str, demonstration: bool = False,
+               variant: int | None = None) -> list[LearningStep]:
     # A diagnostic requests observable evidence before prescribing remedial study.
-    reference = practice(family, advanced=True)[0]
+    reference = practice(family, advanced=True, variant=variant)[0]
     return [
         step(
             "sample",
-            f"Demonstrate {skill}: {reference.action.lower()}",
+            f"Try it cold: {reference.action[0].lower() + reference.action[1:]}",
             40,
             [
-                "Attempt this work sample using current knowledge; record where help is needed.",
+                f"Give it a shot with what you already know about {skill} and jot down where you get stuck",
                 *reference.instructions,
             ],
             reference.deliverable,
@@ -388,25 +453,29 @@ def diagnostic(family: str, skill: str, demonstration: bool = False) -> list[Lea
         ),
         step(
             "rubric",
-            f"Assess the {skill} work sample against its checks",
+            f"Look back at how the {skill} attempt went",
             20,
             [
-                "Mark each check pass, fail or not yet evidenced.",
-                "Attach the artifact and note which result supports your current skill claim; do not infer inability from missing evidence.",
+                "Go through the checks and mark each one done or not yet",
+                "Note what to work on next, since getting stuck here only tells you where to focus",
             ],
-            "diagnostic_rubric.txt",
+            "self_check.txt",
             [
-                "Each check has an observation linked to the work sample.",
-                "Unsupported skills remain unverified until assessed.",
+                "Each check is marked done or not yet, with a short note",
+                "You wrote down one specific thing to work on next",
             ],
         ),
     ]
 
 
-def project_steps(family: str, outcome: str, criteria: list[str]) -> list[LearningStep]:
+def project_steps(family: str, outcome: str, criteria: list[str], offset: int = 0) -> list[LearningStep]:
     # Two independent project contexts honor upstream "two evaluated projects" criteria.
     two = any(re.search(r"\b(two|2)\s+(evaluated\s+)?projects?\b", c, re.I) for c in criteria)
     count = 2 if two else 1
+    if family in REGISTRY:
+        briefs = REGISTRY[family]["projects"]
+        rotated = briefs[offset % len(briefs):] + briefs[:offset % len(briefs)]  # a repeat project gets the next brief
+        return _project_steps_from(rotated, count, outcome, criteria)
     briefs = {
         "ml": [
             (
@@ -482,8 +551,14 @@ def project_steps(family: str, outcome: str, criteria: list[str]) -> list[Learni
             ),
         ],
     }
+    return _project_steps_from(briefs[family], count, outcome, criteria)
+
+
+def _project_steps_from(briefs: list, count: int, outcome: str, criteria: list[str]) -> list[LearningStep]:
     result = []
-    for index, (title, material, scope) in enumerate(briefs[family][:count], 1):
+    for index, (title, material, scope) in enumerate(briefs[:count], 1):
+        start_from = (f"Start from {MATERIALS}{material}" if material else
+                      "Pick a real company or dataset you care about that fits the role, and note why you chose it")
         result.extend(
             [
                 step(
@@ -491,9 +566,9 @@ def project_steps(family: str, outcome: str, criteria: list[str]) -> list[Learni
                     title,
                     60,
                     [
-                        f"Start from {MATERIALS}{material}.",
+                        start_from,
                         scope,
-                        f"Connect the work to the source requirement: {outcome}.",
+                        f"Keep the goal in mind: {outcome[0].lower() + outcome[1:] if outcome else 'the milestone'}",
                     ],
                     f"project_{index}/artifact and project_{index}/README.txt",
                     [
@@ -503,17 +578,16 @@ def project_steps(family: str, outcome: str, criteria: list[str]) -> list[Learni
                 ),
                 step(
                     f"project-{index}-evaluate",
-                    f"Evaluate project {index} and record revisions",
-                    60,
+                    f"Get feedback on project {index} and make one round of fixes",
+                    45,
                     [
-                        "Reproduce the artifact from its instructions.",
-                        "Check every source criterion: " + "; ".join(criteria),
-                        "Request feedback from a consenting reviewer; record pending feedback if unavailable rather than invent it.",
+                        "Show it to a classmate, TA or alum and ask what's confusing or missing",
+                        "Make the changes that matter and note anything you chose to leave",
                     ],
-                    f"project_{index}/evaluation_checklist.txt and revision_log.txt",
+                    f"project_{index}/feedback_notes.txt",
                     [
-                        "Each criterion is mapped to evidence or marked pending.",
-                        "Reviewer feedback is attributed accurately; unresolved requirements stay open.",
+                        "The feedback came from a real person and is written down as they said it",
+                        "At least one change was made because of it",
                     ],
                 ),
             ]
@@ -522,6 +596,8 @@ def project_steps(family: str, outcome: str, criteria: list[str]) -> list[Learni
 
 
 def resource_for(family: str) -> list[str]:
+    if family in REGISTRY:
+        return list(REGISTRY[family].get("resources") or [])
     return {
         "ml": [ML_DOC, METRICS_DOC],
         "statistics": [STATS_DOC],
@@ -553,27 +629,42 @@ def validate_guidance(steps: list[LearningStep]) -> None:
 
 
 def configure_task(
-    task, family: str | None, outcome: str, criteria: list[str], advanced: bool = False
+    task, family: str | None, outcome: str, criteria: list[str], advanced: bool = False,
+    variant: int | None = None, context: dict | None = None,
 ):
     """Return an atomically validated task with explicit, bounded exercise checkpoints."""
     from .schemas import LearningTask
 
     data = task.model_dump()
-    if family and task.category in ("practice", "diagnostic", "demonstration", "project"):
-        if task.category == "practice":
-            steps = practice(family, advanced)
-        elif task.category in ("diagnostic", "demonstration"):
-            steps = diagnostic(family, task.skill, task.category == "demonstration")
-        else:
-            steps = project_steps(family, outcome, criteria)
+    written = None
+    if context is not None and task.category in ("practice", "diagnostic", "demonstration", "project"):
+        # With an OpenRouter key: a role-specific progression (learn, apply, check) written for this task.
+        from .ai_tasks import ai_steps
+
+        written = ai_steps(**context)
+    if written:
+        title, steps = written
         data.update(
             steps=[s.model_dump() for s in steps],
             estimated_minutes=sum(s.minutes for s in steps),
-            title=steps[0].action
-            if len(steps) == 1
-            else f"{steps[0].action}; then {steps[-1].action.lower()}",
-            description=f"Exercise sequence for {outcome}. Reuse demonstrated strengths; "
-            "these are initial work samples, not proof of career mastery.",
+            title=title,
+            description=f"Builds toward: {outcome}",
+            guidance_source="llm",
+            needs_details=None,
+        )
+    elif family and task.category in ("practice", "diagnostic", "demonstration", "project"):
+        if task.category == "practice":
+            steps = practice(family, advanced, variant)
+        elif task.category in ("diagnostic", "demonstration"):
+            steps = diagnostic(family, task.skill, task.category == "demonstration", variant)
+        else:
+            steps = project_steps(family, outcome, criteria, variant or 0)
+        data.update(
+            steps=[s.model_dump() for s in steps],
+            estimated_minutes=sum(s.minutes for s in steps),
+            title=steps[0].action,
+            description=f"A first pass toward {outcome[0].lower() + outcome[1:] if outcome else 'this milestone'}, "
+            "so build on what you already know",
             resources=resource_for(family),
             guidance_source="curated",
             needs_details=None,
@@ -582,92 +673,106 @@ def configure_task(
         steps = [
             step(
                 "review-evidence",
-                "Check the evidence against the source milestone rubric",
-                30,
+                "Line up what you made against the milestone",
+                25,
                 [
-                    "Open the completed deliverables and their evaluation checklists.",
-                    "Map every source criterion to an artifact: " + "; ".join(criteria),
-                    "Mark missing evidence explicitly; do not mark a source milestone achieved from elapsed study time.",
+                    "Open the work you finished for this milestone",
+                    "For each goal listed, point to the file that shows it or mark it as not done yet",
                 ],
-                "milestone_evidence_map.txt",
+                "milestone_check.txt",
                 [
-                    "Every source criterion has a cited artifact or a pending status.",
-                    "The source criterion wording is preserved.",
+                    "Every milestone goal points to a file or says not done yet",
+                    "Nothing is marked done just because time passed",
                 ],
             ),
             step(
                 "feedback",
-                "Request feedback and document the next revision",
+                "Ask someone in the field for a quick look",
                 30,
                 [
-                    "Ask an appropriate consenting reviewer to assess the mapped evidence.",
-                    "Record real feedback or pending reviewer availability; list the next two improvements.",
+                    "Send your best piece to an alum or mentor and ask what they'd change",
+                    "If they haven't replied yet just note that and keep going",
                 ],
-                "reviewer_feedback.txt and next_revision.txt",
+                "feedback_notes.txt",
                 [
-                    "Feedback is attributed and not fabricated.",
-                    "Two improvements name a concrete artifact and change.",
+                    "The feedback is from a real person or clearly marked as still waiting",
+                    "You picked two concrete things to improve next",
                 ],
             ),
         ]
         data.update(
             steps=[s.model_dump() for s in steps],
-            estimated_minutes=60,
-            title="Map milestone evidence and record reviewer feedback",
+            estimated_minutes=sum(s.minutes for s in steps),
+            title="Check your milestone work and get a second opinion",
             guidance_source="curated",
         )
-        if not family:
-            data["needs_details"] = (
-                f"Which concrete deliverable and tools will demonstrate this outcome: {outcome}?"
-            )
     else:
-        question = (
-            f"What specific work sample and tools should demonstrate {task.skill or outcome}?"
-        )
+        # No curated family: build concrete steps from the skill and the milestone outcome instead of asking
+        # the student to scope their own work. Postings ground the work in what employers actually ask for.
+        subject = task.skill or "the skills in this milestone"
         steps = [
             step(
-                "scope",
-                "Write a one-page work-sample brief",
-                40,
+                "postings",
+                f"Find a few job postings that mention {subject}",
+                25,
                 [
-                    f"Use the source requirement: {outcome}.",
-                    "Name an intended audience, a concrete artifact, and the tools you can use.",
-                    "List three observable checks that would distinguish a successful artifact.",
+                    "Look at two to four postings for your target role on company career pages or Handshake",
+                    f"Copy the lines that mention {subject} and note any tools they name",
                 ],
-                "work_sample_brief.txt",
+                "postings.txt",
                 [
-                    "The brief names an artifact, audience and tools.",
-                    "Three checks can be verified by reviewing the artifact.",
+                    f"Each posting is linked with the line that mentions {subject}",
+                    "Any tools or outputs they mention are written down",
                 ],
             ),
             step(
-                "scope-check",
-                "Check the brief against the career requirement",
+                "build",
+                "Make a small version of what those postings ask for",
+                50,
+                [
+                    "Pick the thing that came up most and make a rough, small version of it",
+                    "Write a couple of sentences on how you made it and what you'd do better",
+                ],
+                "work_sample and notes.txt",
+                [
+                    "It matches something named in at least one posting",
+                    "Your notes name the tools you used and one thing to improve",
+                ],
+            ),
+            step(
+                "feedback",
+                "Ask someone in the role what they think of it",
                 20,
                 [
-                    "Map the proposed artifact to each source criterion: " + "; ".join(criteria),
-                    "Write down any missing information before choosing a specialist exercise.",
+                    "Send it to an alum or mentor with one specific question",
+                    "Write down what they said and the change you'll make",
                 ],
-                "requirement_mapping.txt",
+                "feedback_notes.txt",
                 [
-                    "Each criterion is mapped or marked unresolved.",
-                    "Uncertain domain requirements are stated as questions.",
+                    "The feedback is from a real person whose role you noted",
+                    "At least one comment turned into a planned change",
                 ],
             ),
         ]
+        title = None
+        if task.skill:  # with an OpenRouter key, let the model write skill-specific steps instead
+            from .ai_tasks import ai_steps
+
+            written = ai_steps(task.skill, outcome)
+            if written:
+                title, steps = written
         data.update(
             steps=[s.model_dump() for s in steps],
-            estimated_minutes=60,
-            title=f"Define a concrete work sample for {task.skill or outcome}",
-            guidance_source="curated",
+            estimated_minutes=sum(s.minutes for s in steps),
+            title=title or (f"Get hands-on with {subject}" if task.skill else
+                   f"Finish the milestone piece: {outcome[0].lower() + outcome[1:] if outcome else 'work sample'}"),
+            guidance_source="llm" if title else "curated",
+            needs_details=None,
         )
-        # Scoping can proceed, but a specialist project waits for actual task details.
-        if task.category == "project":
-            data["needs_details"] = question
     if task.category != "project" or not family:
         data["success_criteria"] = [check for item in steps for check in item.checks]
-    if task.skill:
-        data["title"] += f" — {task.skill}"
+    if task.skill and task.skill.lower() not in data["title"].lower():
+        data["title"] += f" ({task.skill})"
     return LearningTask.model_validate(data)
 
 

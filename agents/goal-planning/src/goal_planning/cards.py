@@ -1,4 +1,4 @@
-"""ASI:One cards; every narration remains useful without card rendering."""
+"""Agent chat cards; every narration remains useful without card rendering."""
 
 import json
 import re

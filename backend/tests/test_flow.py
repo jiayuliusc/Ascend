@@ -385,17 +385,14 @@ def test_correction_discards_unworked_draft_but_keeps_worked_plan(app, clock):
 def test_plan_projects_guidance_questions_and_timezone(app):
     c = app()
     plan = build_plan(c)
-    assert plan["status"] in {"draft", "confirmed"} and plan["confirmable"] is False
-    if plan["status"] == "confirmed":
-        assert plan["questions"] == []
-    else:
-        assert plan["questions"] and plan["questions"][0]["options"]
+    assert plan["status"] == "confirmed" and plan["confirmable"] is False
+    assert plan["questions"] == []
     assert plan["timezone"] == "America/Los_Angeles" and plan["today"] == "2026-11-30"
     task = task_by(plan, lambda t: t["canStart"])
     assert task["steps"] and task["steps"][0]["instructions"] and task["steps"][0]["checks"] and task["successCriteria"]
     g = plan["dailyGoals"][0]
     assert g["scheduledSessionId"] and g["instructions"] and g["deliverable"] and g["checks"] and g["date"] == "2026-11-30"
-    assert all(t["steps"] for t in plan["tasks"] if t["state"] != "needs_details")
+    assert all(t["state"] != "needs_details" and t["needsDetails"] is None for t in plan["tasks"])
 
 
 def test_future_graduation_becomes_the_goal_planner_deadline(app):
@@ -423,8 +420,8 @@ def test_snapshot_v1_migration_invalidates_only_derived_pathfinder_state():
 def test_curated_guidance_removes_detail_gate(app, clock):
     c = app()
     plan = build_plan(c)
-    task = next((t for t in plan["tasks"] if t["state"] == "needs_details"), None)
-    task = task or task_by(plan, lambda t: t["canStart"])
+    task = task_by(plan, lambda t: t["canStart"])
+    assert task["steps"] and task["guidanceSource"] in {"curated", "ai"}
     r = c.post(f"/api/plan/tasks/{task['id']}/details", json={
         "planId": plan["planId"], "planVersion": plan["version"], "deliverable": "a small AWS Lambda that resizes images",
         "tools": "Python, AWS Lambda, S3", "checks": ["The function resizes a sample image to 200px wide.",

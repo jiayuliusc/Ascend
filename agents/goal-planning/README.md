@@ -62,7 +62,7 @@ demonstrations. Existing strengths inform the project/assessment route without
 repeating introductory tasks. Claimed proficiency can refine initial difficulty;
 skipping work after planning requires assessment evidence, not a bare claim.
 
-Offline decomposition uses a bounded set of skill-specific exercises. With ASI:One,
+Offline decomposition uses a bounded set of skill-specific exercises. With OpenRouter,
 the model refines pending task titles, descriptions, success criteria, effort,
 resources and prerequisites into domain-specific work. IDs, source links and
 completed evidence cannot be rewritten. Model output is Pydantic-validated;
@@ -131,18 +131,18 @@ reduces remaining effort. Replanning changes drafts; `confirm plan` alone increm
 the confirmed version and records meaningful changes. If time has elapsed beyond
 reviewed sessions, a fresh draft must be reviewed before confirmation.
 
-## ASI:One / Agentverse
+## OpenRouter / Agentverse
 
 ```bash
 cp .env.example .env
-# Add ASI_ONE_API_KEY and a unique persistent AGENT_SEED. Never share PathFinder's seed.
+# Add OPENROUTER_API_KEY and a unique persistent AGENT_SEED. Never share PathFinder's seed.
 uv run python agent.py
 # Equivalent: uv run goal-planning
 ```
 
 Keep the same seed forever. Use port 8001 by default; PathFinder uses 8000.
-ASI_ONE_MODEL defaults to `asi1`. ASI:One uses LangChain `create_agent` with
-ChatOpenAI at `https://api.asi1.ai/v1`, async HTTPX, a 10-second request timeout,
+OPENROUTER_MODEL defaults to `openai/gpt-5.2`. OpenRouter uses LangChain `create_agent` with
+ChatOpenAI at `https://openrouter.ai/api/v1`, async HTTPX, a 10-second request timeout,
 no automatic HTTP retries, a bounded tool loop, and a 45-second total turn timeout.
 Imports and offline commands never require credentials. Missing keys produce an
 explanation; timeouts/failures roll back that model run's changes. No secrets or
@@ -153,13 +153,13 @@ The 13 tools are `ingest_trajectory`, `collect_constraints`, `generate_milestone
 `validate_schedule`, `process_feedback`, `replan_schedule`, `compare_scenarios`,
 `explain_task`, and `confirm_plan`. Tools return JSON/errors. Model tools cannot
 choose a user, send external messages, or approve their own plan. Chat acknowledgements
-are sent first; manifests are published, and ASI:One receives text plus detail cards.
+are sent first; manifests are published, and the model receives text plus detail cards.
 
 Set AGENTVERSE_API_KEY for mailbox connection. After startup, use the printed
 Agent Inspector link → Connect → Mailbox and sign in to Agentverse, or use the
 local `/connect` endpoint with the token loaded privately from `.env`. Keep the
 local process running. Verify the profile and Chat Protocol on the agent's
-Agentverse page and try a natural-language prompt in ASI:One. Live registration
+Agentverse page and try a natural-language prompt. Live registration
 and live reasoning require credentials and are separate from the mocked tests.
 
 Example prompts after ingesting a trajectory:
@@ -199,7 +199,7 @@ uv run pytest -q
 ```
 
 Tests use actual upstream JSON, mocked LLM tool calls and in-memory transport.
-No tests call ASI:One or Agentverse. Domain code is under `src/goal_planning/`;
+No tests call OpenRouter or Agentverse. Domain code is under `src/goal_planning/`;
 root module shims preserve `uv run python agent.py` and the requested module names.
 `schemas/upstream` validate data; `decomposer/dependencies/prioritization/scheduler`
 plan work; `replanner/service` process transactional updates; `brain/agent/cards`
@@ -251,7 +251,7 @@ GoalPlanner progress controls, not an implementation of StudyCoach's grading.
 Edit a pending assignment with `task details [JSON proposals]`, using the existing
 ID, estimated_minutes and explicit steps. LLM edits use the same validated structure;
 changing a vague title alone is rejected. Task IDs and career source links stay
-fixed. The full ASI:One refinement path still requires a key; offline recipes and
+fixed. The full OpenRouter refinement path still requires a key; offline recipes and
 structured editing work without one. Validation checks structure and consistency,
 not the truth of every model-generated statement.
 
