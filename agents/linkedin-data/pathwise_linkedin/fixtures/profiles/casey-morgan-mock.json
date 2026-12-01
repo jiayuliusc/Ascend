@@ -1,0 +1,62 @@
+{
+  "entityId": "ACoMOCK010",
+  "handle": "casey-morgan-mock",
+  "fullName": "Casey Morgan",
+  "headline": "Investment Banking Summer Analyst @ Larkspur Capital | USC Marshall '27",
+  "fullPositions": [
+    {
+      "title": "Investment Banking Summer Analyst",
+      "organizationName": "Larkspur Capital",
+      "organizationSlug": "larkspur-capital",
+      "organization": {
+        "id": null,
+        "name": "Larkspur Capital",
+        "url": "https://www.linkedin.com/company/larkspur-capital/",
+        "logoUrl": null
+      },
+      "employmentType": "Internship",
+      "start": {
+        "year": 2026,
+        "month": 6,
+        "day": null
+      },
+      "end": null,
+      "isCurrent": true,
+      "description": null,
+      "location": null,
+      "skills": []
+    }
+  ],
+  "education": [
+    {
+      "schoolName": "USC Marshall School of Business",
+      "schoolId": "100003",
+      "schoolUrl": "https://www.linkedin.com/school/usc-marshall/",
+      "degreeName": "BS",
+      "fieldOfStudy": "Business Administration",
+      "start": {
+        "year": 2023,
+        "month": 8,
+        "day": null
+      },
+      "end": {
+        "year": 2027,
+        "month": 5,
+        "day": null
+      },
+      "activities": null,
+      "description": null,
+      "grade": null
+    }
+  ],
+  "skills": [],
+  "firstName": "Casey",
+  "lastName": "Morgan",
+  "profileUrl": "https://www.linkedin.com/in/casey-morgan-mock/",
+  "projects": [],
+  "courses": [],
+  "honorsAndAwards": [],
+  "organizations": [],
+  "volunteering": [],
+  "certifications": []
+}

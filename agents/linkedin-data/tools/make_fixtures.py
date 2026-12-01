@@ -73,6 +73,27 @@ people = [
  dict(entityId="ACoMOCK008", handle="taylor-brooks-mock", fullName="Taylor Brooks", headline="SWE Intern @ Google | USC '27",
       fullPositions=[pos("Software Engineer Intern", "Google", "google", d(2026,6), None, "Internship")],
       education=[edu(USC, "BS", "Computer Science", d(2023,8), d(2027,5))], skills=[]),
+ # Finance track. "Larkspur Capital" is a fictional firm, so these never collide with the backend's own
+ # synthetic Goldman Sachs demo records.
+ dict(entityId="ACoMOCK009", handle="riley-santos-mock", fullName="Riley Santos",
+      headline="Investment Banking Analyst at Larkspur Capital",
+      location="New York, New York, United States",
+      fullPositions=[
+        pos("Investment Banking Summer Analyst", "Larkspur Capital", "larkspur-capital", d(2023,6), d(2023,8), "Internship",
+            "Built comparable-company and DCF models for two sell-side mandates.", ["Financial Modeling"]),
+        pos("Investment Banking Analyst", "Larkspur Capital", "larkspur-capital", d(2024,7), None, "Full-time",
+            "Technology M&A coverage.", ["Financial Modeling", "Valuation"]),
+      ],
+      education=[edu("USC Marshall School of Business", "Bachelor of Science - BS", "Business Administration (Finance)",
+                     d(2020,8), d(2024,5), "Trojan Investment Society; Marshall Finance Association", None,
+                     sid="100003", url="https://www.linkedin.com/school/usc-marshall/")],
+      skills=[{"name": n} for n in ["Financial Modeling", "Valuation", "Excel", "PowerPoint"]],
+      courses=[{"title": "Corporate Finance", "number": "FBE 441"}]),
+ dict(entityId="ACoMOCK010", handle="casey-morgan-mock", fullName="Casey Morgan",
+      headline="Investment Banking Summer Analyst @ Larkspur Capital | USC Marshall '27",
+      fullPositions=[pos("Investment Banking Summer Analyst", "Larkspur Capital", "larkspur-capital", d(2026,6), None, "Internship")],
+      education=[edu("USC Marshall School of Business", "BS", "Business Administration", d(2023,8), d(2027,5),
+                     sid="100003", url="https://www.linkedin.com/school/usc-marshall/")], skills=[]),
 ]
 for p in people:
     p.setdefault("firstName", p["fullName"].split()[0]); p.setdefault("lastName", p["fullName"].split()[-1])
@@ -93,5 +114,13 @@ for p in people:
     {"organizationId": "100001", "name": USC, "subtitle": "School • Los Angeles, CA", "url": "https://www.linkedin.com/school/usc/", "logoUrl": None, "_aliases": ["usc"]},
     {"organizationId": "100002", "name": "University of South Carolina", "subtitle": "School • Columbia, SC", "url": "https://www.linkedin.com/school/university-of-south-carolina/", "logoUrl": None, "_aliases": ["usc"]},
     {"organizationId": "100003", "name": "USC Marshall School of Business", "subtitle": "School • Los Angeles, CA", "url": "https://www.linkedin.com/school/usc-marshall/", "logoUrl": None},
+], indent=2))
+(root / "organizations.json").write_text(json.dumps([
+    {"liveOrganizationId": "900001", "name": "Google", "universalName": "google", "slug": "google", "type": "COMPANY"},
+    {"liveOrganizationId": "900002", "name": "YouTube", "universalName": "youtube", "slug": "youtube", "type": "COMPANY"},
+    {"liveOrganizationId": "900003", "name": "Amazon", "universalName": "amazon", "slug": "amazon", "type": "COMPANY"},
+    {"liveOrganizationId": "900004", "name": "Stripe", "universalName": "stripe", "slug": "stripe", "type": "COMPANY"},
+    {"liveOrganizationId": "900005", "name": "Larkspur Capital", "universalName": "larkspur-capital", "slug": "larkspur-capital", "type": "COMPANY"},
+    {"liveOrganizationId": "900006", "name": "Larkspur Capital Advisors", "universalName": "larkspur-capital-advisors", "slug": "larkspur-capital-advisors", "type": "COMPANY"},
 ], indent=2))
 print("wrote", len(people), "profiles")

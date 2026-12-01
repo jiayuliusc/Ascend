@@ -1,4 +1,6 @@
 """Run: python -m unittest discover -s tests   (no API key, no network, no credits)."""
+import offline  # noqa: F401  (must be first: hermetic env + network guard)
+
 import json
 import tempfile
 import unittest
@@ -77,7 +79,10 @@ class Pipeline(unittest.TestCase):
         ex = r["stats"]["excluded"]
         self.assertGreater(ex["duplicate"], 0)       # same people came back for 2 title variants
         self.assertEqual(ex["not_usc"], 1)           # South Carolina alum
-        self.assertEqual(ex["not_in_target_role"], 4)  # PM, manager, intern, ex-Googler
+        self.assertEqual(ex["not_in_target_role"], 3)  # PM, manager, ex-Googler
+        self.assertEqual(ex["current_intern"], 1)      # a current intern is not in a full-time cohort
+        self.assertEqual(r["status"], "ready")
+        self.assertEqual(r["errors"], [])
 
     def test_ids_sent_to_api_are_numeric(self):
         r = run()
@@ -150,6 +155,9 @@ class PartialResults(unittest.TestCase):
         self.assertEqual(r["stats"]["excluded"]["profile_fetch_blocked"], 1)
         self.assertGreater(r["stats"]["excluded"]["not_checked"], 0)
         self.assertTrue(any("Stopped fetching profiles" in w for w in r["warnings"]))
+        self.assertEqual(r["status"], "partial")
+        self.assertEqual(r["stats"]["matched"], 1)
+        self.assertGreater(r["stats"]["search_only"], 0)
 
 
 class LiveClientSafety(unittest.TestCase):
@@ -173,7 +181,10 @@ class LiveClientSafety(unittest.TestCase):
             self.assertEqual((c.usage.cache_hits, c.usage.credits_used), (1, 0))
 
     def test_estimate(self):
-        self.assertEqual(estimate_credits(SearchOptions())["max_total"], 6 + 3 + 16 + 50)
+        # Known company (curated slug): 2 school searches + 1 resolve + 2 searches + 10 profiles.
+        self.assertEqual(estimate_credits(SearchOptions(), query="Google SWE")["max_total"], 6 + 3 + 16 + 50)
+        # Unknown company is priced as an 8-credit organization search, not a 3-credit resolve.
+        self.assertEqual(estimate_credits(SearchOptions())["max_total"], 6 + 8 + 16 + 50)
 
 
 if __name__ == "__main__":
