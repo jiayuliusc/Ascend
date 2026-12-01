@@ -319,6 +319,7 @@ def test_onet_benchmark_keeps_traceable_alumni_and_technology_signals():
     assert skills["Critical Thinking"]["source"] == "O*NET Web Services v2"
     assert skills["PyTorch"]["source"] == "O*NET in-demand technology"
     assert skills["PyTorch"]["required_level"] == 1  # prevalence is not treated as proficiency
+    assert skills["PyTorch"]["prevalence"] == 22 and skills["PyTorch"].get("support") is None
 
 
 def test_route_reason_names_the_students_actual_evidence_and_gaps():
