@@ -162,7 +162,7 @@ def skill_assessments(profile: dict, analysis: dict, benchmark: dict) -> list[di
                 "gapType": gap["gap_type"] if gap else None,
                 "evidence": evidence,
                 "alumniSupport": req.get("support"),
-                "source": benchmark.get("provider") or "none",
+                "source": req.get("source") or benchmark.get("provider") or "none",
             }
         )
     return out

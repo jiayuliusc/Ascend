@@ -14,6 +14,7 @@ inside the scoring engine.
 
 import json
 import os
+import re
 from datetime import UTC, datetime
 
 import httpx
@@ -121,7 +122,11 @@ class OnetProvider(BenchmarkProvider):
     def _elements(self, http, code: str, endpoint: str, cap: int,
                   sort_by: str | None = None) -> list[dict]:
         payload = self._get(http, f"/online/occupations/{code}/{endpoint}")
-        items = list(payload.get("element") or [])
+        # O*NET v2 names the collection after the resource: skills and
+        # knowledge use ``element``, tasks use ``task``, and education uses
+        # ``response``. Keeping the legacy key makes recorded fixtures and
+        # older deployments degrade cleanly during migration.
+        items = list(payload.get("element") or payload.get("task") or payload.get("response") or [])
         if sort_by:
             # Document order is O*NET's content-model order (generic basic skills
             # first); rank by the requested metric so the cap keeps the occupation's
@@ -152,41 +157,89 @@ class OnetProvider(BenchmarkProvider):
         unavailable = benchmark["unavailable_fields"]
         try:
             with self._client_factory(timeout=HTTP_TIMEOUT) as http:
-                found = (self._get(http, "/online/search", {"keyword": role, "end_clip": "5"})).get("occupation") or []
+                found = (self._get(http, "/online/search", {"keyword": role, "end": "8"})).get("occupation") or []
                 if not found:
                     benchmark["unavailable_fields"].append("all (no O*NET occupation matched)")
                     benchmark["benchmark_quality"] = 0.0
                     return benchmark
-                top = found[0]
+                # Search can return a new or sparse occupation before a close
+                # match that actually has published skill data. Prefer the
+                # closest title with data, without silently borrowing a more
+                # senior occupation for an entry-level query.
+                items, chosen = [], None
+                for occupation in _rank_occupations(role, found):
+                    try:
+                        items = self._elements(
+                            http,
+                            str(occupation.get("code", "")),
+                            "details/skills",
+                            10,
+                            sort_by="importance",
+                        )
+                    except Exception:
+                        items = []
+                    if items:
+                        chosen = occupation
+                        break
+                top = chosen or found[0]
                 code, title = str(top.get("code", "")), str(top.get("title") or role)
                 benchmark["onet_code"], benchmark["title"] = code, title
+                if chosen is not None and chosen is not found[0]:
+                    benchmark["source_note"] = (
+                        f"O*NET has no published skill data for {found[0].get('title')}; "
+                        f"the closest matched occupation with data is {title}."
+                    )
                 benchmark["related_titles"] = [
-                    str(o.get("title")) for o in found[1:] if o.get("title")
+                    str(o.get("title")) for o in found if o is not top and o.get("title")
                 ][:4]
-                try:
-                    items = self._elements(http, code, "details/skills", 10, sort_by="importance")
-                    benchmark["core_skills"] = [
-                        {
-                            "name": str(item.get("name")),
-                            "importance": _scale(item.get("importance")),
-                            "level": _scale(item.get("level")),
-                            "required_level": importance_to_level(_scale(item.get("importance"))),
-                        }
-                        for item in items if item.get("name")
-                    ]
-                    if not benchmark["core_skills"]:
-                        unavailable.append("core_skills")
-                except Exception:
+                benchmark["core_skills"] = [
+                    {
+                        "name": str(item.get("name")),
+                        "importance": _scale(item.get("importance")),
+                        "level": _scale(item.get("level")),
+                        "required_level": importance_to_level(_scale(item.get("importance"))),
+                    }
+                    for item in items if item.get("name")
+                ]
+                if not benchmark["core_skills"]:
                     unavailable.append("core_skills")
                 try:
                     benchmark["tasks"] = [
-                        str(item.get("name"))[:200] for item in self._elements(http, code, "details/tasks", 6)
-                        if item.get("name")
+                        str(item.get("title") or item.get("name"))[:200]
+                        for item in self._elements(http, code, "details/tasks", 6)
+                        if item.get("title") or item.get("name")
                     ]
                     if not benchmark["tasks"]:
                         unavailable.append("tasks")
                 except Exception:
                     unavailable.append("tasks")
+                try:
+                    technology = self._get(http, f"/online/occupations/{code}/details/technology_skills")
+                    examples = [
+                        example
+                        for category in technology.get("category") or []
+                        for example in [*(category.get("example") or []), *(category.get("example_more") or [])]
+                        if example.get("in_demand") or example.get("hot_technology")
+                    ]
+                    examples.sort(key=lambda item: item.get("percentage") or 0, reverse=True)
+                    technology_skills = []
+                    seen_technologies = set()
+                    for item in examples:
+                        name = str(item.get("title") or "").strip()
+                        key = name.casefold()
+                        if not name or key in seen_technologies:
+                            continue
+                        seen_technologies.add(key)
+                        technology_skills.append({
+                            "name": name,
+                            "percentage": item.get("percentage"),
+                            "in_demand": bool(item.get("in_demand")),
+                            "hot_technology": bool(item.get("hot_technology")),
+                        })
+                    benchmark["technology_skills"] = technology_skills[:8]
+                    benchmark["technologies"] = [item["name"] for item in technology_skills[:8]]
+                except Exception:
+                    pass  # optional enrichment; never blocks the occupational benchmark
                 try:
                     knowledge = [
                         str(item.get("name")) for item in self._elements(http, code, "summary/knowledge", 5)
@@ -198,10 +251,15 @@ class OnetProvider(BenchmarkProvider):
                     pass  # knowledge is optional enrichment
                 try:
                     education = self._get(http, f"/online/occupations/{code}/summary/education")
-                    entries = education.get("education_level") or []
-                    usually = next((e for e in entries if e.get("score") == 70), None)
-                    if usually and usually.get("name"):
-                        benchmark["education"] = str(usually["name"])
+                    entries = education.get("response") or education.get("education_level") or []
+                    usually = max(
+                        entries,
+                        key=lambda entry: entry.get("percentage_of_respondents") or entry.get("score") or 0,
+                        default=None,
+                    )
+                    label = (usually or {}).get("title") or (usually or {}).get("name")
+                    if label:
+                        benchmark["education"] = str(label)
                     else:
                         unavailable.append("education")
                 except Exception:
@@ -237,6 +295,30 @@ class OnetProvider(BenchmarkProvider):
             1.0 - 0.12 * len([f for f in unavailable if not f.startswith("all")]), 2
         )
         return benchmark
+
+
+_SENIOR_TITLE_WORDS = {
+    "chief", "controller", "director", "executive", "head", "lead", "manager",
+    "president", "principal", "senior", "sr", "treasurer", "vice", "vp",
+}
+
+
+def _title_words(value: str) -> set[str]:
+    return {word.rstrip("s") for word in re.findall(r"[a-z]+", str(value or "").lower()) if len(word) > 1}
+
+
+def _rank_occupations(role: str, occupations: list[dict]) -> list[dict]:
+    """Stable search order favoring word overlap without upgrading seniority."""
+    role_words = _title_words(role)
+    role_is_senior = bool(role_words & _SENIOR_TITLE_WORDS)
+
+    def rank(pair: tuple[int, dict]) -> tuple[int, int]:
+        index, occupation = pair
+        words = _title_words(occupation.get("title"))
+        senior_penalty = 2 if words & _SENIOR_TITLE_WORDS and not role_is_senior else 0
+        return (-(len(words & role_words) - senior_penalty), index)
+
+    return [occupation for _, occupation in sorted(enumerate(occupations), key=rank)]
 
 
 def facts_from_benchmark(benchmark: dict) -> dict:

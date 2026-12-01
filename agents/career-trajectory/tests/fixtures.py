@@ -290,10 +290,16 @@ def onet_default_responses():
     """Full v2 endpoint set, ordered so more specific fragments win."""
     return {
         "details/skills": _FakeResponse(onet_details_skills_payload()),
-        "details/tasks": _FakeResponse({"element": [{"name": "Analyze data sets"}, {"name": "Build models"}]}),
+        "details/tasks": _FakeResponse({"task": [{"title": "Analyze data sets"}, {"title": "Build models"}]}),
+        "details/technology_skills": _FakeResponse({"category": [{"example": [
+            {"title": "Python", "in_demand": True, "percentage": 41},
+            {"title": "TensorFlow", "hot_technology": True, "percentage": 18},
+            {"title": "A generic spreadsheet", "percentage": 6},
+        ]}]}),
         "summary/knowledge": _FakeResponse({"element": [{"name": "Mathematics and Statistics"}]}),
-        "summary/education": _FakeResponse({"education_level": [
-            {"name": "Bachelor's degree", "score": 70}, {"name": "Master's degree", "score": 30}]}),
+        "summary/education": _FakeResponse({"response": [
+            {"title": "Bachelor's degree", "percentage_of_respondents": 70},
+            {"title": "Master's degree", "percentage_of_respondents": 30}]}),
         "summary/outlook": _FakeResponse({"outlook": "growth",
                                           "growth_rate": {"category": "Much faster than average"}}),
         "/online/occupations/": _FakeResponse(onet_overview_payload()),

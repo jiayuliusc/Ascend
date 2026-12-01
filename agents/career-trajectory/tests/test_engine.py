@@ -46,6 +46,8 @@ def test_benchmark_full_success(monkeypatch):
     assert benchmark["core_skills"][0]["required_level"] >= 3
     assert benchmark["job_zone"] == 4
     assert benchmark["education"] == "Bachelor's degree"
+    assert benchmark["tasks"] == ["Analyze data sets", "Build models"]
+    assert benchmark["technologies"] == ["Python", "TensorFlow"]
     assert benchmark["retrieved_at"] and benchmark["source"]
     assert benchmark["unavailable_fields"] == []
     assert FakeOnetClient.calls[0].endswith("/online/search")
@@ -57,6 +59,36 @@ def test_benchmark_partial_failure_records_unavailable(monkeypatch):
     assert "core_skills" in benchmark["unavailable_fields"]
     assert benchmark["benchmark_quality"] < 1.0
     assert not benchmark["core_skills"]
+
+
+def test_benchmark_skips_sparse_search_match_without_borrowing_seniority(monkeypatch):
+    from fixtures import _FakeResponse, onet_details_skills_payload
+
+    responses = onet_default_responses()
+    responses["/online/search"] = _FakeResponse({"occupation": [
+        {"code": "15-0001.00", "title": "Software Engineering Analysts"},
+        {"code": "11-3021.00", "title": "Computer and Information Systems Managers"},
+        {"code": "15-1252.00", "title": "Software Developers"},
+    ]})
+
+    class SparseClient(FakeOnetClient):
+        def get(self, url, params=None, auth=None, headers=None):
+            type(self).calls.append(url)
+            if url.endswith("15-0001.00/details/skills"):
+                return _FakeResponse({"element": []})
+            if url.endswith("11-3021.00/details/skills"):
+                return _FakeResponse({"element": [{"name": "Management", "importance": 90}]})
+            if url.endswith("15-1252.00/details/skills"):
+                return _FakeResponse(onet_details_skills_payload())
+            return super().get(url, params=params, auth=auth, headers=headers)
+
+    FakeOnetClient.calls = []
+    FakeOnetClient.fail_on = set()
+    FakeOnetClient.responses = responses
+    benchmark = onet.OnetProvider(api_key="test-key", client_factory=SparseClient).benchmark("Software Engineer")
+    assert benchmark["onet_code"] == "15-1252.00"
+    assert "closest matched occupation with data" in benchmark["source_note"]
+    assert "Management" not in [skill["name"] for skill in benchmark["core_skills"]]
 
 
 def test_benchmark_total_failure_never_fabricates(monkeypatch):
@@ -219,6 +251,7 @@ def test_plan_generates_and_compares_options():
             trajectories.PATH_TYPE_INTERMEDIATE, trajectories.PATH_TYPE_RESKILL)
         assert path["roles"] and path["rationale"] and path["estimated_months"] >= 3
         assert path["waypoints"] and path["risks"] and path["confidence"] <= 0.95
+        assert any("application and interview" in w["outcome"].lower() for w in path["waypoints"])
         assert "guarantee" in " ".join(path["risks"]).lower()
 
 

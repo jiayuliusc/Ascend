@@ -60,6 +60,7 @@ def canonicalize_skills(skills: list[dict]) -> list[dict]:
             "support": skill.get("support"),
             "eligible": skill.get("eligible"),
             "total": skill.get("total"),
+            "source": skill.get("source"),
         }
         existing = by_key.get(key)
         if existing is None:

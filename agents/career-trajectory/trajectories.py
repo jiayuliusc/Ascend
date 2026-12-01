@@ -143,6 +143,19 @@ def _capability_waypoints(analysis: dict, path_type: str, months: int) -> list[d
         waypoints.append({"outcome": "Secure the stepping-stone role and perform in it for one review cycle",
                           "target_horizon": f"{months - 6}-{months} months" if months > 8 else "final stretch",
                           "success_criteria": ["Update evidence log with two outcomes from the new role"]})
+    # Skill evidence is necessary but not sufficient: every route must also
+    # prepare the actual transition. The Goal Planner maps this relative
+    # horizon onto the disclosed graduation deadline; it does not invent a
+    # company recruiting date that the user never supplied.
+    search_window = max(2, min(6, max(months // 3, 2)))
+    waypoints.append({
+        "outcome": "Run a target-role application and interview cycle",
+        "target_horizon": f"{max(0, months - search_window)}-{months} months",
+        "success_criteria": [
+            "Tailor and submit an evidence-backed application package",
+            "Complete two role-specific interview rehearsals and record feedback",
+        ],
+    })
     return waypoints
 
 

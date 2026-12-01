@@ -430,6 +430,61 @@ def apply_corrections(profile: dict, body: dict) -> tuple[dict, list[str]]:
 # =========================================================================== analysis
 
 
+def _merge_role_signals(benchmark: dict, alumni_benchmark: dict | None, limit: int = 14) -> dict:
+    """Blend traceable role signals without relabeling alumni data as O*NET.
+
+    O*NET remains the occupational source. Recurring alumni skills add a
+    company/role-specific sample, and O*NET in-demand technologies add only an
+    awareness-level requirement because posting prevalence is not proficiency.
+    """
+    if not benchmark.get("core_skills"):
+        if alumni_benchmark:
+            benchmark.update(
+                core_skills=[{**skill, "source": "alumni_observed"}
+                             for skill in alumni_benchmark["core_skills"]],
+                provider="alumni_observed",
+                source=alumni_benchmark["source"],
+                benchmark_profiles=alumni_benchmark["profiles"],
+            )
+            benchmark["unavailable_fields"] = [
+                field for field in benchmark.get("unavailable_fields") or [] if field != "core_skills"
+            ]
+        return benchmark
+
+    picked: list[dict] = []
+    seen: set[str] = set()
+
+    def add(skill: dict, source: str) -> None:
+        key = pf.normalize_skill(skill.get("name"))
+        if not key or key in seen or len(picked) >= limit:
+            return
+        seen.add(key)
+        picked.append({**skill, "source": source})
+
+    # The small observed sample is the most role/company-specific signal, but
+    # it never displaces the majority of the national occupational benchmark.
+    for skill in (alumni_benchmark or {}).get("core_skills") or []:
+        add(skill, "alumni_observed")
+        if len(picked) >= 4:
+            break
+    for skill in (benchmark.get("core_skills") or [])[:8]:
+        add(skill, "O*NET Web Services v2")
+    for item in (benchmark.get("technology_skills") or [])[:3]:
+        add({
+            "name": item.get("name"),
+            "importance": None,
+            "required_level": 1,
+            "support": item.get("percentage"),
+        }, "O*NET in-demand technology")
+
+    benchmark["core_skills"] = picked
+    if alumni_benchmark:
+        benchmark["source"] = f"{benchmark.get('source')}; {alumni_benchmark['source']}"
+        benchmark["benchmark_profiles"] = alumni_benchmark["profiles"]
+        benchmark["components"] = ["O*NET Web Services v2", "alumni_observed"]
+    return benchmark
+
+
 def get_benchmark(role: str, alumni: list[dict]) -> tuple[dict, list[str]]:
     warnings: list[str] = []
     try:
@@ -437,14 +492,7 @@ def get_benchmark(role: str, alumni: list[dict]) -> tuple[dict, list[str]]:
     except Exception:  # O*NET failures degrade to the alumni benchmark; never a 500
         benchmark = onet.EmptyBenchmark().benchmark(role)
         warnings.append("O*NET didn't answer, so the skill bar comes from alumni profiles only.")
-    if not benchmark.get("core_skills"):
-        extra = evidence.alumni_benchmark(role, alumni)
-        if extra:
-            benchmark["core_skills"] = extra["core_skills"]
-            benchmark["provider"] = "alumni_observed"
-            benchmark["source"] = extra["source"]
-            benchmark["benchmark_profiles"] = extra["profiles"]
-            benchmark["unavailable_fields"] = [f for f in benchmark.get("unavailable_fields") or [] if f != "core_skills"]
+    benchmark = _merge_role_signals(benchmark, evidence.alumni_benchmark(role, alumni))
     decision = benchmark_policy.evaluate_benchmark(benchmark)
     return decision["benchmark"], warnings
 
@@ -455,6 +503,27 @@ def _timing_sentence(meta: dict) -> str:
         return f" Not enough dated alumni histories for a timing estimate ({t['uncertainty']})."
     return (f" Across {t['n']} usable alumni histories, the median time from graduation to the role was "
             f"{t['median']:g} years ({t['uncertainty']}).")
+
+
+def _specific_route_reason(path: dict, analysis: dict) -> str:
+    """One evidence-specific sentence for the route, with no model call or invented facts."""
+    strengths = [str(item).split(" (")[0] for item in analysis.get("strengths") or [] if item][:2]
+    gaps = [str(item.get("skill")) for item in analysis.get("gaps") or [] if item.get("skill")][:2]
+    kind = path.get("type")
+    if kind == trajectories.PATH_TYPE_DIRECT:
+        if strengths:
+            return f" This route builds immediately on {', '.join(strengths)} while applications are underway."
+        return " This route is the shortest option, but the profile contains little verified skill evidence."
+    if kind == trajectories.PATH_TYPE_INTERMEDIATE and len(path.get("roles") or []) > 2:
+        step = path["roles"][1]
+        need = f" before addressing {', '.join(gaps)}" if gaps else " before the final transition"
+        return f" The {step} step creates role evidence{need}."
+    if gaps:
+        foundation = f"building on {', '.join(strengths)}, " if strengths else ""
+        return f" This route, {foundation}reserves focused work for {', '.join(gaps)} before the final transition."
+    if strengths:
+        return f" This route turns the existing evidence in {', '.join(strengths)} into a role-specific work sample."
+    return " This route starts with evidence-building because the current profile is too thin for a more specific claim."
 
 
 def trajectory_to_ui(path: dict, analysis: dict, assessments: list[dict], meta: dict, recommended_id: str,
@@ -472,7 +541,7 @@ def trajectory_to_ui(path: dict, analysis: dict, assessments: list[dict], meta: 
         "recommended": path["id"] == recommended_id,
         "skills": groups,
         "skillAssessments": assessments,
-        "evidence": (path.get("rationale") or "") + _timing_sentence(meta),
+        "evidence": (path.get("rationale") or "") + _specific_route_reason(path, analysis) + _timing_sentence(meta),
         "confidence": analysis.get("confidence"),
         "evidenceBasis": path.get("evidence_basis") or "role_benchmark",
         "support": path.get("support"),
