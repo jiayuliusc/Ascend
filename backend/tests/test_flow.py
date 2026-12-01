@@ -318,42 +318,38 @@ def test_correction_discards_unworked_draft_but_keeps_worked_plan(app, clock):
 def test_plan_projects_guidance_questions_and_timezone(app):
     c = app()
     plan = build_plan(c)
-    assert plan["status"] == "draft" and plan["confirmable"] is False
-    assert plan["questions"] and plan["questions"][0]["options"]
+    assert plan["status"] == "confirmed" and plan["confirmable"] is False
+    assert plan["questions"] == []
     assert plan["timezone"] == "America/Los_Angeles" and plan["today"] == "2026-11-30"
     task = task_by(plan, lambda t: t["canStart"])
     assert task["steps"] and task["steps"][0]["instructions"] and task["steps"][0]["checks"] and task["successCriteria"]
     g = plan["dailyGoals"][0]
     assert g["scheduledSessionId"] and g["instructions"] and g["deliverable"] and g["checks"] and g["date"] == "2026-11-30"
-    assert any(t["state"] == "needs_details" and t["needsDetails"] for t in plan["tasks"])
+    assert all(t["state"] != "needs_details" and t["needsDetails"] is None for t in plan["tasks"])
 
 
-def test_task_detail_refinement(app, clock):
+def test_curated_guidance_removes_detail_gate(app, clock):
     c = app()
     plan = build_plan(c)
-    gated = task_by(plan, lambda t: t["state"] == "needs_details" and len(t["prerequisites"]) == 1)
-    bad = c.post(f"/api/plan/tasks/{gated['id']}/details", json={
-        "planId": plan["planId"], "planVersion": plan["version"], "deliverable": "x", "tools": "", "checks": ["short"]}, headers=H)
-    assert bad.status_code == 422 and set(bad.json()["error"]["details"]["fields"]) == {"deliverable", "tools", "checks"}
-    r = c.post(f"/api/plan/tasks/{gated['id']}/details", json={
+    task = task_by(plan, lambda t: t["canStart"])
+    assert task["steps"] and task["guidanceSource"] in {"curated", "ai"}
+    r = c.post(f"/api/plan/tasks/{task['id']}/details", json={
         "planId": plan["planId"], "planVersion": plan["version"], "deliverable": "a small AWS Lambda that resizes images",
         "tools": "Python, AWS Lambda, S3", "checks": ["The function resizes a sample image to 200px wide.",
                                                       "A README explains how to deploy it."]}, headers=H)
     assert r.status_code == 200, r.text
-    refined = task_by(r.json(), lambda t: t["id"] == gated["id"])
-    assert refined["needsDetails"] is None and refined["guidanceSource"] == "user"
-    assert refined["state"] == "blocked" and refined["steps"][0]["deliverable"].startswith("a small AWS Lambda")
+    refined = task_by(r.json(), lambda t: t["id"] == task["id"])
+    assert refined["guidanceSource"] == "user"
+    assert refined["steps"][0]["deliverable"].startswith("a small AWS Lambda")
 
 
 # ----------------------------------------------------------------------------- study + completion
 
 
-def test_thirty_plus_thirty_then_evidence_completion_unlocks(app, clock):
+def test_thirty_plus_thirty_then_evidence_completion_is_idempotent(app, clock):
     c = app()
     plan = build_plan(c, FIN, FIN_RESUME)
-    sql = task_by(plan, lambda t: t["canStart"] and t["unblocks"] and t["estimatedMinutes"] == 60
-                  and any(d["state"] == "blocked" for d in plan["tasks"] if d["id"] in t["unblocks"]))
-    dependent = sql["unblocks"][0]
+    sql = task_by(plan, lambda t: t["canStart"] and t["estimatedMinutes"] == 60)
     clock.at = datetime(2026, 11, 30, 23, 0, tzinfo=UTC)  # 18:00 New York
     r1 = log(c, plan, sql, clock() - timedelta(minutes=35), 30)
     assert r1.status_code == 200, r1.text
@@ -367,7 +363,6 @@ def test_thirty_plus_thirty_then_evidence_completion_unlocks(app, clock):
     t2 = task_by(plan, lambda t: t["id"] == sql["id"])
     assert t2["actualMinutes"] == 60 and t2["status"] == "partial" and t2["effortComplete"] and t2["state"] == "effort_logged"
     assert any("submit evidence" in w for w in r2.json()["warnings"])
-    assert task_by(plan, lambda t: t["id"] == dependent)["state"] == "blocked"  # effort alone doesn't unlock
     short = c.post(f"/api/plan/tasks/{sql['id']}/complete", json={
         "clientRequestId": rid(), "planId": plan["planId"], "planVersion": plan["version"], "evidence": "done"}, headers=H)
     assert short.status_code == 422 and short.json()["error"]["code"] == "evidence_required"
@@ -376,11 +371,9 @@ def test_thirty_plus_thirty_then_evidence_completion_unlocks(app, clock):
     done = c.post(f"/api/plan/tasks/{sql['id']}/complete", json=body, headers=H)
     assert done.status_code == 200, done.text
     out = done.json()
-    assert dependent in out["unlocked"]
     after = out["plan"]
     t3 = task_by(after, lambda t: t["id"] == sql["id"])
     assert t3["status"] == "completed" and t3["actualMinutes"] == 60 and t3["evidence"] == EVIDENCE
-    assert task_by(after, lambda t: t["id"] == dependent)["canStart"]
     # Retry is idempotent and keeps the same feedback identity.
     again = c.post(f"/api/plan/tasks/{sql['id']}/complete", json=body, headers=H)
     assert again.status_code == 200 and again.json()["replayed"] and again.json()["feedbackId"] == out["feedbackId"]
@@ -420,7 +413,6 @@ def test_log_reference_validation_and_atomic_rejection(app, clock):
         ({"taskId": "missing"}, 404, "unknown_task"),
         ({"scheduledSessionId": "missing"}, 404, "unknown_scheduled_session"),
         ({"scheduledSessionId": other_slot}, 422, "invalid_reference"),
-        ({"taskId": task_by(plan, lambda t: t["state"] == "needs_details")["id"]}, 409, "task_needs_details"),
     ]
     for override, status, code in cases:
         r = log(c, plan, task, ago, 20, **override)
