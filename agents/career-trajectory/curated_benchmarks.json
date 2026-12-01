@@ -1,0 +1,50 @@
+[
+  {
+    "key": "google_swe",
+    "provider": "curated",
+    "label": "curated-google-swe-demo",
+    "role": "Software Engineer (Google demo track)",
+    "title": "Software Engineer",
+    "description": "Team-curated demo benchmark for the Google software-engineer track, aligned to publicly documented Google SWE hiring signals. NOT O*NET data: importance values are descriptive hiring-signal tags, not measured occupational importance.",
+    "core_skills": [
+      {"name": "Python", "importance": 90, "required_level": 4},
+      {"name": "Java", "importance": 85, "required_level": 4},
+      {"name": "C++", "importance": 85, "required_level": 3},
+      {"name": "Data Structures", "importance": 95, "required_level": 4},
+      {"name": "Algorithms", "importance": 95, "required_level": 4},
+      {"name": "Distributed Systems", "importance": 70, "required_level": 3},
+      {"name": "Git", "importance": 60, "required_level": 2},
+      {"name": "SQL", "importance": 55, "required_level": 2}
+    ],
+    "education": "Bachelor's degree in Computer Science or equivalent practical experience (typical)",
+    "job_zone": 4,
+    "related_titles": ["Software Engineer Intern", "Senior Software Engineer", "Site Reliability Engineer"],
+    "unavailable_fields": ["tasks", "outlook"],
+    "benchmark_quality": 0.7,
+    "source": "Team-curated demo benchmark (Google SWE track)"
+  },
+  {
+    "key": "finance_analyst",
+    "provider": "curated",
+    "label": "curated-finance-demo",
+    "role": "Investment Banking Analyst (finance demo track)",
+    "title": "Investment Banking Analyst",
+    "description": "Team-curated demo benchmark for the finance demo track (investment-banking analyst), aligned to commonly published analyst skill expectations. NOT O*NET data: importance values are descriptive hiring-signal tags, not measured occupational importance.",
+    "core_skills": [
+      {"name": "Financial modeling", "importance": 95, "required_level": 4},
+      {"name": "DCF analysis", "importance": 90, "required_level": 3},
+      {"name": "LBO modeling", "importance": 85, "required_level": 3},
+      {"name": "Trading comps", "importance": 85, "required_level": 3},
+      {"name": "Excel", "importance": 90, "required_level": 4},
+      {"name": "Financial Statement Analysis", "importance": 85, "required_level": 3},
+      {"name": "Pitch books", "importance": 70, "required_level": 2},
+      {"name": "Accounting", "importance": 65, "required_level": 2}
+    ],
+    "education": "Bachelor's degree in Finance, Economics or related field (typical)",
+    "job_zone": 4,
+    "related_titles": ["Investment Banking Summer Analyst", "Equity Research Analyst", "Corporate Finance Analyst"],
+    "unavailable_fields": ["tasks", "outlook"],
+    "benchmark_quality": 0.7,
+    "source": "Team-curated demo benchmark (finance track)"
+  }
+]

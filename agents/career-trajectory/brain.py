@@ -1,4 +1,4 @@
-"""Brain: a LangChain agent loop on the ASI:One chat completions API.
+"""Brain: a LangChain agent loop using OpenRouter for model inference.
 
 Stage-2 split of responsibilities: the deterministic engine (evidence,
 benchmark, scoring, trajectories) lives in ``career_profile`` / ``resume`` /
@@ -7,7 +7,7 @@ layer. Tools return JSON strings, never raise, and every number the model
 shows comes from a tool — the LLM narrates, it never computes scores.
 
 The agent is built lazily so importing this module never requires an API key
-(and tests never touch the real ASI:One API).
+(and tests never touch the real OpenRouter API).
 """
 
 import json
@@ -20,6 +20,7 @@ from langchain_core.messages import ToolMessage
 from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
 
+import benchmark_policy
 import career_profile as pf
 import onet
 import scoring
@@ -27,7 +28,8 @@ import trajectories
 
 load_dotenv()
 
-ASI_ONE_BASE_URL = "https://api.asi1.ai/v1"
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+DEFAULT_OPENROUTER_MODEL = "openai/gpt-5.2"
 
 _TODAY = date.today()
 
@@ -37,9 +39,11 @@ trajectory toward a target role. Flow:
 1. Call parse_history on any history or résumé text the user sends.
 2. Call lookup_occupation for the target role once known. If no target role is known, ask ONE
    short question and call no tools.
-3. Call analyze_readiness with the stored profile and benchmark JSON from the session context,
-   then plan_trajectories to get path options and show them.
-4. When the user picks an option, call choose_path. For "what if" questions call what_if.
+3. Call analyze_readiness with the stored profile and benchmark JSON from the session context.
+   If it returns state "insufficient_data", say plainly that the data cannot support scores,
+   never invent numbers, and offer the labeled curated demo benchmarks.
+4. Call plan_trajectories to get path options (pass stored alumni patterns when present), then
+   show them. When the user picks an option, call choose_path. For "what if" questions call what_if.
 All scores, gaps and paths come from tools: never invent or recompute numbers, never invent
 employers, titles, skills or dates. Surface conflicts and ask before assuming. Answer in 1-3
 short sentences."""
@@ -62,9 +66,7 @@ def _facts_from_profile(profile: dict) -> dict:
     roles = profile.get("experiences") or []
     durations = [d for r in roles if (d := pf.duration_years(r.get("start"), r.get("end"), as_of)) is not None]
     years = sum(durations)
-    current = next((r for r in roles if pf.is_present(r.get("end"))), None)
-    if current is None and roles:
-        current = max(roles, key=lambda r: pf.parse_month(r.get("end"), as_of) or (0, 0))
+    current = pf.latest_role(profile, as_of)
     skills = [s["name"] for s in profile.get("skills") or []]
     demonstrated = [s["name"] for s in profile.get("skills") or [] if s.get("tier") == "demonstrated"]
     progression = " -> ".join(r["title"] for r in roles if r.get("title")) or "not available"
@@ -127,12 +129,16 @@ def lookup_occupation(role: str) -> str:
     Input: a job title such as 'Data Scientist'."""
     benchmark = onet.provider().benchmark(role)
     if benchmark.get("provider") == "none":
+        curated = benchmark_policy.curated_keys()
         return json.dumps({
             "title": benchmark["title"],
             "facts": {"Benchmark source": "none - ONET_API_KEY not configured; analysis will use "
                                           "the role name only and lower confidence"},
             "benchmark": benchmark,
             "warning": "O*NET unavailable; proceeding without occupation data.",
+            "curated_available": curated,
+            "hint": ("analysis on this benchmark yields insufficient_data; ask the user "
+                     "whether to use a labeled curated demo benchmark"),
         })
     if benchmark.get("unavailable_fields") and not benchmark.get("onet_code"):
         return json.dumps({
@@ -145,6 +151,32 @@ def lookup_occupation(role: str) -> str:
         "title": benchmark["title"],
         "facts": onet.facts_from_benchmark(benchmark),
         "benchmark": benchmark,
+    })
+
+
+@tool
+def use_curated_benchmark(key: str) -> str:
+    """Load an explicitly labeled, team-curated demo benchmark for one of the demo
+    tracks. Use only when the user agrees or when O*NET/alumni evidence is too thin;
+    the benchmark is labeled curated and is NOT O*NET data (descriptive weights).
+    Input: a curated benchmark key such as 'google_swe' or 'finance_analyst'."""
+    loaded = benchmark_policy.load_curated_benchmark(str(key or "").strip())
+    if not loaded:
+        return json.dumps({
+            "error": (f"unknown curated benchmark '{key}'; available keys: "
+                      f"{', '.join(benchmark_policy.curated_keys()) or 'none'}."),
+        })
+    decision = benchmark_policy.evaluate_benchmark(loaded)
+    if decision["state"] != benchmark_policy.DECISION_READY:
+        return json.dumps({"error": "the requested curated benchmark failed its own "
+                                    f"policy check: {decision['reasons']}"})
+    return json.dumps({
+        "title": loaded.get("title") or loaded.get("role"),
+        "facts": onet.facts_from_benchmark(loaded),
+        "benchmark": loaded,
+        "state": decision["state"],
+        "confidence_reasons": decision["confidence_reasons"],
+        "warning": "curated demo benchmark (labeled); descriptive weights, not O*NET importance",
     })
 
 
@@ -193,6 +225,27 @@ def analyze_readiness(profile_json: str, benchmark_json: str, resume_json: str =
         }, "message": "target role missing"})
     if not benchmark or not benchmark.get("role"):
         benchmark = onet.EmptyBenchmark().benchmark(target)
+    decision = benchmark_policy.evaluate_benchmark(benchmark, profile)
+    if decision["state"] == benchmark_policy.DECISION_INSUFFICIENT:
+        curated = benchmark_policy.curated_keys()
+        return json.dumps({
+            "state": benchmark_policy.DECISION_INSUFFICIENT,
+            "title": f"Readiness for {target}",
+            "facts": {
+                "Target role": target,
+                "Benchmark status": "insufficient data - no scores or routes produced",
+                "Reasons": "; ".join(decision["reasons"][:3]) or "unknown benchmark",
+            },
+            "reasons": decision["reasons"],
+            "confidence_reasons": decision["confidence_reasons"],
+            "benchmark": benchmark,
+            "profile": profile,
+            "target_role": target,
+            "curated_available": curated,
+            "message": ("No scores were produced because the benchmark cannot support "
+                        "scoring. Ask the user whether to use an explicitly labeled "
+                        f"curated demo benchmark ({', '.join(curated) or 'none configured'})."),
+        })
     analysis = scoring.analyze(profile, benchmark, as_of=_TODAY)
     _, facts = _facts_from_profile(profile)
     return json.dumps({
@@ -206,22 +259,41 @@ def analyze_readiness(profile_json: str, benchmark_json: str, resume_json: str =
 
 
 @tool
-def plan_trajectories(analysis_json: str, profile_json: str, benchmark_json: str) -> str:
-    """Generate 2-3 credible trajectory options (direct, skill-bridge, intermediate-role,
-    longer reskilling), compare them, and recommend one. Each option carries waypoints,
-    rationale, estimated horizon, risks, constraint fit and confidence.
-    Input: the stored analysis, profile and benchmark JSON from session context."""
+def plan_trajectories(analysis_json: str, profile_json: str, benchmark_json: str,
+                      alumni_patterns_json: str = "") -> str:
+    """Generate up to three credible trajectory options (alumni-observed route when
+    verified alumni patterns are supplied, then direct / skill-bridge / intermediate /
+    reskilling), compare them, and recommend one. Each option carries waypoints,
+    rationale, estimated horizon, evidence basis, risks, constraint fit and confidence.
+    Returns state "insufficient_data" with reasons when the benchmark cannot support
+    routes - never invented options.
+    Input: the stored analysis, profile and benchmark JSON from session context, and
+    optionally stored alumni pattern JSON (from verified alumni histories)."""
     data = _loads(analysis_json, {})
     profile = _loads(profile_json, {})
     benchmark = _loads(benchmark_json, {})
+    alumni_patterns = _loads(alumni_patterns_json, None)
     if not data.get("readiness_score") and not data.get("target_role"):
         return json.dumps({"error": "run analyze_readiness first; pass its analysis JSON here."})
-    plan_data = trajectories.plan(profile, data, benchmark)
+    plan_data = trajectories.plan(profile, data, benchmark, alumni_patterns=alumni_patterns)
+    if plan_data.get("state") == benchmark_policy.DECISION_INSUFFICIENT:
+        return json.dumps({
+            "title": plan_data.get("title"),
+            "state": plan_data["state"],
+            "reasons": plan_data.get("reasons") or [],
+            "facts": {"Routes": "none produced - benchmark cannot support routes"},
+            "warning": "no routes were generated; do not present options to the user",
+        })
     options = []
     for path in plan_data["paths"]:
         fit = path.get("constraint_fit") or {}
-        subtitle = f"{path['type'].replace('_', ' ')} - about {path['estimated_months']} months, " \
-                   f"confidence {path['confidence']:.0%}"
+        if path.get("evidence_basis") == "alumni_observed":
+            support = path.get("support") or {}
+            subtitle = f"observed in {support.get('count', '?')} tracked alumni, " \
+                       f"about {path['estimated_months']} months"
+        else:
+            subtitle = f"{path['type'].replace('_', ' ')} - about {path['estimated_months']} months, " \
+                       f"confidence {path['confidence']:.0%}"
         if fit.get("timeline_ok") is False:
             subtitle += " (longer than your timeline)"
         options.append({
@@ -229,6 +301,14 @@ def plan_trajectories(analysis_json: str, profile_json: str, benchmark_json: str
             "title": path["title"],
             "summary": subtitle[:200],
             "skill_gaps": path.get("required_skills", [])[:5],
+        })
+    if not plan_data["paths"]:
+        return json.dumps({
+            "title": plan_data.get("title"),
+            "state": benchmark_policy.DECISION_INSUFFICIENT,
+            "reasons": ["no route archetype is supported by the available evidence"],
+            "facts": {"Routes": "none produced - no grounded stepping stone available"},
+            "warning": "no routes were generated; do not present options to the user",
         })
     return json.dumps({
         "title": plan_data["title"],
@@ -309,16 +389,20 @@ def _get_agent():
     global _agent
     if _agent is None:
         llm = ChatOpenAI(
-            base_url=ASI_ONE_BASE_URL,
-            api_key=os.environ["ASI_ONE_API_KEY"],
-            model=os.getenv("ASI_ONE_MODEL", "asi1"),
+            base_url=OPENROUTER_BASE_URL,
+            api_key=os.environ["OPENROUTER_API_KEY"],
+            model=os.getenv("OPENROUTER_MODEL", DEFAULT_OPENROUTER_MODEL),
             temperature=0,
             timeout=30,
+            default_headers={
+                "HTTP-Referer": os.getenv("OPENROUTER_SITE_URL", "https://github.com/jiayuliusc/Ascend"),
+                "X-Title": "Ascend PathFinder",
+            },
         )
         _agent = create_agent(
             llm,
-            tools=[parse_history, lookup_occupation, analyze_readiness, plan_trajectories,
-                   choose_path, what_if],
+            tools=[parse_history, lookup_occupation, use_curated_benchmark, analyze_readiness,
+                   plan_trajectories, choose_path, what_if],
             system_prompt=SYSTEM_PROMPT,
         )
     return _agent

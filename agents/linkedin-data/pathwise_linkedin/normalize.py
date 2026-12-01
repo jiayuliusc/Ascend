@@ -121,6 +121,12 @@ def is_internship(title: str | None, employment_type: str | None = None) -> bool
     return bool(INTERN_PAT.search(title or "")) or "intern" in (employment_type or "").lower()
 
 
+def cohort_for(canonical_role: str) -> str:
+    """"internship" when the target itself is an internship ("SWE Intern", "Summer Analyst"), else
+    "full_time". Current interns never count toward a full-time cohort; their internships stay as history."""
+    return "internship" if INTERN_PAT.search(canonical_role or "") else "full_time"
+
+
 # --------------------------------------------------------------------------------------------
 # Companies
 # --------------------------------------------------------------------------------------------
@@ -145,6 +151,8 @@ COMPANY_SLUGS: dict[str, list[str]] = {
     "amazon": ["amazon", "amazon-web-services"],
     "microsoft": ["microsoft", "linkedin", "github"],
     "apple": ["apple"],
+    # Curated for the finance demo track (resolve = 3 credits instead of an 8-credit organization search).
+    "goldman sachs": ["goldman-sachs"],
 }
 
 _CORP_SUFFIX = re.compile(r"\b(inc|llc|ltd|corp|corporation|co|company|plc|gmbh)\b\.?")

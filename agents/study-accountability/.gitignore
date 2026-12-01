@@ -1,0 +1,3 @@
+# uAgents storage: each student's StudyCoach state (plans, logged sessions). Never commit.
+*_data.json
+.env

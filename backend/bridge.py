@@ -1,16 +1,17 @@
 """Glue between the Ascend UI and the agent cores.
 
-Each agent ships a deterministic core plus a uAgents/ASI:One chat wrapper. This module calls
+Each agent ships a deterministic core plus a chat wrapper. This module calls
 the cores in-process (no mailbox, no LLM keys) and projects their output into the HTTP shapes
 documented in CONTRACTS.md §5 ("Ascend HTTP API"):
 
     LinkedIn data (pathwise_linkedin)  -> alumni search result (+ status, stats, warnings)
     PathFinder (career-trajectory)     -> profile review, route options, skill assessments
     GoalPlanner (goal-planning)        -> plan, tasks, sessions; study feedback (study-feedback-1.0)
+    StudyCoach (study-accountability)  -> accountability insights over the plan and study log
 
-There is no Study & Accountability agent in the repo, so this module records study sessions,
-computes progress and reports effort/completion to GoalPlanner through its public
-`process_feedback` operation (the StudyCoach contract).
+The bridge remains the transactional source of truth for timers, logs and GoalPlanner feedback.
+StudyCoach consumes the same persisted plan and logs to produce its independent accountability
+view, so restarts and retries cannot split state between two stores.
 
 State: one `UserSession` per browser (`X-Session-Id`). Every mutation runs on a copy and is
 committed atomically to SQLite (`store.py`) and memory together, or not at all.
@@ -33,11 +34,13 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 AGENTS = Path(__file__).resolve().parent.parent / "agents"
-for sub in ("linkedin-data", "career-trajectory", "goal-planning/src"):
+for sub in ("linkedin-data", "career-trajectory", "goal-planning/src", "study-accountability/src"):
     path = str(AGENTS / sub)
     if path not in sys.path:
         sys.path.insert(0, path)
 
+import alumni_patterns as alumni_pattern_policy  # noqa: E402
+import benchmark_policy  # noqa: E402
 import career_profile as pf  # noqa: E402  (PathFinder)
 import onet  # noqa: E402
 import resume as resume_mod  # noqa: E402
@@ -46,6 +49,11 @@ import trajectories  # noqa: E402
 from goal_planning.schemas import CareerPlan, SessionState  # noqa: E402
 from goal_planning.service import PlanningService  # noqa: E402
 from pathwise_linkedin import Config, SearchOptions, find_usc_alumni, make_client  # noqa: E402
+
+try:
+    from study_coach import StudyCoach  # noqa: E402
+except ImportError:  # pragma: no cover - supports partial source distributions
+    StudyCoach = None  # type: ignore[assignment,misc]
 
 import evidence  # noqa: E402
 from demo_client import DemoMockClient  # noqa: E402
@@ -82,11 +90,14 @@ AVAILABILITY = {
 }
 
 PATH_LABELS = {
+    "alumni_observed_transition": "observed alumni route",
     "direct_transition": "direct route",
     "skill_bridge_transition": "skill-bridge route",
     "intermediate_role_transition": "stepping-stone route",
     "longer_reskilling_path": "reskilling route",
 }
+
+PATHFINDER_ENGINE_VERSION = 2
 
 MAX_LOG_MINUTES = 600
 MAX_BACKDATE = timedelta(days=14)
@@ -103,6 +114,14 @@ def _year(value) -> int | None:
         return int(str(value)[:4])
     except (TypeError, ValueError):
         return None
+
+
+def graduation_deadline(value) -> date | None:
+    """Return the demo's disclosed mid-May graduation deadline."""
+    year = _year(value)
+    if year is None or not 2000 <= year <= 2200:
+        return None
+    return date(year, 5, 15)
 
 
 def _zone(name: str | None) -> str:
@@ -170,21 +189,20 @@ def search_alumni(role: str, company: str) -> dict:
         query = f"{role} at {company}"
         result = find_usc_alumni(query, role=role, company=company, client=client)
         result["scope"] = "usc"
-        blocked = any(
-            error.get("code") in {"unauthorized", "insufficient_credits", "payment_history_required"}
-            for error in result.get("errors") or []
-        )
+        blocked = any(error.get("blocking") for error in result.get("errors") or [])
         fallback_on = os.environ.get("PATHWISE_COMPANY_FALLBACK", "1").strip().lower() not in {
             "0", "false", "no", "off"
         }
-        if result.get("alumni") or blocked or not fallback_on:
+        if result.get("alumni") or result.get("status") != "empty" or blocked or not fallback_on:
             return result
+        spent = int(((result.get("stats") or {}).get("credits") or {}).get("actual_spend") or 0)
+        remaining = max(0, cfg.max_credits_per_run - spent)
         wide = find_usc_alumni(
             query,
             role=role,
             company=company,
             client=client,
-            options=SearchOptions(school_filter=False),
+            options=SearchOptions(school_filter=False, max_credits=remaining),
         )
         if not wide.get("alumni"):
             return result
@@ -447,6 +465,61 @@ def apply_corrections(profile: dict, body: dict) -> tuple[dict, list[str]]:
 # =========================================================================== analysis
 
 
+def _merge_role_signals(benchmark: dict, alumni_benchmark: dict | None, limit: int = 14) -> dict:
+    """Blend traceable role signals without relabeling alumni data as O*NET.
+
+    O*NET remains the occupational source. Recurring alumni skills add a
+    company/role-specific sample, and O*NET in-demand technologies add only an
+    awareness-level requirement because posting prevalence is not proficiency.
+    """
+    if not benchmark.get("core_skills"):
+        if alumni_benchmark:
+            benchmark.update(
+                core_skills=[{**skill, "source": "alumni_observed"}
+                             for skill in alumni_benchmark["core_skills"]],
+                provider="alumni_observed",
+                source=alumni_benchmark["source"],
+                benchmark_profiles=alumni_benchmark["profiles"],
+            )
+            benchmark["unavailable_fields"] = [
+                field for field in benchmark.get("unavailable_fields") or [] if field != "core_skills"
+            ]
+        return benchmark
+
+    picked: list[dict] = []
+    seen: set[str] = set()
+
+    def add(skill: dict, source: str) -> None:
+        key = pf.normalize_skill(skill.get("name"))
+        if not key or key in seen or len(picked) >= limit:
+            return
+        seen.add(key)
+        picked.append({**skill, "source": source})
+
+    # The small observed sample is the most role/company-specific signal, but
+    # it never displaces the majority of the national occupational benchmark.
+    for skill in (alumni_benchmark or {}).get("core_skills") or []:
+        add(skill, "alumni_observed")
+        if len(picked) >= 4:
+            break
+    for skill in (benchmark.get("core_skills") or [])[:8]:
+        add(skill, "O*NET Web Services v2")
+    for item in (benchmark.get("technology_skills") or [])[:3]:
+        add({
+            "name": item.get("name"),
+            "importance": None,
+            "required_level": 1,
+            "prevalence": item.get("percentage"),
+        }, "O*NET in-demand technology")
+
+    benchmark["core_skills"] = picked
+    if alumni_benchmark:
+        benchmark["source"] = f"{benchmark.get('source')}; {alumni_benchmark['source']}"
+        benchmark["benchmark_profiles"] = alumni_benchmark["profiles"]
+        benchmark["components"] = ["O*NET Web Services v2", "alumni_observed"]
+    return benchmark
+
+
 def get_benchmark(role: str, alumni: list[dict]) -> tuple[dict, list[str]]:
     warnings: list[str] = []
     try:
@@ -454,15 +527,9 @@ def get_benchmark(role: str, alumni: list[dict]) -> tuple[dict, list[str]]:
     except Exception:  # O*NET failures degrade to the alumni benchmark; never a 500
         benchmark = onet.EmptyBenchmark().benchmark(role)
         warnings.append("O*NET didn't answer, so the skill bar comes from alumni profiles only.")
-    if not benchmark.get("core_skills"):
-        extra = evidence.alumni_benchmark(role, alumni)
-        if extra:
-            benchmark["core_skills"] = extra["core_skills"]
-            benchmark["provider"] = "alumni"
-            benchmark["source"] = extra["source"]
-            benchmark["benchmark_profiles"] = extra["profiles"]
-            benchmark["unavailable_fields"] = [f for f in benchmark.get("unavailable_fields") or [] if f != "core_skills"]
-    return benchmark, warnings
+    benchmark = _merge_role_signals(benchmark, evidence.alumni_benchmark(role, alumni))
+    decision = benchmark_policy.evaluate_benchmark(benchmark)
+    return decision["benchmark"], warnings
 
 
 def _timing_sentence(meta: dict) -> str:
@@ -473,22 +540,46 @@ def _timing_sentence(meta: dict) -> str:
             f"{t['median']:g} years ({t['uncertainty']}).")
 
 
+def _specific_route_reason(path: dict, analysis: dict) -> str:
+    """One evidence-specific sentence for the route, with no model call or invented facts."""
+    strengths = [str(item).split(" (")[0] for item in analysis.get("strengths") or [] if item][:2]
+    gaps = [str(item.get("skill")) for item in analysis.get("gaps") or [] if item.get("skill")][:2]
+    kind = path.get("type")
+    if kind == trajectories.PATH_TYPE_DIRECT:
+        if strengths:
+            return f" This route builds immediately on {', '.join(strengths)} while applications are underway."
+        return " This route is the shortest option, but the profile contains little verified skill evidence."
+    if kind == trajectories.PATH_TYPE_INTERMEDIATE and len(path.get("roles") or []) > 2:
+        step = path["roles"][1]
+        need = f" before addressing {', '.join(gaps)}" if gaps else " before the final transition"
+        return f" The {step} step creates role evidence{need}."
+    if gaps:
+        foundation = f"building on {', '.join(strengths)}, " if strengths else ""
+        return f" This route, {foundation}reserves focused work for {', '.join(gaps)} before the final transition."
+    if strengths:
+        return f" This route turns the existing evidence in {', '.join(strengths)} into a role-specific work sample."
+    return " This route starts with evidence-building because the current profile is too thin for a more specific claim."
+
+
 def trajectory_to_ui(path: dict, analysis: dict, assessments: list[dict], meta: dict, recommended_id: str,
-                     confirmable: bool) -> dict:
+                     confirmable: bool, route_score: int | None = None) -> dict:
     groups = evidence.grouped(assessments)
     return {
         "id": path["id"],
         "title": PATH_LABELS.get(path.get("type"), path.get("type", "route").replace("_", " ")),
         "roles": [r.lower() for r in path.get("roles") or []],
         "readiness": analysis.get("readiness_score", 0),
+        "routeScore": route_score,
         "alumniCount": meta["totalProfiles"],
         "usableProfiles": meta["usableProfiles"],
         "estimatedMonths": path.get("estimated_months"),
         "recommended": path["id"] == recommended_id,
         "skills": groups,
         "skillAssessments": assessments,
-        "evidence": (path.get("rationale") or "") + _timing_sentence(meta),
+        "evidence": (path.get("rationale") or "") + _specific_route_reason(path, analysis) + _timing_sentence(meta),
         "confidence": analysis.get("confidence"),
+        "evidenceBasis": path.get("evidence_basis") or "role_benchmark",
+        "support": path.get("support"),
         "confirmable": confirmable,
     }
 
@@ -626,6 +717,19 @@ def plan_to_ui(s: "UserSession", today: date, now_minute: int) -> dict:
 # =========================================================================== session state
 
 
+def _snapshot_profile(profile: dict | None) -> dict | None:
+    """Return the structured profile without raw résumé bullet text."""
+    if profile is None:
+        return None
+    clean = json.loads(json.dumps(profile, default=str))
+    for role in clean.get("experiences") or []:
+        for achievement in role.get("achievements") or []:
+            achievement["text"] = (
+                "quantified achievement recorded" if achievement.get("quantified") else "achievement recorded"
+            )
+    return clean
+
+
 @dataclass
 class UserSession:
     profile: dict | None = None
@@ -639,7 +743,9 @@ class UserSession:
     benchmark_warnings: list = field(default_factory=list)
     analysis: dict | None = None
     plan_options: dict | None = None
+    alumni_patterns: dict | None = None
     analysis_profile_version: int | None = None
+    analysis_engine_version: int | None = None
     planner: SessionState | None = None
     plan_meta: dict | None = None
     plan_notes: list = field(default_factory=list)
@@ -660,6 +766,7 @@ class UserSession:
 
     def to_json(self) -> dict:
         data = {k: getattr(self, k) for k in self.__dataclass_fields__ if k != "planner"}
+        data["profile"] = _snapshot_profile(self.profile)
         data["planner"] = self.planner.model_dump(mode="json") if self.planner else None
         data.pop("revision")
         return json.loads(json.dumps(data, default=str))
@@ -754,6 +861,7 @@ class Bridge:
             "socialfetch_configured": bool(os.environ.get("SOCIALFETCH_API_KEY", "").strip()),
             "live": mode == "live",
             "persistence": self.store.enabled,
+            "study_engine": "study-coach" if StudyCoach is not None else "built-in",
             "demo_school": DEMO_SCHOOL,
             "contract": "ascend-http-1.1",
         }
@@ -793,8 +901,8 @@ class Bridge:
                     "warnings": [safe_text(w) for w in result.get("warnings") or []],
                     "errors": errors, "alumni": alumni,
                 }
-                s.analysis = s.plan_options = s.benchmark = None
-                s.analysis_profile_version = None
+                s.analysis = s.plan_options = s.benchmark = s.alumni_patterns = None
+                s.analysis_profile_version = s.analysis_engine_version = None
                 return {**self._alumni_payload(s), "profile": profile_review(s), "profileWarnings": warnings,
                         "warnings": warnings + s.search["warnings"]}
 
@@ -812,7 +920,10 @@ class Bridge:
                       "excluded": (search.get("stats") or {}).get("excluded") or {},
                       "creditsUsed": (search.get("stats") or {}).get("credits_used", 0)},
             "query": search.get("query") or {},
-            "canAnalyze": search.get("status") not in (None, "empty"),
+            # Alumni and occupational evidence are independent.  An empty
+            # alumni search can still produce role-based routes when O*NET is
+            # usable; the trajectories endpoint owns the final policy gate.
+            "canAnalyze": s.profile is not None and bool(s.form.get("targetRole")),
         }
 
     def alumni(self, sid: str) -> dict:
@@ -844,8 +955,8 @@ class Bridge:
             if not s.profile.get("skills"):
                 s.profile_warnings.append("no skills on file yet; every benchmark skill will count as unknown.")
             # Invalidate everything derived from the old profile.
-            s.analysis = s.plan_options = s.benchmark = None
-            s.analysis_profile_version = None
+            s.analysis = s.plan_options = s.benchmark = s.alumni_patterns = None
+            s.analysis_profile_version = s.analysis_engine_version = None
             if s.plan and not _has_work(s):
                 self._archive_plan(s, "profile corrected before any work was logged")
             return profile_review(s)
@@ -855,18 +966,34 @@ class Bridge:
     def _ensure_analysis(self, s: UserSession) -> None:
         if s.profile is None:
             raise ApiError(409, "no_profile", "start with your profile so pathfinder has evidence to compare.")
-        if s.search is None or s.search.get("status") == "empty":
-            raise ApiError(409, "insufficient_alumni",
-                           "no matching USC alumni were found, so there's no alumni evidence to compare against. "
-                           "try a broader role or another company.")
-        if s.analysis and s.analysis_profile_version == s.profile_version:
+        if s.search is None:
+            raise ApiError(409, "no_search", "start with your profile and target role first.")
+        if (s.analysis and s.analysis_profile_version == s.profile_version
+                and s.analysis_engine_version == PATHFINDER_ENGINE_VERSION):
             return
         _, today, _ = self._local(s)
         benchmark, warnings = get_benchmark(s.form.get("targetRole", ""), s.alumni)
-        s.analysis = scoring.analyze(s.profile, benchmark, as_of=today)
-        s.plan_options = trajectories.plan(s.profile, s.analysis, benchmark)
+        decision = benchmark_policy.evaluate_benchmark(benchmark, s.profile)
+        s.alumni_patterns = alumni_pattern_policy.extract_patterns(
+            s.alumni, target_role=s.form.get("targetRole", ""), as_of=today
+        )
+        if decision["state"] == benchmark_policy.DECISION_INSUFFICIENT:
+            s.analysis = {
+                "state": benchmark_policy.DECISION_INSUFFICIENT,
+                "target_role": s.form.get("targetRole", ""),
+                "reasons": decision["reasons"],
+                "warnings": [],
+            }
+        else:
+            benchmark = decision["benchmark"]
+            s.analysis = scoring.analyze(s.profile, benchmark, as_of=today)
+            s.analysis["state"] = benchmark_policy.DECISION_READY
+        s.plan_options = trajectories.plan(
+            s.profile, s.analysis, benchmark, alumni_patterns=s.alumni_patterns
+        )
         s.benchmark, s.benchmark_warnings = benchmark, warnings
         s.analysis_profile_version = s.profile_version
+        s.analysis_engine_version = PATHFINDER_ENGINE_VERSION
 
     def _evidence_meta(self, s: UserSession) -> dict:
         meta = evidence.pattern_summary(s.alumni)
@@ -879,13 +1006,13 @@ class Bridge:
             "confidence": (s.analysis or {}).get("confidence"),
             "confidenceNote": "evidence quality from your profile and the benchmark, not a probability of getting the role.",
             "linkedinSource": (s.search or {}).get("source"),
+            "alumniPatterns": s.alumni_patterns,
         }
 
     def _confirm_block(self, s: UserSession) -> str | None:
-        if not (s.benchmark or {}).get("core_skills"):
-            usable = evidence.pattern_summary(s.alumni)["usableProfiles"]
-            return (f"only {usable} usable alumni profile{'s' if usable != 1 else ''} and no O*NET benchmark, "
-                    "so there's no supported skill bar to plan against. try a broader search.")
+        if (s.plan_options or {}).get("state") == benchmark_policy.DECISION_INSUFFICIENT:
+            reasons = (s.plan_options or {}).get("reasons") or ["the target-role benchmark is not usable"]
+            return "; ".join(reasons[:3])
         return None
 
     def trajectories(self, sid: str) -> dict:
@@ -893,16 +1020,36 @@ class Bridge:
             self._ensure_analysis(s)
             meta = self._evidence_meta(s)
             block = self._confirm_block(s)
+            if block:
+                return {
+                    "trajectories": [],
+                    "benchmark": meta["benchmarkSource"],
+                    "disclaimer": s.plan_options.get("disclaimer"),
+                    "status": "insufficient_data",
+                    "readiness": None,
+                    "confirmable": False,
+                    "blockReason": block,
+                    "evidence": meta,
+                    "warnings": list(s.benchmark_warnings),
+                    "clarifyingQuestions": [],
+                    "profileVersion": s.profile_version,
+                    "currentPlan": None,
+                }
             assessments = evidence.skill_assessments(s.profile, s.analysis, s.benchmark)
             rec = s.plan_options["recommended_id"]
             options = sorted(s.plan_options["paths"], key=lambda p: p["id"] != rec)
+            route_scores = {row["id"]: row["composite"] for row in s.plan_options.get("comparison") or []}
             return {
-                "trajectories": [trajectory_to_ui(p, s.analysis, assessments, meta, rec, block is None) for p in options],
+                "trajectories": [
+                    trajectory_to_ui(p, s.analysis, assessments, meta, rec, True, route_scores.get(p["id"]))
+                    for p in options
+                ],
                 "benchmark": meta["benchmarkSource"],
                 "disclaimer": s.plan_options.get("disclaimer"),
-                "status": "ready" if block is None else "insufficient_data",
-                "confirmable": block is None,
-                "blockReason": block,
+                "status": "ready",
+                "readiness": s.analysis.get("readiness_score"),
+                "confirmable": True,
+                "blockReason": None,
                 "evidence": meta,
                 "warnings": list(s.benchmark_warnings) + [safe_text(w) for w in (s.analysis or {}).get("warnings") or []],
                 "clarifyingQuestions": list((s.analysis or {}).get("clarifying_questions") or []),
@@ -949,11 +1096,11 @@ class Bridge:
             if timezone and s.profile is None:
                 s.timezone = _zone(timezone)
             self._ensure_analysis(s)
-            if path_id not in {p["id"] for p in s.plan_options["paths"]}:
-                raise ApiError(409, "unknown_path", "that path isn't one of pathfinder's options anymore — reload the paths.")
             block = self._confirm_block(s)
             if block:
                 raise ApiError(409, "insufficient_evidence", block)
+            if path_id not in {p["id"] for p in s.plan_options["paths"]}:
+                raise ApiError(409, "unknown_path", "that path isn't one of pathfinder's options anymore — reload the paths.")
             meta = s.plan_meta or {}
             if (s.plan and meta.get("pathId") == path_id and meta.get("profileVersion") == s.profile_version
                     and meta.get("targetRole") == s.form.get("targetRole")):
@@ -966,12 +1113,21 @@ class Bridge:
                                details={"currentPlanId": s.plan.id, "currentPathId": meta.get("pathId")})
             selection = trajectories.select(s.plan_options, s.analysis, path_id)
             payload = trajectories.build_payload(s.profile, s.analysis, selection)
+            # The core trajectory id is intentionally deterministic.  A
+            # reviewed profile correction is a new planning input, so include
+            # the backend's evidence revision to keep archived/new plan ids
+            # distinct while preserving anonymous identity.
+            payload["trajectory_id"] = f"{payload['trajectory_id']}-v{s.profile_version}"
             errors = trajectories.validate_payload(payload)
             if errors:
                 raise ApiError(422, "handoff_invalid", "pathfinder's handoff didn't validate: " + "; ".join(errors[:3]))
             if s.plan:
                 self._archive_plan(s, "replaced by a new route" if meta.get("pathId") != path_id else "rebuilt after profile changes")
             constraints = dict(DEFAULT_CONSTRAINTS, timezone=s.timezone)
+            deadline = graduation_deadline(s.form.get("graduationYear"))
+            _, today, _ = self._local(s)
+            if deadline and deadline > today:
+                constraints["target_deadline"] = deadline.isoformat()
             s.planner = None
             service = self._service(s)
             _ok(service.execute("ingest_trajectory", raw=trajectories.dumps(payload)))
@@ -1465,7 +1621,7 @@ class Bridge:
                 "percent": round(100 * (due_minutes - overdue_minutes) / due_minutes) if due_minutes else None,
                 "note": "counts only work linked to scheduled plan tasks; free study is tracked separately.",
             }
-            return {
+            result = {
                 "weeklyHours": round(sum(daily), 1), "streak": streak, "dailyHours": [round(h, 2) for h in daily],
                 "sessions": [_log_ui(log, s) for log in s.logs],
                 "nudge": self._nudge(s, week_overdue, overdue),
@@ -1473,6 +1629,30 @@ class Bridge:
                 "adherence": adherence, "freeMinutesThisWeek": free_week, "linkedMinutesThisWeek": linked_week,
                 "timer": self._timer_view(s),
             }
+            if StudyCoach is not None:
+                result["insights"] = self._study_insights(s, today, local.hour * 60 + local.minute)
+            return result
+
+    def _study_insights(self, s: UserSession, today: date, now_minute: int) -> dict:
+        """Project persisted backend state into StudyCoach without creating a second source of truth."""
+        coach = StudyCoach()
+        if s.plan:
+            coach.sync_plan(s.plan.model_dump(mode="json"), require_confirmed=False)
+            task_ids = {task.id for task in s.plan.tasks}
+        else:
+            task_ids = set()
+        for item in reversed(s.logs):
+            task_id = item.get("taskId") if item.get("taskId") in task_ids else None
+            record = coach.log_session(
+                goal=item.get("goal") or "free study",
+                minutes=int(item.get("duration") or 0),
+                today=date.fromisoformat(item["localDate"]),
+                task_id=task_id,
+                notes=item.get("notes") or "",
+                source="ui",
+            )
+            record.reflected = True
+        return coach.insights(today, now_minute) | {"engine": "study-coach"}
 
     def _nudge(self, s: UserSession, week_overdue: list[dict], overdue: list[dict]) -> dict | None:
         if not s.plan:
@@ -1550,4 +1730,3 @@ def _planner_error_fields(message: str) -> dict:
 def _friendly_planner_error(message: str) -> str:
     first = safe_text(message, 400).split(";")[0].strip()
     return f"the planner couldn't use those details: {first[:1].lower() + first[1:] if first else 'unknown reason'}."
-

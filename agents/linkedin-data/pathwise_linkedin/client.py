@@ -1,40 +1,52 @@
 """SocialFetch adapter.
 
-Two implementations share one interface so the rest of the pipeline never knows which it is talking to:
+Three implementations share one interface so the rest of the pipeline never knows which it is talking to:
 
 * ``SocialFetchClient``: real HTTP calls to https://api.socialfetch.dev (spends credits).
-* ``MockSocialFetchClient``: serves fake profiles from ``fixtures/`` (free, offline, no key).
+* ``CacheOnlyClient``: replays responses cached by earlier live runs (no key, no network, 0 credits).
+* ``MockSocialFetchClient``: serves invented profiles from ``fixtures/`` (free, offline, no key).
 
-Endpoints used (from https://www.socialfetch.dev/docs, checked 2026-12-01):
+Endpoints used (from https://www.socialfetch.dev/docs, checked 2026-12-01; list prices, estimates only):
 
-  GET /v2/linkedin/schools/search   keyword, cursor                       3 credits
-  GET /v2/linkedin/organizations/resolve  slug -> liveOrganizationId     3 credits
-  GET /v2/linkedin/organizations/search   keyword                         8 credits
-  GET /v2/linkedin/people/search    title, currentCompany + school (both
-                                    comma-separated NUMERIC LinkedIn IDs,
-                                    max 20; names are rejected with 400),
-                                    count<=50, start/cursor ...            8 credits / page
-  GET /v2/linkedin/profiles         handle | entityId                      5 credits
+  GET /v2/linkedin/schools/search          keyword, cursor                       3 credits
+  GET /v2/linkedin/organizations/resolve   slug -> liveOrganizationId            3 credits
+  GET /v2/linkedin/organizations/search    keyword                               8 credits
+  GET /v2/linkedin/people/search           title, currentCompany + school (both
+                                           comma-separated NUMERIC LinkedIn IDs,
+                                           max 20; names are rejected with 400),
+                                           count<=50, start/cursor ...            8 credits / page
+  GET /v2/linkedin/profiles                handle | entityId                     5 credits
 
-Auth is the ``x-api-key`` header. Responses are ``{data, meta}`` and ``meta.creditsCharged`` is
-the source of truth for spend. Errors are ``{error: {code, message, requestId}}``.
+Auth is the ``x-api-key`` header. Responses are ``{data, meta}`` and ``meta.creditsCharged`` is the source of
+truth for spend. Errors are ``{error: {code, message, requestId}}``; only ``code`` and ``requestId`` are kept
+(after sanitizing), never the provider's message or body.
 """
 from __future__ import annotations
 
+import email.utils
+import http.client
 import json
+import math
 import random
+import socket
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Callable, Protocol
 
 from .cache import FileCache
-from .config import Config
+from .config import Config, ConfigError
+from .errors import (ENDPOINT_STAGE, STAGES, BudgetExceeded, SocialFetchError, _safe_request_id,
+                     is_retryable_http, normalize_http, safe_provider_code)
 
-# Published list prices, used only for pre-flight estimates. Real spend comes from meta.creditsCharged.
+__all__ = ["CREDIT_COST", "SocialFetchError", "BudgetExceeded", "ConfigError", "Usage", "LinkedInSource",
+           "SocialFetchClient", "CacheOnlyClient", "MockSocialFetchClient", "make_client", "parse_retry_after"]
+
+# Published list prices, used only for pre-flight estimates and the pre-call cap check.
+# Real spend comes from meta.creditsCharged.
 CREDIT_COST = {
     "/v2/linkedin/schools/search": 3,
     "/v2/linkedin/organizations/search": 8,
@@ -44,57 +56,68 @@ CREDIT_COST = {
 }
 
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
-
-# Plain-language explanations, keyed by SocialFetch error code (falls back to HTTP status).
-ERROR_HELP = {
-    "payment_history_required": "SocialFetch's free plan only covers about 5 full profile lookups. Buying any "
-                                "credit pack at app.socialfetch.dev unlocks more, and searching still works for free",
-    "insufficient_credits": "Your SocialFetch account is out of credits, you can top up at app.socialfetch.dev",
-    "unauthorized": "SocialFetch didn't accept the API key. Make a new one at app.socialfetch.dev/api-keys "
-                    "and paste it into backend/.env",
-    "rate_limited": "SocialFetch is getting too many requests right now, give it a minute and try again",
-    "network_error": "Couldn't reach SocialFetch, check your internet and try again",
-    "server_error": "SocialFetch is having trouble on their end, try again in a bit",
-    "not_cached": "This lookup isn't saved locally yet",
-}
-_STATUS_CODE = {401: "unauthorized", 403: "unauthorized", 429: "rate_limited"}
-
-# Errors that mean "stop spending on this account now" rather than "skip one item".
-BLOCKING_CODES = {"payment_history_required", "insufficient_credits", "unauthorized", "not_cached"}
+_MAX_ERROR_BODY = 4096  # bytes of an error body we parse for {error: {code, requestId}}; never stored
 
 
-class SocialFetchError(RuntimeError):
-    def __init__(self, status: int, code: str, message: str, request_id: str | None = None,
-                 endpoint: str | None = None):
-        super().__init__(f"[{status} {code}] {message} (requestId={request_id})")
-        self.status, self.code, self.request_id, self.endpoint = status, code, request_id, endpoint
-        self.raw_message = message
+def parse_retry_after(value: str | None, now: float | None = None) -> float | None:
+    """Seconds to wait from a Retry-After header: delta-seconds ("7") or an HTTP-date
+    ("Wed, 21 Oct 2026 07:28:00 GMT"). Past dates give 0. Unparseable values give None (use backoff)."""
+    if value is None:
+        return None
+    v = str(value).strip()
+    if not v:
+        return None
+    try:
+        secs = float(v)
+    except ValueError:
+        try:
+            dt = email.utils.parsedate_to_datetime(v)
+        except (TypeError, ValueError, IndexError):
+            return None
+        if dt is None:
+            return None
+        if dt.tzinfo is None:  # RFC 9110 dates are GMT
+            import datetime as _dt
+            dt = dt.replace(tzinfo=_dt.timezone.utc)
+        now = time.time() if now is None else now
+        return max(0.0, dt.timestamp() - now)
+    if math.isnan(secs):
+        return None
+    return max(0.0, secs)  # may be inf: the caller turns "too long" into a retryable error
 
-    @property
-    def blocking(self) -> bool:
-        return self.code in BLOCKING_CODES or self.status in (401, 402, 403)
 
-    def to_dict(self) -> dict[str, Any]:
-        """Structured, UI-safe description. Contains no credentials."""
-        help_text = ERROR_HELP.get(self.code) or ERROR_HELP.get(_STATUS_CODE.get(self.status, ""), "")
-        if not help_text and self.status >= 500:
-            help_text = ERROR_HELP["server_error"]
-        return {"source": "socialfetch", "code": self.code, "http_status": self.status,
-                "endpoint": self.endpoint, "request_id": self.request_id,
-                "message": help_text or self.raw_message.split(" | ")[0]}
+@dataclass
+class StageUsage:
+    attempts: int = 0            # HTTP requests actually sent (retries included)
+    successful_calls: int = 0    # 2xx responses that parsed
+    failed_calls: int = 0        # requests that ended in an error after retries
+    cache_hits: int = 0
+    credits_charged: int = 0     # sum of meta.creditsCharged
+    unreported_charge_calls: int = 0  # responses with no readable creditsCharged (malformed, missing meta)
 
-
-class BudgetExceeded(RuntimeError):
-    pass
+    def to_dict(self) -> dict[str, int]:
+        return dict(vars(self))
 
 
 @dataclass
 class Usage:
-    api_calls: int = 0
+    api_calls: int = 0           # successful provider calls (kept for backwards compatibility)
     cache_hits: int = 0
-    credits_used: int = 0
-    credits_by_endpoint: dict[str, int] = field(default_factory=dict)
+    credits_used: int = 0        # actual spend: sum of meta.creditsCharged
     request_ids: list[str] = field(default_factory=list)
+    unreported_charge_estimate: int = 0  # list price of calls whose meta.creditsCharged was unreadable
+    stages: dict[str, StageUsage] = field(default_factory=lambda: {s: StageUsage() for s in STAGES if s != "config"})
+
+    def stage(self, endpoint: str) -> StageUsage:
+        return self.stages.setdefault(ENDPOINT_STAGE.get(endpoint, "people_search"), StageUsage())
+
+    @property
+    def attempts(self) -> int:
+        return sum(s.attempts for s in self.stages.values())
+
+    @property
+    def unreported_charge_calls(self) -> int:
+        return sum(s.unreported_charge_calls for s in self.stages.values())
 
 
 class LinkedInSource(Protocol):
@@ -118,15 +141,39 @@ class LinkedInSource(Protocol):
     def can_afford(self, credits: int) -> bool: ...
 
 
+def _malformed(endpoint: str, status: int = 200) -> SocialFetchError:
+    return SocialFetchError(status, "malformed_response", endpoint=endpoint, kind="malformed_response")
+
+
 class _CachedBase:
     source_name = "base"
+    cache_subdir: str | None = None  # None = the configured cache root itself (no nesting)
 
     def __init__(self, config: Config, cache: FileCache | None = None, use_cache: bool = True):
         self.config = config
-        root = config.cache_dir if config.cache_dir.name == self.source_name else config.cache_dir / self.source_name
-        self.cache = cache or FileCache(root)
-        self.use_cache = use_cache
+        if cache is None:
+            root = config.cache_dir / self.cache_subdir if self.cache_subdir else config.cache_dir
+            # Older versions nested a second "socialfetch" folder under the cache root; keep reading it.
+            legacy = [config.cache_dir / "socialfetch"] if self.cache_subdir is None else []
+            cache = FileCache(root, legacy_roots=legacy) if use_cache else None
+        self.cache = cache
+        self.use_cache = use_cache and cache is not None
         self.usage = Usage()
+        self.max_credits: int | None = None
+        self._deadline: float | None = None
+        self._clock: Callable[[], float] = time.monotonic
+
+    # --- run lifecycle ---------------------------------------------------------------------
+    def begin_run(self, *, max_credits: int | None = None, run_timeout_s: float | None = None) -> None:
+        """Start a fresh run: reset usage, optionally override the credit cap, and start the run clock."""
+        self.usage = Usage()
+        if max_credits is not None:
+            self.max_credits = int(max_credits)
+        timeout = self.config.run_timeout_s if run_timeout_s is None else run_timeout_s
+        self._deadline = self._clock() + float(timeout) if timeout else None
+
+    def remaining_s(self) -> float | None:
+        return None if self._deadline is None else self._deadline - self._clock()
 
     def _ttl(self, endpoint: str) -> int:
         if endpoint.endswith("/profiles"):
@@ -135,15 +182,23 @@ class _CachedBase:
             return self.config.ttl_lookup
         return self.config.ttl_search
 
+    @staticmethod
+    def _clean(params: dict[str, Any]) -> dict[str, Any]:
+        return {k: v for k, v in params.items() if v not in (None, "", [])}
+
+    def is_cached(self, endpoint: str, params: dict[str, Any]) -> bool:
+        return bool(self.use_cache and self.cache.has(endpoint, self._clean(params), self._ttl(endpoint)))
+
     def _get(self, endpoint: str, params: dict[str, Any]) -> dict[str, Any]:
-        params = {k: v for k, v in params.items() if v not in (None, "", [])}
+        params = self._clean(params)
         if self.use_cache:
             hit = self.cache.get(endpoint, params, self._ttl(endpoint))
-            if hit is not None:
+            if isinstance(hit, dict):
                 self.usage.cache_hits += 1
+                self.usage.stage(endpoint).cache_hits += 1
                 return hit
         body = self._fetch(endpoint, params)
-        # Don't cache stale fallbacks from the API; next run should try for fresh data.
+        # Only successful bodies reach here (errors raise). Don't cache the API's stale fallbacks either.
         if self.use_cache and not (body.get("meta") or {}).get("stale"):
             self.cache.set(endpoint, params, body)
         return body
@@ -154,26 +209,45 @@ class _CachedBase:
     def can_afford(self, credits: int) -> bool:
         return True
 
+    @staticmethod
+    def _data(body: dict[str, Any], endpoint: str) -> dict[str, Any]:
+        data = body.get("data")
+        if data is None:
+            return {}
+        if not isinstance(data, dict):
+            raise _malformed(endpoint)
+        return data
+
+    @staticmethod
+    def _list(data: dict[str, Any], key: str, endpoint: str) -> list[dict[str, Any]]:
+        v = data.get(key)
+        if v is None:
+            return []
+        if not isinstance(v, list):
+            raise _malformed(endpoint)
+        return [x for x in v if isinstance(x, dict)]
+
     # --- interface -------------------------------------------------------------------------
     def search_schools(self, keyword: str) -> list[dict[str, Any]]:
-        body = self._get("/v2/linkedin/schools/search", {"keyword": keyword})
-        return (body.get("data") or {}).get("schools") or []
+        ep = "/v2/linkedin/schools/search"
+        return self._list(self._data(self._get(ep, {"keyword": keyword}), ep), "schools", ep)
 
     def resolve_organization(self, slug: str) -> str | None:
         """Company slug (e.g. "google") -> numeric LinkedIn organization ID as a string."""
-        body = self._get("/v2/linkedin/organizations/resolve", {"slug": slug})
-        data = body.get("data") or {}
+        ep = "/v2/linkedin/organizations/resolve"
+        data = self._data(self._get(ep, {"slug": slug}), ep)
         if data.get("lookupStatus") != "found":
             return None
         oid = (data.get("identity") or {}).get("liveOrganizationId")
         return str(oid) if oid is not None else None
 
     def search_organizations(self, keyword: str) -> list[dict[str, Any]]:
-        body = self._get("/v2/linkedin/organizations/search", {"keyword": keyword, "count": 10})
-        return (body.get("data") or {}).get("organizations") or []
+        ep = "/v2/linkedin/organizations/search"
+        return self._list(self._data(self._get(ep, {"keyword": keyword, "count": 10}), ep), "organizations", ep)
 
     def search_people(self, *, title=None, current_company=None, school_ids=None, keyword=None,
                       count=50, start=0, cursor=None) -> dict[str, Any]:
+        ep = "/v2/linkedin/people/search"
         params = {
             "title": title,
             "currentCompany": current_company,
@@ -183,22 +257,28 @@ class _CachedBase:
             "start": start if not cursor else None,
             "cursor": cursor,
         }
-        body = self._get("/v2/linkedin/people/search", params)
-        return body.get("data") or {}
+        data = self._data(self._get(ep, params), ep)
+        if "people" in data and not isinstance(data["people"], list):
+            raise _malformed(ep)
+        return data
 
     def get_profile(self, *, handle=None, entity_id=None) -> dict[str, Any] | None:
         if bool(handle) == bool(entity_id):
             raise ValueError("pass exactly one of handle or entity_id")
+        ep = "/v2/linkedin/profiles"
         params = {"entityId": entity_id} if entity_id else {"handle": handle}
-        body = self._get("/v2/linkedin/profiles", params)
-        data = body.get("data") or {}
+        data = self._data(self._get(ep, params), ep)
         if data.get("lookupStatus") != "found":
             return None
-        return data.get("profile")
+        prof = data.get("profile")
+        if not isinstance(prof, dict):
+            raise _malformed(ep)
+        return prof
 
 
 class SocialFetchClient(_CachedBase):
-    """Live client. Spends real credits, so it enforces a per-run budget."""
+    """Live client. Spends real credits, so it enforces a per-run budget, per-request timeouts (<=10 s),
+    bounded retries and a wall-clock run deadline."""
 
     source_name = "socialfetch"
 
@@ -206,71 +286,145 @@ class SocialFetchClient(_CachedBase):
         super().__init__(config, **kw)
         self.api_key = config.require_key()
         self.max_credits = config.max_credits_per_run if max_credits is None else max_credits
+        self._sleep: Callable[[float], None] = time.sleep
+        self._wall: Callable[[], float] = time.time
+        self._rand: Callable[[], float] = random.random
+
+    def __repr__(self) -> str:  # never show the key
+        return f"SocialFetchClient(base_url={self.config.base_url!r}, max_credits={self.max_credits})"
+
+    def committed_credits(self) -> int:
+        """Actual spend plus a list-price charge for every call whose charge we could not read."""
+        return self.usage.credits_used + self.usage.unreported_charge_estimate
 
     def can_afford(self, credits: int) -> bool:
-        return self.usage.credits_used + credits <= self.max_credits
+        return self.committed_credits() + credits <= self.max_credits
+
+    def _check_deadline(self, endpoint: str) -> float | None:
+        rem = self.remaining_s()
+        if rem is not None and rem <= 0:
+            raise SocialFetchError(0, "run_deadline_exceeded", endpoint=endpoint, kind="run_deadline_exceeded")
+        return rem
+
+    def _wait_or_fail(self, delay: float, endpoint: str, status: int, code: str, kind: str,
+                      request_id: str | None) -> None:
+        """Sleep ``delay`` seconds before retrying, or raise a retryable error if that would blow the limits."""
+        rem = self.remaining_s()
+        if not math.isfinite(delay) or delay > self.config.max_retry_wait_s or (rem is not None and delay >= rem):
+            raise SocialFetchError(status, code, request_id=request_id, endpoint=endpoint, kind=kind, retryable=True,
+                                   retry_after_s=delay if math.isfinite(delay) else None)
+        self._sleep(delay)
+
+    def _backoff(self, attempt: int) -> float:
+        return min(2 ** (attempt - 1) + self._rand() * 0.5, self.config.max_retry_wait_s)
+
+    def _record_charge(self, endpoint: str, body: Any) -> None:
+        st = self.usage.stage(endpoint)
+        meta = body.get("meta") if isinstance(body, dict) else None
+        charged = meta.get("creditsCharged") if isinstance(meta, dict) else None
+        if isinstance(charged, (int, float)) and not isinstance(charged, bool) and math.isfinite(charged) and charged >= 0:
+            st.credits_charged += int(charged)
+            self.usage.credits_used += int(charged)
+        else:
+            # Unknown charge: count the list price against the cap so we stay conservative.
+            st.unreported_charge_calls += 1
+            self.usage.unreported_charge_estimate += CREDIT_COST.get(endpoint, 8)
+        rid = meta.get("requestId") if isinstance(meta, dict) else None
+        if isinstance(rid, str) and len(rid) <= 80:
+            self.usage.request_ids.append(rid)
 
     def _fetch(self, endpoint: str, params: dict[str, Any]) -> dict[str, Any]:
         est = CREDIT_COST.get(endpoint, 8)
         if not self.can_afford(est):
             raise BudgetExceeded(
                 f"Next call to {endpoint} (~{est} credits) would exceed the run budget of "
-                f"{self.max_credits} (used {self.usage.credits_used}). Raise --max-credits to continue."
-            )
+                f"{self.max_credits} (committed {self.committed_credits()}). Raise --max-credits to continue.",
+                endpoint=endpoint, needed=est, cap=self.max_credits, used=self.committed_credits())
         url = f"{self.config.base_url}{endpoint}?{urllib.parse.urlencode(params)}"
         req = urllib.request.Request(url, headers={
             "x-api-key": self.api_key,
             "accept": "application/json",
-            "user-agent": "pathwise-linkedin/0.1",
+            "user-agent": "pathwise-linkedin/0.2",
         })
-        server_retries = 0
-        for attempt in range(self.config.max_retries + 1):
+        st = self.usage.stage(endpoint)
+        attempt = 0
+        while True:
+            attempt += 1
+            rem = self._check_deadline(endpoint)
+            timeout = self.config.timeout_s if rem is None else max(0.5, min(self.config.timeout_s, rem))
+            st.attempts += 1
+            can_retry = attempt <= self.config.max_retries
             try:
-                with urllib.request.urlopen(req, timeout=self.config.timeout_s) as resp:
-                    body = json.loads(resp.read().decode())
-                meta = body.get("meta") or {}
-                charged = int(meta.get("creditsCharged") or 0)
-                self.usage.api_calls += 1
-                self.usage.credits_used += charged
-                self.usage.credits_by_endpoint[endpoint] = self.usage.credits_by_endpoint.get(endpoint, 0) + charged
-                if meta.get("requestId"):
-                    self.usage.request_ids.append(meta["requestId"])
-                return body
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    status = int(getattr(resp, "status", 200) or 200)
+                    raw = resp.read()
             except urllib.error.HTTPError as e:
-                try:
-                    err = (json.loads(e.read().decode()) or {}).get("error") or {}
-                except (AttributeError, json.JSONDecodeError, UnicodeDecodeError):
-                    err = {}
-                code = err.get("code") or _STATUS_CODE.get(e.code) or ("server_error" if e.code >= 500 else "http_error")
-                # Billing/auth errors never retry: the user has to act.
-                retry = False
-                if e.code == 429 and code != "insufficient_credits" and attempt < self.config.max_retries:
-                    retry = True
-                elif e.code >= 500 and server_retries < 1:
-                    retry, server_retries = True, server_retries + 1
-                if retry:
-                    retry_after = e.headers.get("Retry-After") if e.headers else None
-                    try:
-                        delay = float(retry_after) if retry_after else (2 ** attempt) + random.random()
-                    except ValueError:
-                        delay = (2 ** attempt) + random.random()
-                    time.sleep(min(delay, 30))
+                code, request_id = self._read_error(e)
+                kind = normalize_http(e.code, code)
+                if is_retryable_http(e.code, code) and can_retry:
+                    delay = parse_retry_after(e.headers.get("Retry-After") if e.headers else None, now=self._wall())
+                    self._wait_or_fail(self._backoff(attempt) if delay is None else delay,
+                                       endpoint, e.code, code or kind, kind, request_id)
                     continue
-                raise SocialFetchError(e.code, code, f"{err.get('message', str(e))} | {endpoint}",
-                                       err.get("requestId"), endpoint=endpoint) from None
-            except (urllib.error.URLError, TimeoutError, OSError) as e:
-                if server_retries < 1:
-                    server_retries += 1
-                    time.sleep(1 + random.random())
+                st.failed_calls += 1
+                retry_after = parse_retry_after(e.headers.get("Retry-After") if e.headers else None, now=self._wall())
+                raise SocialFetchError(e.code, code or kind, request_id=request_id, endpoint=endpoint, kind=kind,
+                                       retryable=is_retryable_http(e.code, code),
+                                       retry_after_s=retry_after if retry_after is not None and math.isfinite(retry_after) else None) from None
+            except (TimeoutError, socket.timeout):  # raw timeouts escape urlopen during read()
+                if can_retry:
+                    self._wait_or_fail(self._backoff(attempt), endpoint, 0, "timeout", "timeout", None)
                     continue
-                reason = getattr(e, "reason", None) or type(e).__name__
-                raise SocialFetchError(0, "network_error", str(reason), endpoint=endpoint) from None
-        raise AssertionError("unreachable")
+                st.failed_calls += 1
+                raise SocialFetchError(0, "timeout", endpoint=endpoint, kind="timeout") from None
+            except urllib.error.URLError as e:
+                kind = "timeout" if isinstance(e.reason, (TimeoutError, socket.timeout)) else "network_error"
+                if can_retry:
+                    self._wait_or_fail(self._backoff(attempt), endpoint, 0, kind, kind, None)
+                    continue
+                st.failed_calls += 1
+                raise SocialFetchError(0, kind, endpoint=endpoint, kind=kind) from None
+            except (http.client.HTTPException, ConnectionError, OSError):
+                if can_retry:
+                    self._wait_or_fail(self._backoff(attempt), endpoint, 0, "network_error", "network_error", None)
+                    continue
+                st.failed_calls += 1
+                raise SocialFetchError(0, "network_error", endpoint=endpoint, kind="network_error") from None
+
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
+                body = None
+            if not isinstance(body, dict) or not isinstance(body.get("data", {}), (dict, type(None))):
+                # We may have been charged; we cannot tell. Never retried (a retry could charge twice).
+                st.failed_calls += 1
+                self._record_charge(endpoint, None)
+                raise _malformed(endpoint, status)
+            self._record_charge(endpoint, body)
+            st.successful_calls += 1
+            self.usage.api_calls += 1
+            return body
+
+    @staticmethod
+    def _read_error(e: urllib.error.HTTPError) -> tuple[str | None, str | None]:
+        """Pull only a sanitized provider code and request id out of an error body. The body is discarded."""
+        code = request_id = None
+        try:
+            err = json.loads(e.read(_MAX_ERROR_BODY).decode("utf-8", "replace"))
+            err = err.get("error") if isinstance(err, dict) else None
+            if isinstance(err, dict):
+                code = safe_provider_code(err.get("code"))
+                request_id = err.get("requestId")
+        except Exception:
+            pass
+        if request_id is None and e.headers is not None:
+            request_id = e.headers.get("x-request-id")
+        return code, _safe_request_id(request_id)
 
 
 class CacheOnlyClient(_CachedBase):
     """Replays responses saved by earlier live runs. Never touches the network, needs no key, costs nothing.
-    Anything not in the cache raises a not_cached error, which the pipeline treats as 'stop enriching'."""
+    Anything not in the cache raises a not_cached error."""
 
     source_name = "socialfetch"
 
@@ -279,7 +433,7 @@ class CacheOnlyClient(_CachedBase):
         super().__init__(config, **kw)
 
     def _fetch(self, endpoint: str, params: dict[str, Any]) -> dict[str, Any]:
-        raise SocialFetchError(0, "not_cached", f"{endpoint} is not in the cache", endpoint=endpoint)
+        raise SocialFetchError(0, "not_cached", endpoint=endpoint, kind="not_cached")
 
 
 class MockSocialFetchClient(_CachedBase):
@@ -290,6 +444,7 @@ class MockSocialFetchClient(_CachedBase):
     """
 
     source_name = "mock"
+    cache_subdir = "_mock"
     FIXTURES = Path(__file__).parent / "fixtures"
 
     def __init__(self, config: Config, fixtures_dir: Path | None = None, **kw):
@@ -300,7 +455,30 @@ class MockSocialFetchClient(_CachedBase):
         self._schools = json.loads((self.fixtures / "schools_search.json").read_text())
         self._orgs = json.loads((self.fixtures / "organizations.json").read_text())
 
+    def coverage(self) -> dict[str, Any]:
+        """What the fixtures actually contain: every current (title, company) held by a fixture profile.
+        Includes any extra fixture folder a subclass exposes as ``self.extra``. Used for accurate
+        mock-coverage warnings; reads local files only."""
+        dirs = [self.fixtures / "profiles"]
+        extra = getattr(self, "extra", None)
+        if extra:
+            dirs.append(Path(extra) / "profiles")
+        current: set[tuple[str, str]] = set()
+        for d in dirs:
+            for f in sorted(d.glob("*.json")) if d.exists() else []:
+                prof = json.loads(f.read_text())
+                for key in ("fullPositions", "positions", "currentPositions"):
+                    for pos in prof.get(key) or []:
+                        org = pos.get("organizationName") or (pos.get("organization") or {}).get("name")
+                        if pos.get("isCurrent") and pos.get("title") and org:
+                            current.add((pos["title"], org))
+        return {"companies": sorted({c for _, c in current}),
+                "current_positions": [{"title": t, "company": c} for t, c in sorted(current)]}
+
     def _fetch(self, endpoint: str, params: dict[str, Any]) -> dict[str, Any]:
+        st = self.usage.stage(endpoint)
+        st.attempts += 1
+        st.successful_calls += 1
         self.usage.api_calls += 1
         meta = {"requestId": f"mock-{self.usage.api_calls}", "creditsCharged": 0, "version": "v2"}
         if endpoint == "/v2/linkedin/schools/search":
@@ -319,7 +497,9 @@ class MockSocialFetchClient(_CachedBase):
         if endpoint == "/v2/linkedin/people/search":
             for k in ("school", "currentCompany"):  # same validation as the real API
                 if params.get(k) and not all(v.strip().isdigit() for v in str(params[k]).split(",")):
-                    raise SocialFetchError(400, "bad_request", f"{k}: Every value must be a numeric LinkedIn identifier.")
+                    st.successful_calls -= 1
+                    st.failed_calls += 1
+                    raise SocialFetchError(400, "bad_request", endpoint=endpoint)
             people = self._loose_people_filter(params)
             start, count = int(params.get("start", 0)), int(params.get("count", 50))
             page = people[start:start + count]
@@ -336,7 +516,7 @@ class MockSocialFetchClient(_CachedBase):
                 if ident in (prof.get("entityId"), prof.get("handle")):
                     return {"data": {"sourceFamily": "live", "lookupStatus": "found", "profile": prof}, "meta": meta}
             return {"data": {"sourceFamily": "live", "lookupStatus": "not_found", "profile": None}, "meta": meta}
-        raise SocialFetchError(404, "not_found", f"mock has no route {endpoint}")
+        raise SocialFetchError(404, "not_found", endpoint=endpoint)
 
     def _loose_people_filter(self, params: dict[str, Any]) -> list[dict[str, Any]]:
         # Mimic a fuzzy keyword engine: any record mentioning the first word of the company passes.
@@ -354,6 +534,7 @@ class MockSocialFetchClient(_CachedBase):
 
 def make_client(config: Config | None = None, *, live: bool | None = None, max_credits: int | None = None,
                 use_cache: bool = True, cache_only: bool = False) -> LinkedInSource:
+    """Build a client. Raises ``ConfigError`` (a RuntimeError, safe message) when live mode has no key."""
     config = config or Config()
     if cache_only:
         return CacheOnlyClient(config)

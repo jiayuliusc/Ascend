@@ -34,7 +34,67 @@
         "canonical_company",
         "title_variants_searched",
         "school"
-      ]
+      ],
+      "properties": {
+        "cohort": {
+          "enum": [
+            "full_time",
+            "internship"
+          ]
+        },
+        "company_resolution": {
+          "type": "object",
+          "properties": {
+            "method": {
+              "enum": [
+                "override",
+                "slug_resolve",
+                "organization_search",
+                "unresolved",
+                "failed",
+                "disabled",
+                null
+              ]
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^\\d+$"
+              }
+            },
+            "ambiguous": {
+              "type": "boolean"
+            },
+            "candidates": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "selected": {
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "stats": {
       "type": "object",
@@ -42,7 +102,74 @@
         "matched",
         "excluded",
         "credits_used"
-      ]
+      ],
+      "properties": {
+        "search_only": {
+          "type": "integer"
+        },
+        "pattern_eligible": {
+          "type": "integer"
+        },
+        "attempts": {
+          "type": "integer"
+        },
+        "by_stage": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "attempts": {
+                "type": "integer"
+              },
+              "successful_calls": {
+                "type": "integer"
+              },
+              "failed_calls": {
+                "type": "integer"
+              },
+              "cache_hits": {
+                "type": "integer"
+              },
+              "credits_charged": {
+                "type": "integer"
+              },
+              "unreported_charge_calls": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "credits": {
+          "type": "object",
+          "properties": {
+            "estimated_max": {
+              "type": "integer"
+            },
+            "cap": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "actual_spend": {
+              "type": "integer",
+              "description": "Sum of meta.creditsCharged."
+            },
+            "unreported_charge_calls": {
+              "type": "integer"
+            },
+            "cached_calls": {
+              "type": "integer"
+            },
+            "account_balance": {
+              "type": "null"
+            },
+            "account_balance_known": {
+              "const": false
+            }
+          }
+        }
+      }
     },
     "alumni": {
       "type": "array",
@@ -56,41 +183,45 @@
         "type": "string"
       }
     },
+    "status": {
+      "enum": [
+        "ready",
+        "partial",
+        "empty",
+        "error"
+      ],
+      "description": "ready: results, no lossy errors. partial: results, but some candidates/stages failed. empty: retrieval completed and nothing matched. error: no results because retrieval failed."
+    },
     "errors": {
       "type": "array",
-      "description": "Structured upstream failures (e.g. SocialFetch 402 payment_history_required). Never contains credentials.",
       "items": {
-        "type": "object",
-        "properties": {
-          "source": {
-            "type": "string"
-          },
-          "code": {
-            "type": "string"
-          },
-          "http_status": {
-            "type": "integer"
-          },
-          "endpoint": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "request_id": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "message": {
+        "$ref": "#/$defs/retrieval_error"
+      }
+    },
+    "search_only_candidates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/search_only_candidate"
+      }
+    },
+    "mock_coverage": {
+      "type": "object",
+      "properties": {
+        "company_in_fixtures": {
+          "type": "boolean"
+        },
+        "role_in_fixtures": {
+          "type": "boolean"
+        },
+        "fixture_companies": {
+          "type": "array",
+          "items": {
             "type": "string"
           }
         },
-        "required": [
-          "code",
-          "message"
-        ]
+        "note": {
+          "type": "string"
+        }
       }
     }
   },
@@ -182,6 +313,12 @@
           "items": {
             "type": "string"
           }
+        },
+        "start_precision": {
+          "$ref": "#/$defs/precision"
+        },
+        "end_precision": {
+          "$ref": "#/$defs/precision"
         }
       }
     },
@@ -272,6 +409,9 @@
                 },
                 "first_started_in_role_at_company": {
                   "$ref": "#/$defs/date"
+                },
+                "first_started_precision": {
+                  "$ref": "#/$defs/precision"
                 }
               }
             }
@@ -292,6 +432,7 @@
           "properties": {
             "degrees": {
               "type": "array",
+              "minItems": 1,
               "items": {
                 "type": "object",
                 "properties": {
@@ -335,8 +476,7 @@
                     ]
                   }
                 }
-              },
-              "description": "Empty only for partial records (data_quality.partial)."
+              }
             },
             "enrollment_window": {
               "type": "object",
@@ -617,7 +757,8 @@
               "type": [
                 "number",
                 "null"
-              ]
+              ],
+              "description": "null when not computable or negative (target started before graduation); see timing_quality.flags."
             },
             "num_internships_during_usc": {
               "type": "integer"
@@ -646,6 +787,36 @@
                 "year",
                 null
               ]
+            },
+            "timing_quality": {
+              "type": "object",
+              "required": [
+                "elapsed_years_usable",
+                "flags"
+              ],
+              "properties": {
+                "elapsed_years_usable": {
+                  "type": "boolean"
+                },
+                "graduation_precision": {
+                  "$ref": "#/$defs/precision"
+                },
+                "target_start_precision": {
+                  "$ref": "#/$defs/precision"
+                },
+                "flags": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "graduation_missing",
+                      "graduation_year_only",
+                      "target_start_missing",
+                      "target_start_year_only",
+                      "target_started_before_graduation"
+                    ]
+                  }
+                }
+              }
             }
           }
         },
@@ -654,6 +825,23 @@
           "properties": {
             "enriched_with_full_profile": {
               "type": "boolean"
+            },
+            "enriched": {
+              "type": "boolean",
+              "description": "Same as enriched_with_full_profile."
+            },
+            "match_verification": {
+              "$ref": "#/$defs/verification_level"
+            },
+            "history_available": {
+              "type": "boolean"
+            },
+            "supports_patterns": {
+              "type": "boolean",
+              "description": "Only true records may feed career-pattern, timing or benchmark counts."
+            },
+            "not_enriched_reason": {
+              "type": "string"
             },
             "from_cache": {
               "type": "boolean"
@@ -665,8 +853,277 @@
               }
             }
           }
+        },
+        "verification": {
+          "$ref": "#/$defs/verification"
+        }
+      }
+    },
+    "precision": {
+      "enum": [
+        "month",
+        "year",
+        null
+      ],
+      "description": "Precision LinkedIn gave: 'year' means the month in the date is a placeholder (-01 start, -12 end)."
+    },
+    "verification_level": {
+      "enum": [
+        "verified",
+        "search_filtered",
+        "not_required"
+      ],
+      "description": "verified = checked locally; search_filtered = passed the remote filter; not_required = the explicitly labelled company-wide fallback did not require USC."
+    },
+    "verification": {
+      "type": "object",
+      "required": [
+        "usc",
+        "role",
+        "company"
+      ],
+      "properties": {
+        "usc": {
+          "$ref": "#/$defs/verification_level"
+        },
+        "role": {
+          "$ref": "#/$defs/verification_level"
+        },
+        "company": {
+          "$ref": "#/$defs/verification_level"
+        }
+      }
+    },
+    "retrieval_error": {
+      "type": "object",
+      "required": [
+        "code",
+        "stage",
+        "message",
+        "blocking",
+        "http_status",
+        "endpoint",
+        "request_id"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "auth_failed",
+            "forbidden",
+            "insufficient_credits",
+            "payment_required",
+            "rate_limited",
+            "upstream_unavailable",
+            "timeout",
+            "network_error",
+            "malformed_response",
+            "bad_request",
+            "not_found",
+            "http_error",
+            "budget_exhausted",
+            "run_deadline_exceeded",
+            "not_configured",
+            "not_cached",
+            "school_not_resolved",
+            "internal_error"
+          ]
+        },
+        "stage": {
+          "enum": [
+            "config",
+            "school_lookup",
+            "company_lookup",
+            "people_search",
+            "profile_enrichment"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "description": "Fixed, safe text. Never the provider's message or body."
+        },
+        "blocking": {
+          "type": "boolean",
+          "description": "true = this error stopped the stage or the run; later work was not attempted."
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "http_status": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "endpoint": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "request_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "retry_after_s": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "provider_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Sanitized provider error code, e.g. insufficient_credits."
+        }
+      }
+    },
+    "search_only_candidate": {
+      "type": "object",
+      "required": [
+        "person",
+        "target_role",
+        "verification",
+        "match_verification",
+        "data_quality"
+      ],
+      "description": "A candidate that passed the search but was never enriched. No education, skills, dates or history are inferred.",
+      "properties": {
+        "person": {
+          "type": "object",
+          "required": [
+            "id",
+            "full_name"
+          ],
+          "properties": {
+            "id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "entity_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "handle": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "full_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "profile_url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "headline": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "location": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "target_role": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Only when the search row itself carried a matching current position."
+        },
+        "usc": {
+          "type": "null"
+        },
+        "trajectory_summary": {
+          "type": "null"
+        },
+        "verification": {
+          "$ref": "#/$defs/verification"
+        },
+        "match_verification": {
+          "$ref": "#/$defs/verification_level"
+        },
+        "data_quality": {
+          "allOf": [
+            {
+              "type": "object",
+              "properties": {
+                "enriched_with_full_profile": {
+                  "type": "boolean"
+                },
+                "enriched": {
+                  "type": "boolean",
+                  "description": "Same as enriched_with_full_profile."
+                },
+                "match_verification": {
+                  "$ref": "#/$defs/verification_level"
+                },
+                "history_available": {
+                  "type": "boolean"
+                },
+                "supports_patterns": {
+                  "type": "boolean",
+                  "description": "Only true records may feed career-pattern, timing or benchmark counts."
+                },
+                "not_enriched_reason": {
+                  "type": "string"
+                },
+                "from_cache": {
+                  "type": "boolean"
+                },
+                "missing_sections": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "enriched",
+                "supports_patterns",
+                "not_enriched_reason"
+              ],
+              "properties": {
+                "enriched": {
+                  "const": false
+                },
+                "enriched_with_full_profile": {
+                  "const": false
+                },
+                "supports_patterns": {
+                  "const": false
+                },
+                "history_available": {
+                  "const": false
+                }
+              }
+            }
+          ]
         }
       }
     }
-  }
+  },
+  "description": "Schema 1.0 plus optional retrieval-contract additions (status, errors, search_only_candidates, verification, timing quality). Every addition is optional, so 1.0 consumers and older outputs still validate."
 }

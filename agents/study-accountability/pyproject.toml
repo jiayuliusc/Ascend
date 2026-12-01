@@ -1,0 +1,38 @@
+[project]
+name = "study-accountability"
+version = "0.1.0"
+description = "StudyCoach: Ascend's Study & Accountability agent (adapted from Tunnl)"
+readme = "README.md"
+authors = [{ name = "Krish Pathak" }]
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.14",
+    "python-dotenv>=1.0",
+    "openai>=1.60",
+    "uagents>=0.26.1",
+    "uagents-core>=0.4.12",
+]
+
+[project.scripts]
+study-coach = "study_coach.agent:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "study_coach"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=1.0", "ruff>=0.6"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
