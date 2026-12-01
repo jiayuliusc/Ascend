@@ -46,6 +46,41 @@ def _dated(roles: list[dict], as_of: date | None = None) -> list[dict]:
     )
 
 
+def _ascend_history(raw: dict) -> dict | None:
+    """Adapt the verified record emitted by ``pathwise_linkedin.extract``.
+
+    The retrieval agent intentionally returns a privacy-reduced canonical
+    record rather than its raw ``fullPositions`` payload.  Accepting that
+    record here lets the backend use the same pure pattern policy without
+    retaining or re-fetching the raw LinkedIn response.
+    """
+    if not any(raw.get(key) for key in ("before_usc", "usc", "after_usc", "target_role")):
+        return None
+    quality = raw.get("data_quality") or {}
+    if not quality.get("enriched_with_full_profile"):
+        return None
+    roles: list[dict] = []
+    for values in (
+        (raw.get("before_usc") or {}).get("experiences") or [],
+        (raw.get("usc") or {}).get("experiences_during_usc") or [],
+        (raw.get("after_usc") or {}).get("experiences") or [],
+    ):
+        roles.extend(item for item in values if isinstance(item, dict))
+    target = raw.get("target_role") or {}
+    if target.get("title") and not any(
+        pf.normalize_skill(item.get("title")) == pf.normalize_skill(target.get("title"))
+        and item.get("start") == target.get("start")
+        for item in roles
+    ):
+        roles.append(target)
+    return {
+        "schema_version": "2.0",
+        "profile_id": f"alumni-{(raw.get('person') or {}).get('id') or len(roles)}",
+        "experiences": roles,
+        "skills": raw.get("skills") or [],
+    }
+
+
 def extract_patterns(histories, target_role: str | None = None,
                      as_of: date | None = None) -> dict:
     """Aggregate chronological transition patterns across verified histories.
@@ -66,12 +101,13 @@ def extract_patterns(histories, target_role: str | None = None,
         if not isinstance(raw, dict):
             excluded["unusable"] += 1
             continue
-        is_profile = isinstance(raw.get("schema_version"), str) or raw.get("fullPositions")
+        adapted = _ascend_history(raw)
+        is_profile = isinstance(raw.get("schema_version"), str) or raw.get("fullPositions") or adapted
         if not is_profile:
             excluded["search_only"] += 1
             continue
         try:
-            profile = pf.normalize_input(raw, provenance=pf.PROVENANCE_LINKEDIN, as_of=as_of)["profile"]
+            profile = pf.normalize_input(adapted or raw, provenance=pf.PROVENANCE_LINKEDIN, as_of=as_of)["profile"]
         except ValueError:
             excluded["history_free"] += 1
             continue

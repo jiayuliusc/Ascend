@@ -81,6 +81,7 @@ export type Trajectory = {
   title: string;
   roles: string[];
   readiness: number;
+  routeScore?: number | null;
   alumniCount: number;
   usableProfiles?: number;
   estimatedMonths?: number;
@@ -90,6 +91,8 @@ export type Trajectory = {
   evidence: string;
   confidence?: number;
   confirmable?: boolean;
+  evidenceBasis?: "role_benchmark" | "alumni_observed";
+  support?: { count?: number; eligible?: number; share?: number; note?: string } | null;
 };
 
 export type EvidenceMeta = {
@@ -107,6 +110,7 @@ export type EvidenceMeta = {
 
 export type TrajectoryResult = {
   trajectories: Trajectory[];
+  readiness?: number | null;
   benchmark: string | null;
   disclaimer?: string;
   status: "ready" | "insufficient_data";

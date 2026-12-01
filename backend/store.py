@@ -16,7 +16,7 @@ import threading
 from datetime import UTC, datetime
 from pathlib import Path
 
-SNAPSHOT_VERSION = 1
+SNAPSHOT_VERSION = 2
 
 
 class StoreError(RuntimeError):
@@ -100,5 +100,24 @@ class Store:
 
 
 def migrate(data: dict, version: int) -> dict:
-    """Upgrade older snapshots in place. Version 1 is the first persisted format."""
+    """Upgrade older snapshots while preserving plans and logged work.
+
+    PathFinder's benchmark/route policy changed in version 2.  Those values
+    are derived and cheap to rebuild; retained plans, sessions, and ledgers
+    are user work and must survive the upgrade.
+    """
+    if version < 2:
+        for key in (
+            "analysis",
+            "plan_options",
+            "benchmark",
+            "benchmark_warnings",
+            "alumni_patterns",
+            "analysis_profile_version",
+            "analysis_engine_version",
+        ):
+            if key.endswith("warnings"):
+                data[key] = []
+            else:
+                data[key] = None
     return data

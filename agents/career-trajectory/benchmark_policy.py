@@ -54,6 +54,12 @@ def canonicalize_skills(skills: list[dict]) -> list[dict]:
             "key": key,
             "importance": skill.get("importance"),
             "required_level": int(skill.get("required_level") or 0),
+            # Preserve observed-sample metadata.  The backend and Goal Planner
+            # use these denominators to distinguish a recurring signal from a
+            # one-profile anecdote; canonicalization must not erase them.
+            "support": skill.get("support"),
+            "eligible": skill.get("eligible"),
+            "total": skill.get("total"),
         }
         existing = by_key.get(key)
         if existing is None:
@@ -138,6 +144,10 @@ def evaluate_benchmark(benchmark, profile: dict | None = None) -> dict:
         if provider == "curated":
             confidence_reasons.append(
                 f"team-curated demo benchmark '{benchmark.get('label')}' (descriptive weights, not O*NET)"
+            )
+        elif provider == "alumni_observed":
+            confidence_reasons.append(
+                "skill requirements recur in verified alumni histories; prevalence is descriptive only"
             )
         else:
             confidence_reasons.append("occupational benchmark loaded from the configured source")

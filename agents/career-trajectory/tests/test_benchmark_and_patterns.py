@@ -78,6 +78,16 @@ def test_canonicalization_dedupes_and_orders_ties_deterministically():
     assert len(names) == len(set(names)) == 3  # deduped per person
 
 
+def test_canonicalization_preserves_observed_support_denominators():
+    canonical = benchmark_policy.canonicalize_skills([
+        {"name": "Python", "importance": 80, "required_level": 3,
+         "support": 4, "eligible": 6, "total": 8},
+    ])
+    assert canonical[0]["support"] == 4
+    assert canonical[0]["eligible"] == 6
+    assert canonical[0]["total"] == 8
+
+
 def test_scores_and_ties_are_stable_across_hash_seeds():
     probe = f"""
 import json, sys
@@ -148,6 +158,32 @@ def test_pattern_counts_and_search_only_exclusion():
     top = result["patterns"][0]
     assert top["support"] == 3 and top["share"] == 1.0
     assert result["target_entry"] and result["target_entry"][0]["support"] == 3
+
+
+def test_privacy_reduced_pathwise_records_are_valid_pattern_input():
+    def record(handle):
+        return {
+            "person": {"id": handle},
+            "data_quality": {"enriched_with_full_profile": True},
+            "before_usc": {"experiences": []},
+            "usc": {"experiences_during_usc": [
+                {"title": "Data Analyst", "company": "Acme", "start": "2020-07", "end": "2023-05"},
+            ]},
+            "after_usc": {"experiences": [
+                {"title": "Data Scientist", "company": "Goldman Sachs",
+                 "start": "2023-06", "end": "present"},
+            ]},
+            "target_role": {"title": "Data Scientist", "company": "Goldman Sachs",
+                            "start": "2023-06", "end": "present"},
+            "skills": ["Python"],
+        }
+
+    result = alumni_patterns.extract_patterns(
+        [record("a"), record("b")], target_role="Data Scientist", as_of=AS_OF
+    )
+    assert result["eligible"] == 2
+    assert result["target_entry"][0]["from_role"] == "Data Analyst"
+    assert result["target_entry"][0]["support"] == 2
 
 
 def test_zero_alumni_cannot_support_an_alumni_claim():
