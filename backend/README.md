@@ -13,10 +13,10 @@ The full HTTP contract is in [CONTRACTS.md §5](../CONTRACTS.md); frozen fixture
 | pathfinder | `GET /api/trajectories` | PathFinder scoring + routes; alumni evidence policy in `evidence.py` |
 | confirm path | `POST /api/plan` | PathFinder handoff (schema 2.0) → GoalPlanner |
 | plan | `GET /api/plan`, `POST /api/plan/confirm`, `/refresh`, `/tasks/{id}/details` | GoalPlanner |
-| study | `POST /api/timer…`, `POST /api/sessions` | recorded here; effort sent to GoalPlanner as `study-feedback-1.0` |
+| study | `POST /api/timer…`, `POST /api/sessions` | persisted here; effort sent to GoalPlanner as `study-feedback-1.0` |
 | evidence | `POST /api/plan/tasks/{id}/complete` | GoalPlanner completion (evidence + prerequisites) |
 | "move it" | `POST /api/plan/defer` | GoalPlanner replan of the earliest overdue task |
-| progress | `GET /api/progress` | computed here (timezone-aware, adherence from linked due slots) |
+| progress | `GET /api/progress` | StudyCoach insights plus timezone-aware persisted adherence |
 
 ## Run (one process)
 
@@ -69,9 +69,9 @@ network call fails the test.
 
 ## Known limitations
 
-- **No Study & Accountability agent.** Sessions, timer, streaks and nudges live in `bridge.py`
-  and report to GoalPlanner through its StudyCoach feedback contract. The timer is a manual
-  timer/log, not attention monitoring.
+- StudyCoach provides accountability insights from the persisted plan and session log. The bridge
+  remains the transactional owner of timers, logs and GoalPlanner feedback so retries and restarts
+  cannot split state. The browser timer is manual and does not monitor other apps.
 - Availability is a fixed, disclosed schedule (Mon/Wed/Fri 18:00–21:00, Sat 10:00–13:00, 10 h/week)
   in the user's timezone. Only the timezone is collected.
 - USC only. One local server process. Sessions are keyed by a browser-generated id, not an account.

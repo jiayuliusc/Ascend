@@ -1,7 +1,7 @@
 [project]
 name = "ascend-backend"
 version = "0.1.0"
-description = "HTTP bridge between the Ascend UI and the agent cores (LinkedIn data, PathFinder, GoalPlanner)"
+description = "HTTP bridge between the Ascend UI and the agent cores (LinkedIn data, PathFinder, GoalPlanner, StudyCoach)"
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "fastapi>=0.115",
@@ -24,4 +24,4 @@ package = false
 testpaths = ["tests"]
 
 [tool.pyright]
-extraPaths = ["../agents/linkedin-data", "../agents/career-trajectory", "../agents/goal-planning/src"]
+extraPaths = ["../agents/linkedin-data", "../agents/career-trajectory", "../agents/goal-planning/src", "../agents/study-accountability/src"]

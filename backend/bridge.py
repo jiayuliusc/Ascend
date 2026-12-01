@@ -1,16 +1,17 @@
 """Glue between the Ascend UI and the agent cores.
 
-Each agent ships a deterministic core plus a uAgents/ASI:One chat wrapper. This module calls
+Each agent ships a deterministic core plus a chat wrapper. This module calls
 the cores in-process (no mailbox, no LLM keys) and projects their output into the HTTP shapes
 documented in CONTRACTS.md §5 ("Ascend HTTP API"):
 
     LinkedIn data (pathwise_linkedin)  -> alumni search result (+ status, stats, warnings)
     PathFinder (career-trajectory)     -> profile review, route options, skill assessments
     GoalPlanner (goal-planning)        -> plan, tasks, sessions; study feedback (study-feedback-1.0)
+    StudyCoach (study-accountability)  -> accountability insights over the plan and study log
 
-There is no Study & Accountability agent in the repo, so this module records study sessions,
-computes progress and reports effort/completion to GoalPlanner through its public
-`process_feedback` operation (the StudyCoach contract).
+The bridge remains the transactional source of truth for timers, logs and GoalPlanner feedback.
+StudyCoach consumes the same persisted plan and logs to produce its independent accountability
+view, so restarts and retries cannot split state between two stores.
 
 State: one `UserSession` per browser (`X-Session-Id`). Every mutation runs on a copy and is
 committed atomically to SQLite (`store.py`) and memory together, or not at all.
@@ -33,7 +34,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 AGENTS = Path(__file__).resolve().parent.parent / "agents"
-for sub in ("linkedin-data", "career-trajectory", "goal-planning/src"):
+for sub in ("linkedin-data", "career-trajectory", "goal-planning/src", "study-accountability/src"):
     path = str(AGENTS / sub)
     if path not in sys.path:
         sys.path.insert(0, path)
@@ -46,6 +47,11 @@ import trajectories  # noqa: E402
 from goal_planning.schemas import CareerPlan, SessionState  # noqa: E402
 from goal_planning.service import PlanningService  # noqa: E402
 from pathwise_linkedin import Config, find_usc_alumni, make_client  # noqa: E402
+
+try:
+    from study_coach import StudyCoach  # noqa: E402
+except ImportError:  # pragma: no cover - supports partial source distributions
+    StudyCoach = None  # type: ignore[assignment,misc]
 
 import evidence  # noqa: E402
 from demo_client import DemoMockClient  # noqa: E402
@@ -724,6 +730,7 @@ class Bridge:
             "socialfetch_configured": bool(os.environ.get("SOCIALFETCH_API_KEY", "").strip()),
             "live": mode == "live",
             "persistence": self.store.enabled,
+            "study_engine": "study-coach" if StudyCoach is not None else "built-in",
             "demo_school": DEMO_SCHOOL,
             "contract": "ascend-http-1.1",
         }
@@ -1432,7 +1439,7 @@ class Bridge:
                 "percent": round(100 * (due_minutes - overdue_minutes) / due_minutes) if due_minutes else None,
                 "note": "counts only work linked to scheduled plan tasks; free study is tracked separately.",
             }
-            return {
+            result = {
                 "weeklyHours": round(sum(daily), 1), "streak": streak, "dailyHours": [round(h, 2) for h in daily],
                 "sessions": [_log_ui(log, s) for log in s.logs],
                 "nudge": self._nudge(s, week_overdue, overdue),
@@ -1440,6 +1447,30 @@ class Bridge:
                 "adherence": adherence, "freeMinutesThisWeek": free_week, "linkedMinutesThisWeek": linked_week,
                 "timer": self._timer_view(s),
             }
+            if StudyCoach is not None:
+                result["insights"] = self._study_insights(s, today, local.hour * 60 + local.minute)
+            return result
+
+    def _study_insights(self, s: UserSession, today: date, now_minute: int) -> dict:
+        """Project persisted backend state into StudyCoach without creating a second source of truth."""
+        coach = StudyCoach()
+        if s.plan:
+            coach.sync_plan(s.plan.model_dump(mode="json"), require_confirmed=False)
+            task_ids = {task.id for task in s.plan.tasks}
+        else:
+            task_ids = set()
+        for item in reversed(s.logs):
+            task_id = item.get("taskId") if item.get("taskId") in task_ids else None
+            record = coach.log_session(
+                goal=item.get("goal") or "free study",
+                minutes=int(item.get("duration") or 0),
+                today=date.fromisoformat(item["localDate"]),
+                task_id=task_id,
+                notes=item.get("notes") or "",
+                source="ui",
+            )
+            record.reflected = True
+        return coach.insights(today, now_minute) | {"engine": "study-coach"}
 
     def _nudge(self, s: UserSession, week_overdue: list[dict], overdue: list[dict]) -> dict | None:
         if not s.plan:
@@ -1517,4 +1548,3 @@ def _planner_error_fields(message: str) -> dict:
 def _friendly_planner_error(message: str) -> str:
     first = safe_text(message, 400).split(";")[0].strip()
     return f"the planner couldn't use those details: {first[:1].lower() + first[1:] if first else 'unknown reason'}."
-

@@ -109,7 +109,7 @@ Ascend empowers students not only to discover where they want to go, but also to
 ## Running locally
 
 ```bash
-# API (Python 3.12+, uv). It runs the LinkedIn, PathFinder and GoalPlanner agents in-process.
+# API (Python 3.12+, uv). It runs the LinkedIn, PathFinder, GoalPlanner and StudyCoach agents in-process.
 cd backend && uv sync && uv run uvicorn server:app --reload --port 8787
 # UI. Vite proxies /api to the API.
 cd "Alumni Career Platform" && pnpm install && pnpm dev

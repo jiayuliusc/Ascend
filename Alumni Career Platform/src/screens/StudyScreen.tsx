@@ -221,6 +221,7 @@ export default function StudyScreen({
   const boundTitle = timer ? (timer.kind === "free" ? "free study (not linked to your plan)" : timer.taskTitle) : "";
   const slotsForChoice = sessions.filter((s) => s.taskId === choice);
   const adherence = progress?.adherence;
+  const insights = progress?.insights;
 
   return (
     <section className="app-screen">
@@ -398,6 +399,26 @@ export default function StudyScreen({
                   </li>
                 ))}
               </ul>
+            </div>
+          )}
+          {insights && (insights.slipping.length > 0 || insights.next) && (
+            <div className="overdue">
+              <h3 className="list-heading">study coach</h3>
+              {insights.slipping.length > 0 && (
+                <ul className="plain-list">
+                  {insights.slipping.slice(0, 3).map((item) => (
+                    <li key={item.taskId}>
+                      {item.task} · {item.sessions} overdue {item.sessions === 1 ? "session" : "sessions"}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {insights.next && (
+                <p className="fine-print">
+                  next: {insights.next.action || insights.next.task} · {insights.next.date} at {insights.next.time} ·{" "}
+                  {insights.next.minutes} min
+                </p>
+              )}
             </div>
           )}
           <div className="milestone-progress">

@@ -251,6 +251,25 @@ export type OverdueSlot = {
   minutes: number;
 };
 
+export type StudyInsights = {
+  engine: "study-coach";
+  adherence: number | null;
+  due: number;
+  behind: number;
+  productivity: number | null;
+  topDistraction: string | null;
+  slipping: { taskId: string; task: string; sessions: number; minutes: number }[];
+  next: {
+    taskId: string;
+    task: string;
+    action: string;
+    date: string;
+    time: string;
+    minutes: number;
+    deliverable: string;
+  } | null;
+};
+
 export type Progress = {
   weeklyHours: number;
   streak: number;
@@ -272,6 +291,7 @@ export type Progress = {
   freeMinutesThisWeek?: number;
   linkedMinutesThisWeek?: number;
   timer?: Timer | null;
+  insights?: StudyInsights;
 };
 
 export type Gates = { review: boolean; alumni: boolean; path: boolean; plan: boolean; study: boolean };
