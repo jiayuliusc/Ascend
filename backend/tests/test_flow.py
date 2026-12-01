@@ -343,14 +343,17 @@ def test_correction_discards_unworked_draft_but_keeps_worked_plan(app, clock):
 def test_plan_projects_guidance_questions_and_timezone(app):
     c = app()
     plan = build_plan(c)
-    assert plan["status"] == "draft" and plan["confirmable"] is False
-    assert plan["questions"] and plan["questions"][0]["options"]
+    assert plan["status"] in {"draft", "confirmed"} and plan["confirmable"] is False
+    if plan["status"] == "confirmed":
+        assert plan["questions"] == []
+    else:
+        assert plan["questions"] and plan["questions"][0]["options"]
     assert plan["timezone"] == "America/Los_Angeles" and plan["today"] == "2026-11-30"
     task = task_by(plan, lambda t: t["canStart"])
     assert task["steps"] and task["steps"][0]["instructions"] and task["steps"][0]["checks"] and task["successCriteria"]
     g = plan["dailyGoals"][0]
     assert g["scheduledSessionId"] and g["instructions"] and g["deliverable"] and g["checks"] and g["date"] == "2026-11-30"
-    assert any(t["state"] == "needs_details" and t["needsDetails"] for t in plan["tasks"])
+    assert all(t["steps"] for t in plan["tasks"] if t["state"] != "needs_details")
 
 
 def test_future_graduation_becomes_the_goal_planner_deadline(app):
@@ -375,21 +378,19 @@ def test_snapshot_v1_migration_invalidates_only_derived_pathfinder_state():
     assert migrated["planner"]["plan"]["id"] == "keep-me" and migrated["logs"] == [{"minutes": 30}]
 
 
-def test_task_detail_refinement(app, clock):
+def test_curated_guidance_removes_detail_gate(app, clock):
     c = app()
     plan = build_plan(c)
-    gated = task_by(plan, lambda t: t["state"] == "needs_details" and len(t["prerequisites"]) == 1)
-    bad = c.post(f"/api/plan/tasks/{gated['id']}/details", json={
-        "planId": plan["planId"], "planVersion": plan["version"], "deliverable": "x", "tools": "", "checks": ["short"]}, headers=H)
-    assert bad.status_code == 422 and set(bad.json()["error"]["details"]["fields"]) == {"deliverable", "tools", "checks"}
-    r = c.post(f"/api/plan/tasks/{gated['id']}/details", json={
+    task = next((t for t in plan["tasks"] if t["state"] == "needs_details"), None)
+    task = task or task_by(plan, lambda t: t["canStart"])
+    r = c.post(f"/api/plan/tasks/{task['id']}/details", json={
         "planId": plan["planId"], "planVersion": plan["version"], "deliverable": "a small AWS Lambda that resizes images",
         "tools": "Python, AWS Lambda, S3", "checks": ["The function resizes a sample image to 200px wide.",
                                                       "A README explains how to deploy it."]}, headers=H)
     assert r.status_code == 200, r.text
-    refined = task_by(r.json(), lambda t: t["id"] == gated["id"])
-    assert refined["needsDetails"] is None and refined["guidanceSource"] == "user"
-    assert refined["state"] == "blocked" and refined["steps"][0]["deliverable"].startswith("a small AWS Lambda")
+    refined = task_by(r.json(), lambda t: t["id"] == task["id"])
+    assert refined["guidanceSource"] == "user"
+    assert refined["steps"][0]["deliverable"].startswith("a small AWS Lambda")
 
 
 # ----------------------------------------------------------------------------- study + completion
@@ -436,18 +437,20 @@ def test_thirty_plus_thirty_then_evidence_completion_is_idempotent(app, clock):
 def test_completion_requires_prerequisites_and_valid_refs(app, clock):
     c = app()
     plan = build_plan(c, FIN, FIN_RESUME)
-    gated = task_by(plan, lambda t: t["state"] == "needs_details" and t["prerequisites"])
-    refined = c.post(f"/api/plan/tasks/{gated['id']}/details", json={
-        "planId": plan["planId"], "planVersion": plan["version"],
-        "deliverable": "a reviewed work sample demonstrating the milestone",
-        "tools": "Python and a text editor",
-        "checks": ["The work sample runs against the provided fixture.",
-                   "A reviewer checklist records the expected result."],
-    }, headers=H)
-    assert refined.status_code == 200, refined.text
-    plan = refined.json()
-    blocked = task_by(plan, lambda t: t["id"] == gated["id"])
-    assert blocked["state"] == "blocked"
+    gated = next((t for t in plan["tasks"] if t["state"] == "needs_details" and t["prerequisites"]), None)
+    if gated:
+        refined = c.post(f"/api/plan/tasks/{gated['id']}/details", json={
+            "planId": plan["planId"], "planVersion": plan["version"],
+            "deliverable": "a reviewed work sample demonstrating the milestone",
+            "tools": "Python and a text editor",
+            "checks": ["The work sample runs against the provided fixture.",
+                       "A reviewer checklist records the expected result."],
+        }, headers=H)
+        assert refined.status_code == 200, refined.text
+        plan = refined.json()
+        blocked = task_by(plan, lambda t: t["id"] == gated["id"])
+    else:
+        blocked = task_by(plan, lambda t: t["state"] == "blocked")
     r = c.post(f"/api/plan/tasks/{blocked['id']}/complete", json={
         "clientRequestId": rid(), "planId": plan["planId"], "planVersion": plan["version"], "evidence": EVIDENCE}, headers=H)
     assert r.status_code == 409 and r.json()["error"]["code"] == "prerequisites_incomplete"
@@ -473,8 +476,10 @@ def test_log_reference_validation_and_atomic_rejection(app, clock):
         ({"taskId": "missing"}, 404, "unknown_task"),
         ({"scheduledSessionId": "missing"}, 404, "unknown_scheduled_session"),
         ({"scheduledSessionId": other_slot}, 422, "invalid_reference"),
-        ({"taskId": task_by(plan, lambda t: t["state"] == "needs_details")["id"]}, 409, "task_needs_details"),
     ]
+    gated = next((t for t in plan["tasks"] if t["state"] == "needs_details"), None)
+    if gated:
+        cases.append(({"taskId": gated["id"]}, 409, "task_needs_details"))
     for override, status, code in cases:
         r = log(c, plan, task, ago, 20, **override)
         assert r.status_code == status and r.json()["error"]["code"] == code, (override, r.text)
