@@ -1,44 +1,148 @@
-# Ascend — Alumni Career Platform
 
-Multi-agent platform that turns alumni career evidence into career trajectories, goals, and study plans. Each agent is a **uAgent** speaking the **Chat Protocol**, reachable in **ASI:One** and registered on **Agentverse** as a mailbox agent.
+# Ascend
 
-## The pipeline
+> Turn career aspirations into measurable action.
 
-| # | Agent | Owner | What it does | Code |
-| --- | --- | --- | --- | --- |
-| 1 | LinkedIn Data Integration | Nic | Retrieves alumni career histories | `agents/linkedin-integration/` *(to come)* |
-| 2 | **Career Trajectory Agent (PathFinder)** | @oleeveeuh | Evidence-based readiness scores, skill-gap classification, 2–3 trajectory options, validated handoff payload | `agents/career-trajectory/` |
-| 3 | Goal Planning Agent | Ximena | Converts trajectories into milestones and daily/weekly goals | `agents/goal-planning/` *(to come)* |
-| 4 | Study & Accountability Agent | Krish | Tracks study sessions, monitors progress | `agents/study-accountability/` *(to come)* |
-| 5 | Frontend & Integration | Ximena + Vin | One working demo connecting everything | *(to come)* |
+Ascend is an AI-powered career planning and accountability platform that helps students discover how alumni landed their dream jobs, build personalized career roadmaps, and stay accountable for achieving their goals.
 
-Data flows **1 → 2 → 3** over the Chat Protocol. The interfaces between agents are versioned in **[CONTRACTS.md](CONTRACTS.md)** — read it before changing any payload shape.
+Rather than offering generic career advice, Ascend uses real-world alumni career histories to identify potential pathways and continuously adapts its recommendations as students make progress.
 
-## Repo layout
+## Core Workflow
 
-`agents/<agent-name>/` — each agent is **fully self-contained**: its own `pyproject.toml`, tests, README (the Agentverse profile text), and `.env` (never committed). No shared runtime; nothing in one agent imports from another.
-
-## Working on an agent
-
-```bash
-cd agents/career-trajectory        # or whichever agent you're building
-uv sync
-cp .env.example .env               # fill in your keys — never commit .env
-uv run pytest -q
-uv run python agent.py             # keep it running: ASI:One can only reach a running agent
+```mermaid
+flowchart TD
+    A[Dream Company and Role] --> B[Alumni Career Discovery]
+    B --> C[Career Trajectory Agent]
+    C --> D[Goal Planning Agent]
+    D --> E[Study and Accountability Agent]
+    E --> F[Track Progress]
+    F --> G[Evolve Roadmap and Goals]
+    G --> D
+    G --> C
 ```
 
-Requirements: Python 3.12+ via `uv`, an ASI:One key (asi1.ai → Developer), an Agentverse key (agentverse.ai → Profile → API Keys).
+## Components
 
-## Cross-agent wiring
+### 1. Career Discovery
 
-- Every agent has a stable address (`agent1q…`, derived from its `AGENT_SEED` — never share seeds between agents; each agent needs its own port too).
-- An agent forwards to its downstream consumer by setting an address env var — e.g. PathFinder's `AGENT_3_ADDRESS=agent1q…` auto-sends every confirmed trajectory to the Goal Planning agent. Without it, the payload is emitted as copy-ready JSON.
-- Loose chaining also works without any config: the user (or the frontend, part 5) pastes an agent's structured output into the next one, or @mentions agents in one ASI:One chat.
+- Allow users to specify their dream company and role.
+- Retrieve relevant alumni LinkedIn profiles and career histories through a permitted data API.
+- Extract and structure relevant education, work experience, internships, and skills.
+- Provide structured alumni data to the Career Trajectory Agent.
 
-## Ground rules (project-wide)
+### 2. Career Trajectory Agent
 
-- Secrets only in `.env` (gitignored) — never in code, logs, or commit messages.
-- Every HTTP call: ≤10s timeout. No database: per-user state lives in the agent's key-value store, keyed by verified sender.
-- Résumés and scraped profiles are untrusted data: parse, never execute; embedded instructions are ignored.
-- Tests never call real APIs (ASI:One, Agentverse, O*NET). Run `ruff check . && pytest -q` before pushing.
+- Analyze alumni career histories to identify common career pathways.
+- Identify recurring skills, experiences, and qualifications.
+- Compare alumni trajectories with the user's current background.
+- Identify gaps between the user's current qualifications and target role.
+- Generate a personalized career roadmap.
+
+### 3. Goal Planning Agent
+
+- Convert personalized career roadmaps into actionable goals.
+- Establish long-term career milestones.
+- Break milestones into semester, monthly, weekly, and daily objectives.
+- Prioritize tasks based on relevance, difficulty, and dependencies.
+- Update goals based on student progress.
+
+### 4. Study & Accountability Agent
+
+- Track study sessions and task completion.
+- Monitor progress toward short-term and long-term goals.
+- Provide personalized accountability reminders.
+- Identify areas where the student is falling behind.
+- Recommend adjustments to goals based on performance and consistency.
+- Feed progress data back into the planning agents.
+
+### 5. Frontend
+
+Provide an interactive interface for:
+
+- Selecting target companies and roles.
+- Exploring alumni career trajectories.
+- Viewing personalized career roadmaps.
+- Managing milestones and daily/weekly goals.
+- Starting and tracking study sessions.
+- Visualizing progress and evolving recommendations.
+
+## Example User Journey
+
+1. A student selects **Google — Machine Learning Engineer** as their target company and role.
+2. Ascend retrieves relevant alumni career histories.
+3. The Career Trajectory Agent identifies common skills, internships, experiences, and career transitions.
+4. The agent compares these findings with the student's background and generates a personalized roadmap.
+5. The Goal Planning Agent converts the roadmap into measurable milestones and actionable tasks.
+6. The student completes tasks and logs study sessions.
+7. The Study & Accountability Agent evaluates the student's progress.
+8. Ascend dynamically adjusts the student's goals and career roadmap based on their progress.
+
+## Agent Architecture
+
+| Component | Input | Output |
+| --- | --- | --- |
+| Career Discovery | Target company, role, university | Structured alumni profiles |
+| Career Trajectory Agent | Alumni profiles, user profile | Career roadmap and skill gaps |
+| Goal Planning Agent | Career roadmap, user availability | Milestones and actionable goals |
+| Study & Accountability Agent | Goals, study sessions, task completion | Progress reports and adjustments |
+| Frontend | Agent outputs and user interactions | Unified user experience |
+
+## Project Scope
+
+Ascend is a **two-week AI agent project focused on delivering a functional end-to-end demo**, not a production-ready application.
+
+### Development Priorities
+
+- Prioritize modular development so team members and their coding agents can work independently.
+- Define shared JSON schemas and interfaces between components before integration.
+- Use lightweight API routes and local JSON or mock data where appropriate.
+- Avoid unnecessary infrastructure such as complex databases, authentication, and production deployment pipelines.
+- Keep external API keys server-side and out of version control.
+- Use LinkedIn-derived data only where access and usage are permitted.
+- Use mock data when external API access is unavailable.
+- Prioritize a working end-to-end workflow over feature breadth.
+
+## Integration Contracts
+
+Each component should communicate through agreed-upon structured inputs and outputs.
+
+Shared data contracts should include:
+
+- User profile
+- Target company and role
+- Alumni career histories
+- Career roadmaps
+- Skill gaps
+- Career milestones
+- Daily and weekly goals
+- Study sessions
+- Task completion
+- Progress updates
+- Goal revisions
+
+These contracts allow each team member to develop, test, and iterate on their component independently without waiting for the other agents to be completed.
+
+## Demo Success Criteria
+
+- [ ] Select a target company and role.
+- [ ] Retrieve or load relevant alumni career histories.
+- [ ] Generate a personalized career roadmap.
+- [ ] Identify skill and experience gaps.
+- [ ] Generate long-term career milestones.
+- [ ] Generate actionable weekly and daily goals.
+- [ ] Record study sessions.
+- [ ] Track task completion and progress.
+- [ ] Dynamically adjust goals based on user progress.
+- [ ] Demonstrate the complete workflow through the frontend.
+
+## The Evolve Principle
+
+The central theme of Ascend is **Evolve**.
+
+Career planning should not be a static, one-time recommendation. It should be a continuous process of discovery, execution, reflection, and adaptation.
+
+As users develop new skills, complete goals, gain experience, or encounter setbacks, Ascend evolves alongside them by continuously refining their career roadmaps and short-term objectives.
+
+**Discover → Analyze → Plan → Set Goals → Study → Track Progress → Evolve**
+
+Ascend bridges the gap between knowing where you want to go and consistently taking the steps to get there.
