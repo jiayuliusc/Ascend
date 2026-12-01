@@ -126,5 +126,25 @@
     "headline": "SWE Intern @ Google | USC '27",
     "profileUrl": "https://www.linkedin.com/in/taylor-brooks-mock/",
     "location": null
+  },
+  {
+    "entityId": "ACoMOCK009",
+    "handle": "riley-santos-mock",
+    "fullName": "Riley Santos",
+    "firstName": "Riley",
+    "lastName": "Santos",
+    "headline": "Investment Banking Analyst at Larkspur Capital",
+    "profileUrl": "https://www.linkedin.com/in/riley-santos-mock/",
+    "location": "New York, New York, United States"
+  },
+  {
+    "entityId": "ACoMOCK010",
+    "handle": "casey-morgan-mock",
+    "fullName": "Casey Morgan",
+    "firstName": "Casey",
+    "lastName": "Morgan",
+    "headline": "Investment Banking Summer Analyst @ Larkspur Capital | USC Marshall '27",
+    "profileUrl": "https://www.linkedin.com/in/casey-morgan-mock/",
+    "location": null
   }
 ]

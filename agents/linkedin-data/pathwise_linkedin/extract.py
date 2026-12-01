@@ -6,6 +6,10 @@ from typing import Any
 
 from .normalize import USC_NAME, canon_company, is_internship, is_usc, match_company, match_title
 
+# Sparse search rows do not carry these sections; a search-only record lists them as missing instead of
+# guessing them from a headline.
+SEARCH_ONLY_MISSING = ["education", "experience_history", "skills", "courses", "projects", "education.activities"]
+
 # ----------------------------------------------------------------------------- dates
 
 def _ym(d: dict | None, default_month: int = 1) -> str | None:
@@ -14,6 +18,13 @@ def _ym(d: dict | None, default_month: int = 1) -> str | None:
     if not d or not d.get("year"):
         return None
     return f"{int(d['year']):04d}-{int(d.get('month') or default_month):02d}"
+
+
+def _prec(d: dict | None) -> str | None:
+    """Precision LinkedIn actually gave for a date: "month", "year" or None (no date)."""
+    if not d or not d.get("year"):
+        return None
+    return "month" if d.get("month") else "year"
 
 
 def _mi(ym: str | None) -> int | None:
@@ -30,6 +41,11 @@ def _pos_dates(p: dict) -> tuple[str | None, str | None, bool]:
     end = _ym(p.get("end"), 12) or _ym(dp.get("end"), 12)
     current = bool(p.get("isCurrent") or dp.get("present") or (start and not end and p.get("isCurrent") is None))
     return start, end, current
+
+
+def _pos_precision(p: dict) -> tuple[str | None, str | None]:
+    dp = p.get("durationParsed") or {}
+    return (_prec(p.get("start")) or _prec(dp.get("start")), _prec(p.get("end")) or _prec(dp.get("end")))
 
 
 # ----------------------------------------------------------------------------- helpers
@@ -83,6 +99,7 @@ def categorize(p: dict) -> str:
 
 def _exp(p: dict) -> dict[str, Any]:
     start, end, current = _pos_dates(p)
+    sp, ep = _pos_precision(p)
     return {
         "title": p.get("title"),
         "company": _org_name(p),
@@ -96,6 +113,9 @@ def _exp(p: dict) -> dict[str, Any]:
         "location": p.get("location"),
         "description": p.get("description"),
         "skills": [s for s in (p.get("skills") or []) if isinstance(s, str)],
+        # "year" means LinkedIn only had a year; the -01 (start) / -12 (end) month above is a placeholder.
+        "start_precision": sp,
+        "end_precision": ep,
     }
 
 
@@ -152,13 +172,23 @@ def find_target_position(profile: dict, canonical_role: str, canonical_company: 
     hits.sort(key=lambda h: (h[0], h[1]))
     _, _, p, mt = hits[0]
     # Earliest start in the same role family at that company = when they first "got the job".
-    first_start = min((_pos_dates(q)[0] for q in _positions(profile)
-                       if match_title(q.get("title"), canonical_role) and match_company(q, canonical_company, include_subsidiaries)
-                       and _pos_dates(q)[0]), default=None)
+    firsts = sorted(((_pos_dates(q)[0], _pos_precision(q)[0]) for q in _positions(profile)
+                     if match_title(q.get("title"), canonical_role) and match_company(q, canonical_company, include_subsidiaries)
+                     and _pos_dates(q)[0]), key=lambda t: _mi(t[0]))
     rec = _exp(p)
     rec["match_type"] = mt
-    rec["first_started_in_role_at_company"] = first_start
+    rec["first_started_in_role_at_company"] = firsts[0][0] if firsts else None
+    rec["first_started_precision"] = firsts[0][1] if firsts else None
     return rec
+
+
+def current_internship_at(profile: dict, canonical_company: str, include_subsidiaries: bool = False) -> dict | None:
+    """A current internship at the target company (a current intern is not part of a full-time cohort)."""
+    for p in _positions(profile):
+        if is_internship(p.get("title"), p.get("employmentType")) and match_company(p, canonical_company, include_subsidiaries) \
+                and _pos_dates(p)[2]:
+            return p
+    return None
 
 
 def usc_education(profile: dict, usc_ids: set[str]) -> list[dict]:
@@ -254,11 +284,28 @@ def build_record(profile: dict, *, canonical_role: str, canonical_company: str, 
 
     grad = max((d["end"] for d in degrees if d["end"]), key=_end_mi, default=None)
     grad_precision = None if grad is None else ("month" if "-" in grad else "year")
+    tgt_prec = target.get("first_started_precision") if target["first_started_in_role_at_company"] \
+        else target.get("start_precision")
+    timing_flags: list[str] = []
     yrs_to_target = None
+    if grad is None:
+        timing_flags.append("graduation_missing")
+    elif grad_precision == "year":
+        timing_flags.append("graduation_year_only")  # month estimated as May (typical USC commencement)
+    if tgt_start is None:
+        timing_flags.append("target_start_missing")
+    elif tgt_prec == "year":
+        timing_flags.append("target_start_year_only")
     if grad and tgt_start is not None:
-        # Year-only graduation: estimate from May (typical USC commencement) and flag the precision.
         grad_mi = _mi(grad) if "-" in grad else _mi(f"{grad}-05")
-        yrs_to_target = round((tgt_start - grad_mi) / 12, 1)
+        elapsed = round((tgt_start - grad_mi) / 12, 1)
+        if elapsed < 0:
+            # A legitimate pre-graduation start (part-time role during a master's, an early return offer, or a
+            # year-only date). The dates are kept as LinkedIn gave them; only the elapsed value is unusable.
+            timing_flags.append("target_started_before_graduation")
+        else:
+            yrs_to_target = elapsed
+    timing_usable = yrs_to_target is not None
 
     missing = [k for k, v in {"education.activities": clubs, "courses": courses, "skills": skills,
                               "projects": projects, "experience_descriptions": [x for x in all_exps if x["description"]]}.items()
@@ -316,10 +363,75 @@ def build_record(profile: dict, *, canonical_role: str, canonical_company: str, 
             "companies_before_target": sorted({x["company"] for x in roles_before_target if x["company"]}),
             "returned_to_internship_company": any(
                 canon_company(i["company"]) == canonical_company for i in during if i["category"] == "internship"),
+            "timing_quality": {
+                "elapsed_years_usable": timing_usable,
+                "graduation_precision": grad_precision,
+                "target_start_precision": tgt_prec,
+                "flags": timing_flags,
+            },
         },
+        "verification": {"usc": "verified", "role": "verified", "company": "verified"},
         "data_quality": {
             "enriched_with_full_profile": enriched,
+            "enriched": enriched,
+            "match_verification": "verified",
+            "history_available": bool(all_exps),
+            # Only an enriched, dated history may feed career-pattern or benchmark counts.
+            "supports_patterns": bool(enriched and all_exps and tgt_start is not None and grad),
             "from_cache": from_cache,
             "missing_sections": missing,
+        },
+    }
+
+
+def build_search_only_record(row: dict, *, canonical_role: str, canonical_company: str, usc_ids: set[str],
+                             include_subsidiaries: bool = False, require_current: bool = True,
+                             company_filter_applied: bool = True, reason: str) -> dict | None:
+    """Explicit extraction path for a sparse search row that was never enriched.
+
+    Keeps only what the row actually says. Each criterion is ``verified`` when the row itself shows it
+    (a matching current position, a USC education entry) or ``search_filtered`` when we only know that the
+    provider's own filter passed it. Education, skills, dates and history are never derived from the headline.
+    Returns None when a criterion is neither (e.g. no company filter was sent and the row shows no company).
+    """
+    target = find_target_position(row, canonical_role, canonical_company, include_subsidiaries, require_current) \
+        if _positions(row) else None
+    usc_edu = usc_education(row, usc_ids) if row.get("education") else []
+    role_v = "verified" if target else "search_filtered"
+    company_v = "verified" if target else ("search_filtered" if company_filter_applied else None)
+    usc_v = "verified" if usc_edu else "search_filtered"
+    if company_v is None:
+        return None
+    overall = "verified" if (role_v, company_v, usc_v) == ("verified",) * 3 else "search_filtered"
+    ident = row.get("entityId") or row.get("handle") or row.get("profileUrl")
+    tr = None
+    if target:
+        tr = {k: target.get(k) for k in ("title", "company", "company_canonical", "start", "end", "is_current",
+                                          "start_precision", "match_type", "first_started_in_role_at_company")}
+    return {
+        "person": {
+            "id": ident,
+            "entity_id": row.get("entityId"),
+            "handle": row.get("handle"),
+            "full_name": row.get("fullName") or " ".join(filter(None, [row.get("firstName"), row.get("lastName")])),
+            "profile_url": row.get("profileUrl"),
+            "headline": row.get("headline"),
+            "location": row.get("location") or row.get("geoFull"),
+        },
+        # null unless the search row itself carried a matching current position. Never parsed from the headline.
+        "target_role": tr,
+        "usc": None,
+        "trajectory_summary": None,
+        "verification": {"usc": usc_v, "role": role_v, "company": company_v},
+        "match_verification": overall,
+        "data_quality": {
+            "enriched_with_full_profile": False,
+            "enriched": False,
+            "match_verification": overall,
+            "history_available": False,
+            "supports_patterns": False,
+            "not_enriched_reason": reason,
+            "from_cache": False,
+            "missing_sections": list(SEARCH_ONLY_MISSING),
         },
     }

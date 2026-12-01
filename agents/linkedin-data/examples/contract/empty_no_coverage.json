@@ -1,0 +1,124 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-01T00:00:00+00:00",
+  "source": "mock",
+  "status": "empty",
+  "query": {
+    "raw": "SWE at Netflix",
+    "role_input": "SWE",
+    "company_input": "Netflix",
+    "canonical_role": "software engineer",
+    "canonical_company": "netflix",
+    "cohort": "full_time",
+    "title_variants_searched": [
+      "Software Engineer",
+      "Software Development Engineer"
+    ],
+    "school": {
+      "name": "University of Southern California",
+      "linkedin_school_ids": [
+        "100001",
+        "100003"
+      ]
+    },
+    "company_linkedin_ids": [],
+    "company_resolution": {
+      "input": "Netflix",
+      "canonical": "netflix",
+      "method": "organization_search",
+      "ids": [],
+      "candidates": [],
+      "ambiguous": false
+    },
+    "options": {
+      "max_title_variants": 2,
+      "max_pages": 1,
+      "page_size": 50,
+      "max_profiles": 10,
+      "enrich": "always",
+      "include_subsidiaries": false,
+      "require_current": true,
+      "use_company_filter": true,
+      "max_credits": null,
+      "run_timeout_s": null
+    }
+  },
+  "stats": {
+    "candidates_seen": 20,
+    "unique_candidates": 10,
+    "matched": 0,
+    "search_only": 0,
+    "pattern_eligible": 0,
+    "excluded": {
+      "duplicate": 10,
+      "not_in_target_role": 10
+    },
+    "api_calls": 13,
+    "attempts": 13,
+    "cache_hits": 0,
+    "credits_used": 0,
+    "by_stage": {
+      "school_lookup": {
+        "attempts": 2,
+        "successful_calls": 2,
+        "failed_calls": 0,
+        "cache_hits": 0,
+        "credits_charged": 0,
+        "unreported_charge_calls": 0
+      },
+      "company_lookup": {
+        "attempts": 1,
+        "successful_calls": 1,
+        "failed_calls": 0,
+        "cache_hits": 0,
+        "credits_charged": 0,
+        "unreported_charge_calls": 0
+      },
+      "people_search": {
+        "attempts": 2,
+        "successful_calls": 2,
+        "failed_calls": 0,
+        "cache_hits": 0,
+        "credits_charged": 0,
+        "unreported_charge_calls": 0
+      },
+      "profile_enrichment": {
+        "attempts": 8,
+        "successful_calls": 8,
+        "failed_calls": 0,
+        "cache_hits": 0,
+        "credits_charged": 0,
+        "unreported_charge_calls": 0
+      }
+    },
+    "credits": {
+      "estimated_max": 80,
+      "cap": null,
+      "actual_spend": 0,
+      "unreported_charge_calls": 0,
+      "cached_calls": 0,
+      "account_balance": null,
+      "account_balance_known": false
+    },
+    "elapsed_s": 0.0
+  },
+  "alumni": [],
+  "search_only_candidates": [],
+  "errors": [],
+  "warnings": [
+    "Could not resolve a LinkedIn company ID for \"Netflix\"; searched without the company filter (results are still verified locally). Set PATHWISE_COMPANY_IDS to fix.",
+    "Mock mode: no bundled fixture profile currently works at \"Netflix\". This result reflects fixture coverage, not real alumni. Fixture companies: Google, Larkspur Capital, Stripe, YouTube.",
+    "No matching USC alumni found. Try include_subsidiaries=True, a broader role, or more title variants/pages."
+  ],
+  "mock_coverage": {
+    "company_in_fixtures": false,
+    "role_in_fixtures": false,
+    "fixture_companies": [
+      "Google",
+      "Larkspur Capital",
+      "Stripe",
+      "YouTube"
+    ],
+    "note": "Mock results come only from invented fixture records."
+  }
+}

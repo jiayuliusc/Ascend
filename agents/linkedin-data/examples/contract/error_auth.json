@@ -1,0 +1,118 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-01T00:00:00+00:00",
+  "source": "socialfetch",
+  "status": "error",
+  "query": {
+    "raw": "GOOGLE SWE",
+    "role_input": "SWE",
+    "company_input": "GOOGLE",
+    "canonical_role": "software engineer",
+    "canonical_company": "google",
+    "cohort": "full_time",
+    "title_variants_searched": [
+      "Software Engineer",
+      "Software Development Engineer"
+    ],
+    "school": {
+      "name": "University of Southern California",
+      "linkedin_school_ids": []
+    },
+    "company_linkedin_ids": [],
+    "company_resolution": {
+      "input": "GOOGLE",
+      "canonical": "google",
+      "method": null,
+      "ids": [],
+      "candidates": [],
+      "ambiguous": false
+    },
+    "options": {
+      "max_title_variants": 2,
+      "max_pages": 1,
+      "page_size": 50,
+      "max_profiles": 10,
+      "enrich": "always",
+      "include_subsidiaries": false,
+      "require_current": true,
+      "use_company_filter": true,
+      "max_credits": null,
+      "run_timeout_s": null
+    }
+  },
+  "stats": {
+    "candidates_seen": 0,
+    "unique_candidates": 0,
+    "matched": 0,
+    "search_only": 0,
+    "pattern_eligible": 0,
+    "excluded": {},
+    "api_calls": 0,
+    "attempts": 1,
+    "cache_hits": 0,
+    "credits_used": 0,
+    "by_stage": {
+      "school_lookup": {
+        "attempts": 1,
+        "successful_calls": 0,
+        "failed_calls": 1,
+        "cache_hits": 0,
+        "credits_charged": 0,
+        "unreported_charge_calls": 0
+      },
+      "company_lookup": {
+        "attempts": 0,
+        "successful_calls": 0,
+        "failed_calls": 0,
+        "cache_hits": 0,
+        "credits_charged": 0,
+        "unreported_charge_calls": 0
+      },
+      "people_search": {
+        "attempts": 0,
+        "successful_calls": 0,
+        "failed_calls": 0,
+        "cache_hits": 0,
+        "credits_charged": 0,
+        "unreported_charge_calls": 0
+      },
+      "profile_enrichment": {
+        "attempts": 0,
+        "successful_calls": 0,
+        "failed_calls": 0,
+        "cache_hits": 0,
+        "credits_charged": 0,
+        "unreported_charge_calls": 0
+      }
+    },
+    "credits": {
+      "estimated_max": 75,
+      "cap": 80,
+      "actual_spend": 0,
+      "unreported_charge_calls": 0,
+      "cached_calls": 0,
+      "account_balance": null,
+      "account_balance_known": false
+    },
+    "elapsed_s": 0.0
+  },
+  "alumni": [],
+  "search_only_candidates": [],
+  "errors": [
+    {
+      "code": "auth_failed",
+      "stage": "school_lookup",
+      "message": "The data provider rejected the API key.",
+      "blocking": true,
+      "retryable": false,
+      "http_status": 401,
+      "endpoint": "/v2/linkedin/schools/search",
+      "request_id": "req_test",
+      "retry_after_s": null,
+      "provider_code": "unauthorized"
+    }
+  ],
+  "warnings": [
+    "school lookup: The data provider rejected the API key."
+  ]
+}

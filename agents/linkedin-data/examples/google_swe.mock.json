@@ -1,13 +1,15 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-01T01:04:58+00:00",
+  "generated_at": "2026-12-01T00:00:00+00:00",
   "source": "mock",
+  "status": "ready",
   "query": {
     "raw": "GOOGLE SWE",
     "role_input": "SWE",
     "company_input": "GOOGLE",
     "canonical_role": "software engineer",
     "canonical_company": "google",
+    "cohort": "full_time",
     "title_variants_searched": [
       "Software Engineer",
       "Software Development Engineer"
@@ -22,6 +24,24 @@
     "company_linkedin_ids": [
       "900001"
     ],
+    "company_resolution": {
+      "input": "GOOGLE",
+      "canonical": "google",
+      "method": "slug_resolve",
+      "ids": [
+        "900001"
+      ],
+      "candidates": [
+        {
+          "id": "900001",
+          "name": null,
+          "slug": "google",
+          "selected": true,
+          "reason": "curated_slug"
+        }
+      ],
+      "ambiguous": false
+    },
     "options": {
       "max_title_variants": 2,
       "max_pages": 1,
@@ -30,21 +50,71 @@
       "enrich": "always",
       "include_subsidiaries": false,
       "require_current": true,
-      "use_company_filter": true
+      "use_company_filter": true,
+      "max_credits": null,
+      "run_timeout_s": null
     }
   },
   "stats": {
     "candidates_seen": 14,
     "unique_candidates": 7,
     "matched": 2,
+    "search_only": 0,
+    "pattern_eligible": 2,
     "excluded": {
       "duplicate": 7,
-      "not_in_target_role": 4,
-      "not_usc": 1
+      "not_in_target_role": 3,
+      "not_usc": 1,
+      "current_intern": 1
     },
     "api_calls": 10,
+    "attempts": 10,
     "cache_hits": 0,
-    "credits_used": 0
+    "credits_used": 0,
+    "by_stage": {
+      "school_lookup": {
+        "attempts": 2,
+        "successful_calls": 2,
+        "failed_calls": 0,
+        "cache_hits": 0,
+        "credits_charged": 0,
+        "unreported_charge_calls": 0
+      },
+      "company_lookup": {
+        "attempts": 1,
+        "successful_calls": 1,
+        "failed_calls": 0,
+        "cache_hits": 0,
+        "credits_charged": 0,
+        "unreported_charge_calls": 0
+      },
+      "people_search": {
+        "attempts": 2,
+        "successful_calls": 2,
+        "failed_calls": 0,
+        "cache_hits": 0,
+        "credits_charged": 0,
+        "unreported_charge_calls": 0
+      },
+      "profile_enrichment": {
+        "attempts": 5,
+        "successful_calls": 5,
+        "failed_calls": 0,
+        "cache_hits": 0,
+        "credits_charged": 0,
+        "unreported_charge_calls": 0
+      }
+    },
+    "credits": {
+      "estimated_max": 75,
+      "cap": null,
+      "actual_spend": 0,
+      "unreported_charge_calls": 0,
+      "cached_calls": 0,
+      "account_balance": null,
+      "account_balance_known": false
+    },
+    "elapsed_s": 0.0
   },
   "alumni": [
     {
@@ -71,8 +141,11 @@
         "location": null,
         "description": "Kubernetes Engine (GKE).",
         "skills": [],
+        "start_precision": "month",
+        "end_precision": null,
         "match_type": "level_variant",
-        "first_started_in_role_at_company": "2021-10"
+        "first_started_in_role_at_company": "2021-10",
+        "first_started_precision": "month"
       },
       "usc": {
         "degrees": [
@@ -126,7 +199,9 @@
             "is_current": false,
             "location": null,
             "description": "Camera team, Android.",
-            "skills": []
+            "skills": [],
+            "start_precision": "month",
+            "end_precision": "month"
           },
           {
             "title": "SDE Intern",
@@ -140,7 +215,9 @@
             "is_current": false,
             "location": null,
             "description": "Built an internal tool for fulfillment ops.",
-            "skills": []
+            "skills": [],
+            "start_precision": "month",
+            "end_precision": "month"
           }
         ],
         "internships": [
@@ -156,7 +233,9 @@
             "is_current": false,
             "location": null,
             "description": "Camera team, Android.",
-            "skills": []
+            "skills": [],
+            "start_precision": "month",
+            "end_precision": "month"
           },
           {
             "title": "SDE Intern",
@@ -170,7 +249,9 @@
             "is_current": false,
             "location": null,
             "description": "Built an internal tool for fulfillment ops.",
-            "skills": []
+            "skills": [],
+            "start_precision": "month",
+            "end_precision": "month"
           }
         ],
         "research": [],
@@ -213,7 +294,9 @@
             "is_current": false,
             "location": null,
             "description": "AWS Lambda control plane.",
-            "skills": []
+            "skills": [],
+            "start_precision": "month",
+            "end_precision": "month"
           },
           {
             "title": "Senior Software Engineer",
@@ -227,7 +310,9 @@
             "is_current": true,
             "location": null,
             "description": "Kubernetes Engine (GKE).",
-            "skills": []
+            "skills": [],
+            "start_precision": "month",
+            "end_precision": null
           }
         ],
         "roles_before_target": [
@@ -243,7 +328,9 @@
             "is_current": false,
             "location": null,
             "description": "AWS Lambda control plane.",
-            "skills": []
+            "skills": [],
+            "start_precision": "month",
+            "end_precision": "month"
           }
         ],
         "projects": []
@@ -274,10 +361,25 @@
         "companies_before_target": [
           "Amazon"
         ],
-        "returned_to_internship_company": false
+        "returned_to_internship_company": false,
+        "timing_quality": {
+          "elapsed_years_usable": true,
+          "graduation_precision": "month",
+          "target_start_precision": "month",
+          "flags": []
+        }
+      },
+      "verification": {
+        "usc": "verified",
+        "role": "verified",
+        "company": "verified"
       },
       "data_quality": {
         "enriched_with_full_profile": true,
+        "enriched": true,
+        "match_verification": "verified",
+        "history_available": true,
+        "supports_patterns": true,
         "from_cache": false,
         "missing_sections": [
           "courses",
@@ -312,8 +414,11 @@
           "C++",
           "Distributed Systems"
         ],
+        "start_precision": "month",
+        "end_precision": null,
         "match_type": "level_variant",
-        "first_started_in_role_at_company": "2020-08"
+        "first_started_in_role_at_company": "2020-08",
+        "first_started_precision": "month"
       },
       "usc": {
         "degrees": [
@@ -376,7 +481,9 @@
             "description": "Built a dashboard for Ads quality metrics in Go.",
             "skills": [
               "Go"
-            ]
+            ],
+            "start_precision": "month",
+            "end_precision": "month"
           },
           {
             "title": "Undergraduate Research Assistant",
@@ -392,7 +499,9 @@
             "description": "NLP research on low-resource translation; co-authored workshop paper.",
             "skills": [
               "PyTorch"
-            ]
+            ],
+            "start_precision": "month",
+            "end_precision": "month"
           },
           {
             "title": "Course Producer, CSCI 104",
@@ -406,7 +515,9 @@
             "is_current": false,
             "location": null,
             "description": "Held office hours for 300+ students in data structures.",
-            "skills": []
+            "skills": [],
+            "start_precision": "month",
+            "end_precision": "month"
           },
           {
             "title": "Software Engineering Intern",
@@ -423,7 +534,9 @@
             "skills": [
               "C++",
               "Spanner"
-            ]
+            ],
+            "start_precision": "month",
+            "end_precision": "month"
           }
         ],
         "internships": [
@@ -441,7 +554,9 @@
             "description": "Built a dashboard for Ads quality metrics in Go.",
             "skills": [
               "Go"
-            ]
+            ],
+            "start_precision": "month",
+            "end_precision": "month"
           },
           {
             "title": "Software Engineering Intern",
@@ -458,7 +573,9 @@
             "skills": [
               "C++",
               "Spanner"
-            ]
+            ],
+            "start_precision": "month",
+            "end_precision": "month"
           }
         ],
         "research": [
@@ -476,7 +593,9 @@
             "description": "NLP research on low-resource translation; co-authored workshop paper.",
             "skills": [
               "PyTorch"
-            ]
+            ],
+            "start_precision": "month",
+            "end_precision": "month"
           }
         ],
         "organizations": [],
@@ -525,7 +644,9 @@
             "skills": [
               "C++",
               "Distributed Systems"
-            ]
+            ],
+            "start_precision": "month",
+            "end_precision": null
           }
         ],
         "roles_before_target": [],
@@ -559,14 +680,42 @@
         "had_teaching_during_usc": true,
         "num_roles_between_usc_and_target": 0,
         "companies_before_target": [],
-        "returned_to_internship_company": true
+        "returned_to_internship_company": true,
+        "timing_quality": {
+          "elapsed_years_usable": true,
+          "graduation_precision": "month",
+          "target_start_precision": "month",
+          "flags": []
+        }
+      },
+      "verification": {
+        "usc": "verified",
+        "role": "verified",
+        "company": "verified"
       },
       "data_quality": {
         "enriched_with_full_profile": true,
+        "enriched": true,
+        "match_verification": "verified",
+        "history_available": true,
+        "supports_patterns": true,
         "from_cache": false,
         "missing_sections": []
       }
     }
   ],
-  "warnings": []
+  "search_only_candidates": [],
+  "errors": [],
+  "warnings": [],
+  "mock_coverage": {
+    "company_in_fixtures": true,
+    "role_in_fixtures": true,
+    "fixture_companies": [
+      "Google",
+      "Larkspur Capital",
+      "Stripe",
+      "YouTube"
+    ],
+    "note": "Mock results come only from invented fixture records."
+  }
 }

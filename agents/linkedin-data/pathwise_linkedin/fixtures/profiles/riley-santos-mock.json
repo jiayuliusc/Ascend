@@ -1,0 +1,112 @@
+{
+  "entityId": "ACoMOCK009",
+  "handle": "riley-santos-mock",
+  "fullName": "Riley Santos",
+  "headline": "Investment Banking Analyst at Larkspur Capital",
+  "location": "New York, New York, United States",
+  "fullPositions": [
+    {
+      "title": "Investment Banking Summer Analyst",
+      "organizationName": "Larkspur Capital",
+      "organizationSlug": "larkspur-capital",
+      "organization": {
+        "id": null,
+        "name": "Larkspur Capital",
+        "url": "https://www.linkedin.com/company/larkspur-capital/",
+        "logoUrl": null
+      },
+      "employmentType": "Internship",
+      "start": {
+        "year": 2023,
+        "month": 6,
+        "day": null
+      },
+      "end": {
+        "year": 2023,
+        "month": 8,
+        "day": null
+      },
+      "isCurrent": false,
+      "description": "Built comparable-company and DCF models for two sell-side mandates.",
+      "location": null,
+      "skills": [
+        "Financial Modeling"
+      ]
+    },
+    {
+      "title": "Investment Banking Analyst",
+      "organizationName": "Larkspur Capital",
+      "organizationSlug": "larkspur-capital",
+      "organization": {
+        "id": null,
+        "name": "Larkspur Capital",
+        "url": "https://www.linkedin.com/company/larkspur-capital/",
+        "logoUrl": null
+      },
+      "employmentType": "Full-time",
+      "start": {
+        "year": 2024,
+        "month": 7,
+        "day": null
+      },
+      "end": null,
+      "isCurrent": true,
+      "description": "Technology M&A coverage.",
+      "location": null,
+      "skills": [
+        "Financial Modeling",
+        "Valuation"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "schoolName": "USC Marshall School of Business",
+      "schoolId": "100003",
+      "schoolUrl": "https://www.linkedin.com/school/usc-marshall/",
+      "degreeName": "Bachelor of Science - BS",
+      "fieldOfStudy": "Business Administration (Finance)",
+      "start": {
+        "year": 2020,
+        "month": 8,
+        "day": null
+      },
+      "end": {
+        "year": 2024,
+        "month": 5,
+        "day": null
+      },
+      "activities": "Trojan Investment Society; Marshall Finance Association",
+      "description": null,
+      "grade": null
+    }
+  ],
+  "skills": [
+    {
+      "name": "Financial Modeling"
+    },
+    {
+      "name": "Valuation"
+    },
+    {
+      "name": "Excel"
+    },
+    {
+      "name": "PowerPoint"
+    }
+  ],
+  "courses": [
+    {
+      "title": "Corporate Finance",
+      "number": "FBE 441"
+    }
+  ],
+  "firstName": "Riley",
+  "lastName": "Santos",
+  "profileUrl": "https://www.linkedin.com/in/riley-santos-mock/",
+  "projects": [],
+  "honorsAndAwards": [],
+  "organizations": [],
+  "volunteering": [],
+  "certifications": []
+}
