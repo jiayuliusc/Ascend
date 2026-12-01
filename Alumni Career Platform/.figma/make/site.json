@@ -1,0 +1,14 @@
+{
+  "title": "Ascend — Career paths grounded in alumni evidence",
+  "description": "Ascend turns alumni career evidence into practical career paths, goals, and weekly study plans for students and recent graduates.",
+  "openGraph": {
+    "image": "/grass-poster.jpg"
+  },
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
