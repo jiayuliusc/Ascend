@@ -2,14 +2,14 @@
 
 Default mode drives the deterministic engine directly — no API keys, no network
 (except a live O*NET benchmark when ONET_API_KEY is set; it degrades gracefully
-without one). ``--chat`` additionally runs the real ASI:One agent loop, the same
-orchestration ASI:One would trigger.
+without one). ``--chat`` additionally runs the real OpenRouter-backed agent loop,
+the same tool orchestration an ASI:One conversation would trigger.
 
 Usage:
   # pipeline only (deterministic, key-free):
   uv run python scripts/try_pipeline.py --resume my_cv.pdf --history scripts/mock_linkedin.example.json --role "Data Scientist"
 
-  # same, plus the real LLM loop (needs ASI_ONE_API_KEY):
+  # same, plus the real LLM loop (needs OPENROUTER_API_KEY):
   uv run python scripts/try_pipeline.py --resume my_cv.pdf --history scripts/mock_linkedin.example.json --role "Data Scientist" --chat
 
 Outputs the unified profile, conflicts, scores, gaps, path options, and writes
@@ -104,7 +104,7 @@ def show(profile: dict, analysis: dict, plan: dict, benchmark: dict) -> None:
 
 
 def chat_mode(profile: dict, fragment: dict, resume_json: str, args, as_of: date) -> None:
-    import brain  # lazy: requires ASI_ONE_API_KEY
+    import brain  # lazy: requires OPENROUTER_API_KEY
 
     parts = []
     if args.history:
@@ -116,7 +116,7 @@ def chat_mode(profile: dict, fragment: dict, resume_json: str, args, as_of: date
     context = json.dumps({"profile": pf.summarize_for_prompt(profile), "target_role": args.role})[:4000]
     prompt = "\n\n".join(parts) + f"\n\n[Session context: {context}]"
     reply, data = asyncio.run(brain.answer(prompt))
-    print("\n=== Agent reply (real ASI:One loop) ===")
+    print("\n=== Agent reply (OpenRouter model loop) ===")
     print(reply[:1500])
     if data and data.get("paths"):
         print("\n[tool data] paths:", [p["id"] for p in data["paths"]])
@@ -129,7 +129,7 @@ def main() -> int:
     parser.add_argument("--role", default="", help="target role, e.g. 'Data Scientist'")
     parser.add_argument("--as-of", default=date.today().isoformat(), help="evaluation date (YYYY-MM-DD)")
     parser.add_argument("--out", default="/tmp/trajectory_payload.json", help="where to write the payload")
-    parser.add_argument("--chat", action="store_true", help="also run the real ASI:One agent loop")
+    parser.add_argument("--chat", action="store_true", help="also run the OpenRouter model loop")
     args = parser.parse_args()
     if not args.resume and not args.history:
         parser.error("provide --resume and/or --history")
