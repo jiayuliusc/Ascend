@@ -9,7 +9,7 @@ const STATUS_TEXT: Record<string, string> = {
   partial: "some profiles couldn't be checked, so this list may be incomplete.",
   insufficient_data:
     "too few complete alumni histories to set a skill bar or estimate timing. you can browse, but routes can't be confirmed.",
-  empty: "no matching USC alumni were found for this role and company, so there's nothing to compare against yet.",
+  empty: "no matching career histories were found for this role and company, so there's nothing to compare against yet.",
 };
 
 const when = (s: TimelineStop) => {
@@ -58,7 +58,11 @@ function AlumniCard({ person }: { person: AlumniPath }) {
       <header>
         <h3>{person.firstName}</h3>
         <span>
-          {person.graduationYear ? `usc class of ${person.graduationYear}` : "usc · graduation year unknown"}
+          {person.isAlum === false
+            ? `${person.school}${person.graduationYear ? ` class of ${person.graduationYear}` : ""}`
+            : person.graduationYear
+              ? `usc class of ${person.graduationYear}`
+              : "usc · graduation year unknown"}
           {typeof person.yearsToTarget === "number" ? ` · ${person.yearsToTarget} yrs to role` : ""}
         </span>
         {person.usable === false && <Badge tone="warn">partial history</Badge>}
@@ -126,7 +130,9 @@ export default function AlumniScreen({
       <header className="screen-heading compact">
         <span className="eyebrow">alumni</span>
         <h2>
-          {status === "ready" ? `${paths.length} usc alumni ${paths.length === 1 ? "path" : "paths"} found.` : "usc alumni"}
+          {status === "ready"
+            ? `${paths.length} ${data?.scope === "company" ? "company-wide" : "usc alumni"} ${paths.length === 1 ? "path" : "paths"} found.`
+            : "career paths"}
         </h2>
         {data && status === "ready" && (
           <p className="fine-print">
