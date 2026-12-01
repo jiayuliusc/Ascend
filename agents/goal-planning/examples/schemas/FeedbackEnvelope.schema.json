@@ -1,0 +1,205 @@
+{
+  "$defs": {
+    "Assessment": {
+      "additionalProperties": false,
+      "properties": {
+        "score": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Score",
+          "type": "number"
+        },
+        "evidence": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Evidence",
+          "type": "string"
+        }
+      },
+      "required": [
+        "score",
+        "evidence"
+      ],
+      "title": "Assessment",
+      "type": "object"
+    },
+    "ProgressFeedback": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "study-feedback-1.0",
+          "default": "study-feedback-1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "feedback_id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Feedback Id",
+          "type": "string"
+        },
+        "plan_id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Plan Id",
+          "type": "string"
+        },
+        "plan_version": {
+          "minimum": 0,
+          "title": "Plan Version",
+          "type": "integer"
+        },
+        "observed_on": {
+          "format": "date",
+          "title": "Observed On",
+          "type": "string"
+        },
+        "updates": {
+          "items": {
+            "$ref": "#/$defs/TaskProgress"
+          },
+          "maxItems": 200,
+          "title": "Updates",
+          "type": "array"
+        },
+        "constraints_patch": {
+          "additionalProperties": true,
+          "title": "Constraints Patch",
+          "type": "object"
+        },
+        "deadlines": {
+          "additionalProperties": {
+            "format": "date",
+            "type": "string"
+          },
+          "title": "Deadlines",
+          "type": "object"
+        },
+        "priorities": {
+          "additionalProperties": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "title": "Priorities",
+          "type": "object"
+        },
+        "career_change": {
+          "default": false,
+          "title": "Career Change",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "feedback_id",
+        "plan_id",
+        "plan_version",
+        "observed_on"
+      ],
+      "title": "ProgressFeedback",
+      "type": "object"
+    },
+    "TaskProgress": {
+      "additionalProperties": false,
+      "properties": {
+        "task_id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "completed",
+            "partial",
+            "missed",
+            "mastered"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "completed_minutes": {
+          "default": 0,
+          "maximum": 1000000,
+          "minimum": 0,
+          "title": "Completed Minutes",
+          "type": "integer"
+        },
+        "actual_minutes": {
+          "default": 0,
+          "maximum": 1000000,
+          "minimum": 0,
+          "title": "Actual Minutes",
+          "type": "integer"
+        },
+        "assessment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Assessment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "evidence": {
+          "default": "",
+          "maxLength": 4000,
+          "title": "Evidence",
+          "type": "string"
+        },
+        "reason": {
+          "default": "unspecified",
+          "enum": [
+            "scheduling_conflict",
+            "duration_estimate",
+            "learning_difficulty",
+            "health_or_personal",
+            "unspecified"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "session_ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Session Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "task_id",
+        "status"
+      ],
+      "title": "TaskProgress",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "study-feedback-envelope-1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "binding_id": {
+      "maxLength": 128,
+      "minLength": 24,
+      "title": "Binding Id",
+      "type": "string"
+    },
+    "feedback": {
+      "$ref": "#/$defs/ProgressFeedback"
+    }
+  },
+  "required": [
+    "schema_version",
+    "binding_id",
+    "feedback"
+  ],
+  "title": "FeedbackEnvelope",
+  "type": "object"
+}

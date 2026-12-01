@@ -1,0 +1,74 @@
+Initial confirmed version: 1
+Revised confirmed version: 2
+Task IDs preserved: True
+Completed work preserved: True
+Missed cause: scheduling_conflict
+Availability next week: 300 minutes (temporary override)
+Effort-weighted EWMA: 0.80
+Replan runtime: 0.0132 seconds
+
+Data Scientist — confirmed, version 2
+10 hours/week; 15% buffer; 1/6 tasks complete.
+Career horizon: 2026-11-30 to 2028-03-30.
+Milestones:
+- Demonstrate applied Statistics (0-8 months)
+- Demonstrate applied Machine learning (8-16 months)
+Semester goal (2026-11-30 to 2027-03-21): Planning semester 1: Demonstrate applied Statistics
+Monthly objective: Produce evidence toward: Demonstrate applied Statistics
+Current weekly deliverables: Create a leakage-safe train/test split; then check cross-validation variation and residuals — Machine learning; Evaluate the difference between two groups; then evaluate project 2 and record revisions
+Daily sessions — next 14 days:
+- 2026-11-30 18:00–18:45 (45 min): Create a leakage-safe train/test split [gp_aa6795b28ee9b016]
+  Produce: split.json and data_audit.txt
+  Done when: Train/test IDs are disjoint and together cover every row.; The target and row ID are excluded from features; seed and missing counts are recorded.
+- 2026-11-30 18:45–19:00 (15 min): Measure a mean-prediction baseline [gp_aa6795b28ee9b016]
+  Produce: baseline_predictions.csv and baseline_metrics.json
+  Done when: The mean uses training targets only.; Saved RMSE matches a recomputation from saved predictions.
+- 2026-12-02 18:00–18:30 (30 min): Measure a mean-prediction baseline [gp_aa6795b28ee9b016]
+- 2026-12-02 18:30–19:30 (60 min): Fit and evaluate a regression pipeline [gp_aa6795b28ee9b016]
+  Produce: model_pipeline.py and comparison.csv
+  Done when: Preprocessing is fit only on training data.; Baseline and model metrics use the identical held-out rows.
+- 2026-12-02 19:30–20:30 (60 min): Check cross-validation variation and residuals [gp_aa6795b28ee9b016]
+  Produce: validation_report.txt and residuals.csv
+  Done when: Five training-fold scores and split settings are recorded.; Residuals can be traced to row IDs; no test-driven tuning is presented as independent evaluation.
+- 2026-12-02 20:30–21:00 (30 min): Evaluate the difference between two groups [gp_96261572b5e8b4f5]
+  Produce: project_1/artifact and project_1/README.txt
+  Done when: The artifact implements this scope: Estimate mean(B)-mean(A), quantify bootstrap uncertainty, and document sampling assumptions.; The README records inputs, commands, assumptions and output.
+  Prerequisites: gp_e1b019f770ac660d
+- 2026-12-04 18:00–18:30 (30 min): Evaluate the difference between two groups [gp_96261572b5e8b4f5]
+- 2026-12-04 18:30–19:30 (60 min): Evaluate project 1 and record revisions [gp_96261572b5e8b4f5]
+  Produce: project_1/evaluation_checklist.txt and revision_log.txt
+  Done when: Each criterion is mapped to evidence or marked pending.; Reviewer feedback is attributed accurately; unresolved requirements stay open.
+  Prerequisites: gp_e1b019f770ac660d
+- 2026-12-04 19:30–20:30 (60 min): Audit the sensitivity of a group comparison [gp_96261572b5e8b4f5]
+  Produce: project_2/artifact and project_2/README.txt
+  Done when: The artifact implements this scope: Analyze a separately generated sample; compare mean and median differences and report uncertainty.; The README records inputs, commands, assumptions and output.
+  Prerequisites: gp_e1b019f770ac660d
+- 2026-12-07 18:00–19:00 (60 min): Evaluate project 2 and record revisions [gp_96261572b5e8b4f5]
+  Produce: project_2/evaluation_checklist.txt and revision_log.txt
+  Done when: Each criterion is mapped to evidence or marked pending.; Reviewer feedback is attributed accurately; unresolved requirements stay open.
+  Prerequisites: gp_e1b019f770ac660d
+- 2026-12-07 19:00–19:30 (30 min): Check the evidence against the source milestone rubric [gp_2b2258062ae8efe9]
+  Produce: milestone_evidence_map.txt
+  Done when: Every source criterion has a cited artifact or a pending status.; The source criterion wording is preserved.
+  Prerequisites: gp_96261572b5e8b4f5
+- 2026-12-09 18:00–18:30 (30 min): Request feedback and document the next revision [gp_2b2258062ae8efe9]
+  Produce: reviewer_feedback.txt and next_revision.txt
+  Done when: Feedback is attributed and not fabricated.; Two improvements name a concrete artifact and change.
+  Prerequisites: gp_96261572b5e8b4f5
+3 more sessions are available with export plan.
+Use next for step-by-step instructions, or task <id> for the full assignment.
+
+Your next assignment:
+Next: Create a leakage-safe train/test split
+When: 2026-11-30 18:00; 45 minutes.
+Why: Demonstrate applied Machine learning supports your Data Scientist target.
+1. Open examples/materials/regression.csv; predict outcome from input_a and input_b.
+2. Shuffle row IDs with seed 42, reserve 20% as test data, and save both ID lists.
+3. Exclude row_id and outcome from the features; inspect missing values on training data only.
+Produce: split.json and data_audit.txt
+Done when: Train/test IDs are disjoint and together cover every row.; The target and row ID are excluded from features; seed and missing counts are recorded.
+Assignment ID: gp_aa6795b28ee9b016. Use complete gp_aa6795b28ee9b016: <evidence> only after the entire assignment passes its checks.
+Use progress <task_id> <completed_minutes> <actual_minutes>: <note> for partial progress.
+Reference: https://scikit-learn.org/stable/common_pitfalls.html
+
+For an editable chat, run: uv run python -m goal_planning --trajectory examples/trajectory.json --constraints examples/constraints.json

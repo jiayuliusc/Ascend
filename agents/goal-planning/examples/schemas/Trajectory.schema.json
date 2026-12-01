@@ -1,0 +1,268 @@
+{
+  "$defs": {
+    "Scores": {
+      "additionalProperties": true,
+      "properties": {
+        "readiness": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Readiness",
+          "type": "integer"
+        },
+        "transferability": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Transferability",
+          "type": "integer"
+        },
+        "evidence_strength": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Evidence Strength",
+          "type": "integer"
+        },
+        "transition_difficulty": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Transition Difficulty",
+          "type": "string"
+        }
+      },
+      "required": [
+        "readiness",
+        "transferability",
+        "evidence_strength",
+        "transition_difficulty"
+      ],
+      "title": "Scores",
+      "type": "object"
+    },
+    "SelectedPath": {
+      "additionalProperties": true,
+      "properties": {
+        "title": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "estimated_months": {
+          "maximum": 120,
+          "minimum": 1,
+          "title": "Estimated Months",
+          "type": "integer"
+        },
+        "roles": {
+          "items": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Roles",
+          "type": "array"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Type"
+        },
+        "rationale": {
+          "default": "",
+          "title": "Rationale",
+          "type": "string"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        }
+      },
+      "required": [
+        "title",
+        "estimated_months"
+      ],
+      "title": "SelectedPath",
+      "type": "object"
+    },
+    "SkillGap": {
+      "additionalProperties": true,
+      "properties": {
+        "skill": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Skill",
+          "type": "string"
+        },
+        "current_level": {
+          "maximum": 4,
+          "minimum": 0,
+          "title": "Current Level",
+          "type": "integer"
+        },
+        "required_level": {
+          "maximum": 4,
+          "minimum": 0,
+          "title": "Required Level",
+          "type": "integer"
+        },
+        "gap_type": {
+          "enum": [
+            "confirmed_gap",
+            "missing_evidence",
+            "unverified"
+          ],
+          "title": "Gap Type",
+          "type": "string"
+        },
+        "priority": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Priority",
+          "type": "string"
+        },
+        "source": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "skill",
+        "current_level",
+        "required_level",
+        "gap_type",
+        "priority",
+        "source"
+      ],
+      "title": "SkillGap",
+      "type": "object"
+    },
+    "Waypoint": {
+      "additionalProperties": true,
+      "properties": {
+        "outcome": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Outcome",
+          "type": "string"
+        },
+        "target_horizon": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Target Horizon",
+          "type": "string"
+        },
+        "success_criteria": {
+          "items": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 30,
+          "title": "Success Criteria",
+          "type": "array"
+        }
+      },
+      "required": [
+        "outcome",
+        "target_horizon"
+      ],
+      "title": "Waypoint",
+      "type": "object"
+    }
+  },
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {
+      "const": "2.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "trajectory_id": {
+      "pattern": "^traj_.+",
+      "title": "Trajectory Id",
+      "type": "string"
+    },
+    "profile_id": {
+      "pattern": "^anon-.+",
+      "title": "Profile Id",
+      "type": "string"
+    },
+    "target_role": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Target Role",
+      "type": "string"
+    },
+    "scores": {
+      "$ref": "#/$defs/Scores"
+    },
+    "selected_path": {
+      "$ref": "#/$defs/SelectedPath"
+    },
+    "waypoints": {
+      "items": {
+        "$ref": "#/$defs/Waypoint"
+      },
+      "maxItems": 30,
+      "minItems": 1,
+      "title": "Waypoints",
+      "type": "array"
+    },
+    "confidence": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "skill_gaps": {
+      "items": {
+        "$ref": "#/$defs/SkillGap"
+      },
+      "maxItems": 100,
+      "title": "Skill Gaps",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "trajectory_id",
+    "profile_id",
+    "target_role",
+    "scores",
+    "selected_path",
+    "waypoints",
+    "confidence",
+    "created_at"
+  ],
+  "title": "Trajectory",
+  "type": "object"
+}

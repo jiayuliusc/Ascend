@@ -1,0 +1,19 @@
+{
+  "weekly_minutes": 600,
+  "timezone": "America/Los_Angeles",
+  "daily_windows": {
+    "0": [{"start": 1080, "end": 1260}],
+    "2": [{"start": 1080, "end": 1260}],
+    "4": [{"start": 1080, "end": 1260}],
+    "5": [{"start": 600, "end": 780}]
+  },
+  "preferred_days": [0, 2, 4],
+  "daily_limit_minutes": 180,
+  "max_session_minutes": 60,
+  "buffer_percent": 15,
+  "horizon_days": 14,
+  "learning_methods": ["project", "practice"],
+  "exam_periods": [
+    {"label": "Midterms", "start": "2026-12-07", "end": "2026-12-11", "capacity_percent": 50}
+  ]
+}

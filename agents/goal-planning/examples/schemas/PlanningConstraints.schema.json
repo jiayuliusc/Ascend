@@ -1,0 +1,324 @@
+{
+  "$defs": {
+    "Commitment": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "exclusiveMaximum": 1440,
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "maximum": 1440,
+          "title": "End",
+          "type": "integer"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "label": {
+          "default": "Existing commitment",
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "date"
+      ],
+      "title": "Commitment",
+      "type": "object"
+    },
+    "DatePeriod": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        },
+        "capacity_percent": {
+          "default": 50,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Capacity Percent",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "start",
+        "end"
+      ],
+      "title": "DatePeriod",
+      "type": "object"
+    },
+    "PriorityConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "relevance": {
+          "default": 0.35,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Relevance",
+          "type": "number"
+        },
+        "gap": {
+          "default": 0.25,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Gap",
+          "type": "number"
+        },
+        "urgency": {
+          "default": 0.25,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Urgency",
+          "type": "number"
+        },
+        "downstream": {
+          "default": 0.15,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Downstream",
+          "type": "number"
+        },
+        "aging_bonus": {
+          "default": 0.1,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Aging Bonus",
+          "type": "number"
+        },
+        "preference_bonus": {
+          "default": 0.05,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Preference Bonus",
+          "type": "number"
+        }
+      },
+      "title": "PriorityConfig",
+      "type": "object"
+    },
+    "TimeWindow": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "exclusiveMaximum": 1440,
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "maximum": 1440,
+          "title": "End",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "TimeWindow",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "timezone": {
+      "default": "America/Los_Angeles",
+      "title": "Timezone",
+      "type": "string"
+    },
+    "weekly_minutes": {
+      "anyOf": [
+        {
+          "maximum": 10080,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Weekly Minutes"
+    },
+    "daily_windows": {
+      "additionalProperties": {
+        "items": {
+          "$ref": "#/$defs/TimeWindow"
+        },
+        "type": "array"
+      },
+      "title": "Daily Windows",
+      "type": "object"
+    },
+    "preferred_days": {
+      "items": {
+        "maximum": 6,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "title": "Preferred Days",
+      "type": "array"
+    },
+    "max_session_minutes": {
+      "default": 60,
+      "maximum": 240,
+      "minimum": 5,
+      "title": "Max Session Minutes",
+      "type": "integer"
+    },
+    "daily_limit_minutes": {
+      "default": 180,
+      "maximum": 1440,
+      "minimum": 0,
+      "title": "Daily Limit Minutes",
+      "type": "integer"
+    },
+    "buffer_percent": {
+      "default": 15,
+      "maximum": 40,
+      "minimum": 0,
+      "title": "Buffer Percent",
+      "type": "integer"
+    },
+    "horizon_days": {
+      "default": 14,
+      "maximum": 14,
+      "minimum": 7,
+      "title": "Horizon Days",
+      "type": "integer"
+    },
+    "target_deadline": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Target Deadline"
+    },
+    "semesters": {
+      "items": {
+        "$ref": "#/$defs/DatePeriod"
+      },
+      "maxItems": 30,
+      "title": "Semesters",
+      "type": "array"
+    },
+    "exam_periods": {
+      "items": {
+        "$ref": "#/$defs/DatePeriod"
+      },
+      "maxItems": 50,
+      "title": "Exam Periods",
+      "type": "array"
+    },
+    "application_deadlines": {
+      "additionalProperties": {
+        "format": "date",
+        "type": "string"
+      },
+      "title": "Application Deadlines",
+      "type": "object"
+    },
+    "unavailable_dates": {
+      "items": {
+        "format": "date",
+        "type": "string"
+      },
+      "maxItems": 1000,
+      "title": "Unavailable Dates",
+      "type": "array"
+    },
+    "date_windows": {
+      "additionalProperties": {
+        "items": {
+          "$ref": "#/$defs/TimeWindow"
+        },
+        "type": "array"
+      },
+      "propertyNames": {
+        "format": "date"
+      },
+      "title": "Date Windows",
+      "type": "object"
+    },
+    "weekly_overrides": {
+      "additionalProperties": {
+        "maximum": 1000000,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "propertyNames": {
+        "format": "date"
+      },
+      "title": "Weekly Overrides",
+      "type": "object"
+    },
+    "commitments": {
+      "items": {
+        "$ref": "#/$defs/Commitment"
+      },
+      "maxItems": 500,
+      "title": "Commitments",
+      "type": "array"
+    },
+    "learning_methods": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 20,
+      "title": "Learning Methods",
+      "type": "array"
+    },
+    "current_proficiency": {
+      "additionalProperties": {
+        "maximum": 4,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "title": "Current Proficiency",
+      "type": "object"
+    },
+    "priority_config": {
+      "$ref": "#/$defs/PriorityConfig"
+    },
+    "ewma_alpha": {
+      "default": 0.3,
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Ewma Alpha",
+      "type": "number"
+    }
+  },
+  "title": "PlanningConstraints",
+  "type": "object"
+}
