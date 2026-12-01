@@ -1,4 +1,4 @@
-"""Chat Protocol replies. Text always stands alone; ASI:One may also render a detail card."""
+"""Chat Protocol replies. Text always stands alone when cards are unavailable."""
 
 from __future__ import annotations
 

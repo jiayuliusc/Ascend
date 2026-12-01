@@ -1,0 +1,1966 @@
+{
+ "plan": {
+  "planId": "gp_0fc5b9fe59304376",
+  "version": 0,
+  "status": "draft",
+  "trajectory": "entry-level investment banking analyst role (stepping stone) → investment banking analyst",
+  "readiness": 23,
+  "gaps": [
+   "financial modeling",
+   "excel",
+   "valuation",
+   "accounting",
+   "sql",
+   "due diligence"
+  ],
+  "milestones": [
+   {
+    "id": "gp_aa3ad66c65cbfda6",
+    "title": "verify financial modeling against real work (evidence check)",
+    "targetMonth": "march 2027",
+    "progress": 25,
+    "goals": [
+     "Define a concrete work sample for Financial Modeling",
+     "Define a concrete work sample for Due Diligence",
+     "Define a concrete work sample for Verify Financial Modeling against real work (evidence check)",
+     "Map milestone evidence and record reviewer feedback"
+    ],
+    "taskIds": [
+     "gp_2e4c4ee5c6fff34a",
+     "gp_8294e9e1d5f1f5a3",
+     "gp_1672d020a0d36f69",
+     "gp_35cb7f3b80b5e69c"
+    ]
+   },
+   {
+    "id": "gp_963b3bd9b19011ac",
+    "title": "demonstrate applied excel",
+    "targetMonth": "july 2027",
+    "progress": 0,
+    "goals": [
+     "Define a concrete work sample for Excel",
+     "Define a concrete work sample for Demonstrate applied Excel",
+     "Map milestone evidence and record reviewer feedback"
+    ],
+    "taskIds": [
+     "gp_8d7eca441f6738f2",
+     "gp_c4f6516ca55b94c0",
+     "gp_6f46c693ae0d0723"
+    ]
+   },
+   {
+    "id": "gp_4016e9b9af2346a9",
+    "title": "verify valuation against real work (evidence check)",
+    "targetMonth": "november 2027",
+    "progress": 0,
+    "goals": [
+     "Define a concrete work sample for Valuation",
+     "Define a concrete work sample for Verify Valuation against real work (evidence check)",
+     "Map milestone evidence and record reviewer feedback"
+    ],
+    "taskIds": [
+     "gp_6243d2d1b10ac099",
+     "gp_5b8e949c82f74e6d",
+     "gp_d555ba182db5d06b"
+    ]
+   },
+   {
+    "id": "gp_fd26df659a35257d",
+    "title": "demonstrate applied accounting",
+    "targetMonth": "march 2028",
+    "progress": 0,
+    "goals": [
+     "Define a concrete work sample for Accounting",
+     "Define a concrete work sample for Demonstrate applied Accounting",
+     "Map milestone evidence and record reviewer feedback"
+    ],
+    "taskIds": [
+     "gp_21a976488dba2115",
+     "gp_7fd1434ab3bfec88",
+     "gp_b536720ed42a9ba3"
+    ]
+   },
+   {
+    "id": "gp_c49e239ad4ceeb06",
+    "title": "verify sql against real work (evidence check)",
+    "targetMonth": "september 2028",
+    "progress": 0,
+    "goals": [
+     "Demonstrate SQL: write and verify a multi-table revenue query",
+     "Build a regional revenue report",
+     "Map milestone evidence and record reviewer feedback"
+    ],
+    "taskIds": [
+     "gp_be600f0d84d65fc1",
+     "gp_c28dd9759dd5c675",
+     "gp_7f6e904ea22b7068"
+    ]
+   },
+   {
+    "id": "gp_b3e2f137e88395ab",
+    "title": "secure the stepping-stone role and perform in it for one review cycle",
+    "targetMonth": "september 2028",
+    "progress": 0,
+    "goals": [
+     "Define a concrete work sample for Secure the stepping-stone role and perform in it for one review cycle",
+     "Map milestone evidence and record reviewer feedback"
+    ],
+    "taskIds": [
+     "gp_db32c1d271a064a1",
+     "gp_01a54f2f5bd3ca7f"
+    ]
+   }
+  ],
+  "weeklyGoals": [
+   {
+    "id": "gp_6243d2d1b10ac099",
+    "taskId": "gp_6243d2d1b10ac099",
+    "text": "Define a concrete work sample for Valuation",
+    "skill": "valuation",
+    "milestone": "verify valuation against real work (evidence check)",
+    "state": "ready"
+   },
+   {
+    "id": "gp_8d7eca441f6738f2",
+    "taskId": "gp_8d7eca441f6738f2",
+    "text": "Define a concrete work sample for Excel",
+    "skill": "excel",
+    "milestone": "demonstrate applied excel",
+    "state": "ready"
+   },
+   {
+    "id": "gp_21a976488dba2115",
+    "taskId": "gp_21a976488dba2115",
+    "text": "Define a concrete work sample for Accounting",
+    "skill": "accounting",
+    "milestone": "demonstrate applied accounting",
+    "state": "ready"
+   },
+   {
+    "id": "gp_8294e9e1d5f1f5a3",
+    "taskId": "gp_8294e9e1d5f1f5a3",
+    "text": "Define a concrete work sample for Due Diligence",
+    "skill": "due diligence",
+    "milestone": "verify financial modeling against real work (evidence check)",
+    "state": "ready"
+   },
+   {
+    "id": "gp_be600f0d84d65fc1",
+    "taskId": "gp_be600f0d84d65fc1",
+    "text": "Demonstrate SQL: write and verify a multi-table revenue query",
+    "skill": "sql",
+    "milestone": "verify sql against real work (evidence check)",
+    "state": "ready"
+   },
+   {
+    "id": "gp_c28dd9759dd5c675",
+    "taskId": "gp_c28dd9759dd5c675",
+    "text": "Build a regional revenue report",
+    "skill": "project",
+    "milestone": "verify sql against real work (evidence check)",
+    "state": "blocked"
+   },
+   {
+    "id": "gp_7f6e904ea22b7068",
+    "taskId": "gp_7f6e904ea22b7068",
+    "text": "Map milestone evidence and record reviewer feedback",
+    "skill": "review",
+    "milestone": "verify sql against real work (evidence check)",
+    "state": "blocked"
+   }
+  ],
+  "dailyGoals": [
+   {
+    "id": "gp_7ee6c824f8084cee",
+    "scheduledSessionId": "gp_7ee6c824f8084cee",
+    "taskId": "gp_6243d2d1b10ac099",
+    "text": "Write a one-page work-sample brief",
+    "skill": "valuation",
+    "minutes": 40,
+    "time": "18:00",
+    "date": "2026-11-30",
+    "isToday": true,
+    "due": false,
+    "instructions": [
+     "Use the source requirement: Verify Valuation against real work (evidence check).",
+     "Name an intended audience, a concrete artifact, and the tools you can use.",
+     "List three observable checks that would distinguish a successful artifact."
+    ],
+    "deliverable": "work_sample_brief.txt",
+    "checks": [
+     "The brief names an artifact, audience and tools.",
+     "Three checks can be verified by reviewing the artifact."
+    ],
+    "stepKey": "scope"
+   },
+   {
+    "id": "gp_e8f2acc44c8e62cd",
+    "scheduledSessionId": "gp_e8f2acc44c8e62cd",
+    "taskId": "gp_6243d2d1b10ac099",
+    "text": "Check the brief against the career requirement",
+    "skill": "valuation",
+    "minutes": 20,
+    "time": "18:40",
+    "date": "2026-11-30",
+    "isToday": true,
+    "due": false,
+    "instructions": [
+     "Map the proposed artifact to each source criterion: Collect one concrete artifact (project, ticket, or work sample) using it",
+     "Write down any missing information before choosing a specialist exercise."
+    ],
+    "deliverable": "requirement_mapping.txt",
+    "checks": [
+     "Each criterion is mapped or marked unresolved.",
+     "Uncertain domain requirements are stated as questions."
+    ],
+    "stepKey": "scope-check"
+   },
+   {
+    "id": "gp_e59ae9c18621b66c",
+    "scheduledSessionId": "gp_e59ae9c18621b66c",
+    "taskId": "gp_8d7eca441f6738f2",
+    "text": "Write a one-page work-sample brief",
+    "skill": "excel",
+    "minutes": 40,
+    "time": "19:00",
+    "date": "2026-11-30",
+    "isToday": true,
+    "due": false,
+    "instructions": [
+     "Use the source requirement: Demonstrate applied Excel.",
+     "Name an intended audience, a concrete artifact, and the tools you can use.",
+     "List three observable checks that would distinguish a successful artifact."
+    ],
+    "deliverable": "work_sample_brief.txt",
+    "checks": [
+     "The brief names an artifact, audience and tools.",
+     "Three checks can be verified by reviewing the artifact."
+    ],
+    "stepKey": "scope"
+   },
+   {
+    "id": "gp_37d555466ad8eebb",
+    "scheduledSessionId": "gp_37d555466ad8eebb",
+    "taskId": "gp_8d7eca441f6738f2",
+    "text": "Check the brief against the career requirement",
+    "skill": "excel",
+    "minutes": 20,
+    "time": "19:40",
+    "date": "2026-11-30",
+    "isToday": true,
+    "due": false,
+    "instructions": [
+     "Map the proposed artifact to each source criterion: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+     "Write down any missing information before choosing a specialist exercise."
+    ],
+    "deliverable": "requirement_mapping.txt",
+    "checks": [
+     "Each criterion is mapped or marked unresolved.",
+     "Uncertain domain requirements are stated as questions."
+    ],
+    "stepKey": "scope-check"
+   },
+   {
+    "id": "gp_51785a360e11941e",
+    "scheduledSessionId": "gp_51785a360e11941e",
+    "taskId": "gp_21a976488dba2115",
+    "text": "Write a one-page work-sample brief",
+    "skill": "accounting",
+    "minutes": 30,
+    "time": "20:00",
+    "date": "2026-11-30",
+    "isToday": true,
+    "due": false,
+    "instructions": [
+     "Use the source requirement: Demonstrate applied Accounting.",
+     "Name an intended audience, a concrete artifact, and the tools you can use.",
+     "List three observable checks that would distinguish a successful artifact."
+    ],
+    "deliverable": "work_sample_brief.txt",
+    "checks": [
+     "The brief names an artifact, audience and tools.",
+     "Three checks can be verified by reviewing the artifact."
+    ],
+    "stepKey": "scope"
+   }
+  ],
+  "dailyLabel": "today",
+  "notes": [
+   "Resolve schedule conflicts before confirming: A specialist assignment needs more detail before it can be scheduled."
+  ],
+  "tasks": [
+   {
+    "id": "gp_2e4c4ee5c6fff34a",
+    "title": "Define a concrete work sample for Financial Modeling — Financial Modeling",
+    "shortTitle": "Define a concrete work sample for Financial Modeling",
+    "skill": "financial modeling",
+    "category": "diagnostic",
+    "milestoneId": "gp_aa3ad66c65cbfda6",
+    "milestone": "verify financial modeling against real work (evidence check)",
+    "status": "completed",
+    "state": "completed",
+    "estimatedMinutes": 60,
+    "creditedMinutes": 60,
+    "actualMinutes": 30,
+    "effortComplete": false,
+    "description": "Complete a diagnostic work sample and record rubric results for the requirement Verify Financial Modeling against real work (evidence check).",
+    "steps": [
+     {
+      "key": "scope",
+      "action": "Write a one-page work-sample brief",
+      "minutes": 40,
+      "instructions": [
+       "Use the source requirement: Verify Financial Modeling against real work (evidence check).",
+       "Name an intended audience, a concrete artifact, and the tools you can use.",
+       "List three observable checks that would distinguish a successful artifact."
+      ],
+      "deliverable": "work_sample_brief.txt",
+      "checks": [
+       "The brief names an artifact, audience and tools.",
+       "Three checks can be verified by reviewing the artifact."
+      ]
+     },
+     {
+      "key": "scope-check",
+      "action": "Check the brief against the career requirement",
+      "minutes": 20,
+      "instructions": [
+       "Map the proposed artifact to each source criterion: Collect one concrete artifact (project, ticket, or work sample) using it",
+       "Write down any missing information before choosing a specialist exercise."
+      ],
+      "deliverable": "requirement_mapping.txt",
+      "checks": [
+       "Each criterion is mapped or marked unresolved.",
+       "Uncertain domain requirements are stated as questions."
+      ]
+     }
+    ],
+    "successCriteria": [
+     "The brief names an artifact, audience and tools.",
+     "Three checks can be verified by reviewing the artifact.",
+     "Each criterion is mapped or marked unresolved.",
+     "Uncertain domain requirements are stated as questions."
+    ],
+    "resources": [],
+    "prerequisites": [],
+    "unblocks": [
+     "gp_1672d020a0d36f69"
+    ],
+    "needsDetails": null,
+    "evidence": "Query file revenue_by_region.sql with three passing checks; screenshot in notes.",
+    "completedOn": "2026-11-30",
+    "guidanceSource": "curated",
+    "nextSession": null,
+    "canStart": false
+   },
+   {
+    "id": "gp_8294e9e1d5f1f5a3",
+    "title": "Define a concrete work sample for Due Diligence — Due Diligence",
+    "shortTitle": "Define a concrete work sample for Due Diligence",
+    "skill": "due diligence",
+    "category": "diagnostic",
+    "milestoneId": "gp_aa3ad66c65cbfda6",
+    "milestone": "verify financial modeling against real work (evidence check)",
+    "status": "pending",
+    "state": "ready",
+    "estimatedMinutes": 60,
+    "creditedMinutes": 0,
+    "actualMinutes": 0,
+    "effortComplete": false,
+    "description": "Complete a diagnostic work sample and record rubric results for the requirement Verify Financial Modeling against real work (evidence check).",
+    "steps": [
+     {
+      "key": "scope",
+      "action": "Write a one-page work-sample brief",
+      "minutes": 40,
+      "instructions": [
+       "Use the source requirement: Verify Financial Modeling against real work (evidence check).",
+       "Name an intended audience, a concrete artifact, and the tools you can use.",
+       "List three observable checks that would distinguish a successful artifact."
+      ],
+      "deliverable": "work_sample_brief.txt",
+      "checks": [
+       "The brief names an artifact, audience and tools.",
+       "Three checks can be verified by reviewing the artifact."
+      ]
+     },
+     {
+      "key": "scope-check",
+      "action": "Check the brief against the career requirement",
+      "minutes": 20,
+      "instructions": [
+       "Map the proposed artifact to each source criterion: Collect one concrete artifact (project, ticket, or work sample) using it",
+       "Write down any missing information before choosing a specialist exercise."
+      ],
+      "deliverable": "requirement_mapping.txt",
+      "checks": [
+       "Each criterion is mapped or marked unresolved.",
+       "Uncertain domain requirements are stated as questions."
+      ]
+     }
+    ],
+    "successCriteria": [
+     "The brief names an artifact, audience and tools.",
+     "Three checks can be verified by reviewing the artifact.",
+     "Each criterion is mapped or marked unresolved.",
+     "Uncertain domain requirements are stated as questions."
+    ],
+    "resources": [],
+    "prerequisites": [],
+    "unblocks": [
+     "gp_1672d020a0d36f69"
+    ],
+    "needsDetails": null,
+    "evidence": "",
+    "completedOn": null,
+    "guidanceSource": "curated",
+    "nextSession": {
+     "id": "gp_16584286c7e521ca",
+     "date": "2026-12-02",
+     "time": "18:30",
+     "minutes": 40
+    },
+    "canStart": true
+   },
+   {
+    "id": "gp_1672d020a0d36f69",
+    "title": "Define a concrete work sample for Verify Financial Modeling against real work (evidence check)",
+    "shortTitle": "Define a concrete work sample for Verify Financial Modeling against real work (evidence check)",
+    "skill": "project",
+    "category": "project",
+    "milestoneId": "gp_aa3ad66c65cbfda6",
+    "milestone": "verify financial modeling against real work (evidence check)",
+    "status": "pending",
+    "state": "needs_details",
+    "estimatedMinutes": 60,
+    "creditedMinutes": 0,
+    "actualMinutes": 0,
+    "effortComplete": false,
+    "description": "Create a concrete artifact and check every source success criterion; use existing strengths rather than repeat introductory material.",
+    "steps": [
+     {
+      "key": "scope",
+      "action": "Write a one-page work-sample brief",
+      "minutes": 40,
+      "instructions": [
+       "Use the source requirement: Verify Financial Modeling against real work (evidence check).",
+       "Name an intended audience, a concrete artifact, and the tools you can use.",
+       "List three observable checks that would distinguish a successful artifact."
+      ],
+      "deliverable": "work_sample_brief.txt",
+      "checks": [
+       "The brief names an artifact, audience and tools.",
+       "Three checks can be verified by reviewing the artifact."
+      ]
+     },
+     {
+      "key": "scope-check",
+      "action": "Check the brief against the career requirement",
+      "minutes": 20,
+      "instructions": [
+       "Map the proposed artifact to each source criterion: Collect one concrete artifact (project, ticket, or work sample) using it",
+       "Write down any missing information before choosing a specialist exercise."
+      ],
+      "deliverable": "requirement_mapping.txt",
+      "checks": [
+       "Each criterion is mapped or marked unresolved.",
+       "Uncertain domain requirements are stated as questions."
+      ]
+     }
+    ],
+    "successCriteria": [
+     "The brief names an artifact, audience and tools.",
+     "Three checks can be verified by reviewing the artifact.",
+     "Each criterion is mapped or marked unresolved.",
+     "Uncertain domain requirements are stated as questions."
+    ],
+    "resources": [],
+    "prerequisites": [
+     {
+      "id": "gp_2e4c4ee5c6fff34a",
+      "title": "Define a concrete work sample for Financial Modeling",
+      "done": true
+     },
+     {
+      "id": "gp_8294e9e1d5f1f5a3",
+      "title": "Define a concrete work sample for Due Diligence",
+      "done": false
+     }
+    ],
+    "unblocks": [
+     "gp_35cb7f3b80b5e69c"
+    ],
+    "needsDetails": "What specific work sample and tools should demonstrate Verify Financial Modeling against real work (evidence check)?",
+    "evidence": "",
+    "completedOn": null,
+    "guidanceSource": "curated",
+    "nextSession": null,
+    "canStart": false
+   },
+   {
+    "id": "gp_35cb7f3b80b5e69c",
+    "title": "Map milestone evidence and record reviewer feedback",
+    "shortTitle": "Map milestone evidence and record reviewer feedback",
+    "skill": "review",
+    "category": "review",
+    "milestoneId": "gp_aa3ad66c65cbfda6",
+    "milestone": "verify financial modeling against real work (evidence check)",
+    "status": "pending",
+    "state": "needs_details",
+    "estimatedMinutes": 60,
+    "creditedMinutes": 0,
+    "actualMinutes": 0,
+    "effortComplete": false,
+    "description": "Obtain feedback on the deliverable and record revisions against the rubric.",
+    "steps": [
+     {
+      "key": "review-evidence",
+      "action": "Check the evidence against the source milestone rubric",
+      "minutes": 30,
+      "instructions": [
+       "Open the completed deliverables and their evaluation checklists.",
+       "Map every source criterion to an artifact: Collect one concrete artifact (project, ticket, or work sample) using it",
+       "Mark missing evidence explicitly; do not mark a source milestone achieved from elapsed study time."
+      ],
+      "deliverable": "milestone_evidence_map.txt",
+      "checks": [
+       "Every source criterion has a cited artifact or a pending status.",
+       "The source criterion wording is preserved."
+      ]
+     },
+     {
+      "key": "feedback",
+      "action": "Request feedback and document the next revision",
+      "minutes": 30,
+      "instructions": [
+       "Ask an appropriate consenting reviewer to assess the mapped evidence.",
+       "Record real feedback or pending reviewer availability; list the next two improvements."
+      ],
+      "deliverable": "reviewer_feedback.txt and next_revision.txt",
+      "checks": [
+       "Feedback is attributed and not fabricated.",
+       "Two improvements name a concrete artifact and change."
+      ]
+     }
+    ],
+    "successCriteria": [
+     "Every source criterion has a cited artifact or a pending status.",
+     "The source criterion wording is preserved.",
+     "Feedback is attributed and not fabricated.",
+     "Two improvements name a concrete artifact and change."
+    ],
+    "resources": [],
+    "prerequisites": [
+     {
+      "id": "gp_1672d020a0d36f69",
+      "title": "Define a concrete work sample for Verify Financial Modeling against real work (evidence check)",
+      "done": false
+     }
+    ],
+    "unblocks": [],
+    "needsDetails": "Which concrete deliverable and tools will demonstrate this outcome: Verify Financial Modeling against real work (evidence check)?",
+    "evidence": "",
+    "completedOn": null,
+    "guidanceSource": "curated",
+    "nextSession": null,
+    "canStart": false
+   },
+   {
+    "id": "gp_8d7eca441f6738f2",
+    "title": "Define a concrete work sample for Excel — Excel",
+    "shortTitle": "Define a concrete work sample for Excel",
+    "skill": "excel",
+    "category": "demonstration",
+    "milestoneId": "gp_963b3bd9b19011ac",
+    "milestone": "demonstrate applied excel",
+    "status": "pending",
+    "state": "ready",
+    "estimatedMinutes": 60,
+    "creditedMinutes": 0,
+    "actualMinutes": 0,
+    "effortComplete": false,
+    "description": "Produce a portfolio artifact and verify it against a rubric for the requirement Demonstrate applied Excel.",
+    "steps": [
+     {
+      "key": "scope",
+      "action": "Write a one-page work-sample brief",
+      "minutes": 40,
+      "instructions": [
+       "Use the source requirement: Demonstrate applied Excel.",
+       "Name an intended audience, a concrete artifact, and the tools you can use.",
+       "List three observable checks that would distinguish a successful artifact."
+      ],
+      "deliverable": "work_sample_brief.txt",
+      "checks": [
+       "The brief names an artifact, audience and tools.",
+       "Three checks can be verified by reviewing the artifact."
+      ]
+     },
+     {
+      "key": "scope-check",
+      "action": "Check the brief against the career requirement",
+      "minutes": 20,
+      "instructions": [
+       "Map the proposed artifact to each source criterion: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+       "Write down any missing information before choosing a specialist exercise."
+      ],
+      "deliverable": "requirement_mapping.txt",
+      "checks": [
+       "Each criterion is mapped or marked unresolved.",
+       "Uncertain domain requirements are stated as questions."
+      ]
+     }
+    ],
+    "successCriteria": [
+     "The brief names an artifact, audience and tools.",
+     "Three checks can be verified by reviewing the artifact.",
+     "Each criterion is mapped or marked unresolved.",
+     "Uncertain domain requirements are stated as questions."
+    ],
+    "resources": [],
+    "prerequisites": [],
+    "unblocks": [
+     "gp_c4f6516ca55b94c0"
+    ],
+    "needsDetails": null,
+    "evidence": "",
+    "completedOn": null,
+    "guidanceSource": "curated",
+    "nextSession": {
+     "id": "gp_e59ae9c18621b66c",
+     "date": "2026-11-30",
+     "time": "19:00",
+     "minutes": 40
+    },
+    "canStart": true
+   },
+   {
+    "id": "gp_c4f6516ca55b94c0",
+    "title": "Define a concrete work sample for Demonstrate applied Excel",
+    "shortTitle": "Define a concrete work sample for Demonstrate applied Excel",
+    "skill": "project",
+    "category": "project",
+    "milestoneId": "gp_963b3bd9b19011ac",
+    "milestone": "demonstrate applied excel",
+    "status": "pending",
+    "state": "needs_details",
+    "estimatedMinutes": 60,
+    "creditedMinutes": 0,
+    "actualMinutes": 0,
+    "effortComplete": false,
+    "description": "Create a concrete artifact and check every source success criterion; use existing strengths rather than repeat introductory material.",
+    "steps": [
+     {
+      "key": "scope",
+      "action": "Write a one-page work-sample brief",
+      "minutes": 40,
+      "instructions": [
+       "Use the source requirement: Demonstrate applied Excel.",
+       "Name an intended audience, a concrete artifact, and the tools you can use.",
+       "List three observable checks that would distinguish a successful artifact."
+      ],
+      "deliverable": "work_sample_brief.txt",
+      "checks": [
+       "The brief names an artifact, audience and tools.",
+       "Three checks can be verified by reviewing the artifact."
+      ]
+     },
+     {
+      "key": "scope-check",
+      "action": "Check the brief against the career requirement",
+      "minutes": 20,
+      "instructions": [
+       "Map the proposed artifact to each source criterion: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+       "Write down any missing information before choosing a specialist exercise."
+      ],
+      "deliverable": "requirement_mapping.txt",
+      "checks": [
+       "Each criterion is mapped or marked unresolved.",
+       "Uncertain domain requirements are stated as questions."
+      ]
+     }
+    ],
+    "successCriteria": [
+     "The brief names an artifact, audience and tools.",
+     "Three checks can be verified by reviewing the artifact.",
+     "Each criterion is mapped or marked unresolved.",
+     "Uncertain domain requirements are stated as questions."
+    ],
+    "resources": [],
+    "prerequisites": [
+     {
+      "id": "gp_8d7eca441f6738f2",
+      "title": "Define a concrete work sample for Excel",
+      "done": false
+     }
+    ],
+    "unblocks": [
+     "gp_6f46c693ae0d0723"
+    ],
+    "needsDetails": "What specific work sample and tools should demonstrate Demonstrate applied Excel?",
+    "evidence": "",
+    "completedOn": null,
+    "guidanceSource": "curated",
+    "nextSession": null,
+    "canStart": false
+   },
+   {
+    "id": "gp_6f46c693ae0d0723",
+    "title": "Map milestone evidence and record reviewer feedback",
+    "shortTitle": "Map milestone evidence and record reviewer feedback",
+    "skill": "review",
+    "category": "review",
+    "milestoneId": "gp_963b3bd9b19011ac",
+    "milestone": "demonstrate applied excel",
+    "status": "pending",
+    "state": "needs_details",
+    "estimatedMinutes": 60,
+    "creditedMinutes": 0,
+    "actualMinutes": 0,
+    "effortComplete": false,
+    "description": "Obtain feedback on the deliverable and record revisions against the rubric.",
+    "steps": [
+     {
+      "key": "review-evidence",
+      "action": "Check the evidence against the source milestone rubric",
+      "minutes": 30,
+      "instructions": [
+       "Open the completed deliverables and their evaluation checklists.",
+       "Map every source criterion to an artifact: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+       "Mark missing evidence explicitly; do not mark a source milestone achieved from elapsed study time."
+      ],
+      "deliverable": "milestone_evidence_map.txt",
+      "checks": [
+       "Every source criterion has a cited artifact or a pending status.",
+       "The source criterion wording is preserved."
+      ]
+     },
+     {
+      "key": "feedback",
+      "action": "Request feedback and document the next revision",
+      "minutes": 30,
+      "instructions": [
+       "Ask an appropriate consenting reviewer to assess the mapped evidence.",
+       "Record real feedback or pending reviewer availability; list the next two improvements."
+      ],
+      "deliverable": "reviewer_feedback.txt and next_revision.txt",
+      "checks": [
+       "Feedback is attributed and not fabricated.",
+       "Two improvements name a concrete artifact and change."
+      ]
+     }
+    ],
+    "successCriteria": [
+     "Every source criterion has a cited artifact or a pending status.",
+     "The source criterion wording is preserved.",
+     "Feedback is attributed and not fabricated.",
+     "Two improvements name a concrete artifact and change."
+    ],
+    "resources": [],
+    "prerequisites": [
+     {
+      "id": "gp_c4f6516ca55b94c0",
+      "title": "Define a concrete work sample for Demonstrate applied Excel",
+      "done": false
+     }
+    ],
+    "unblocks": [],
+    "needsDetails": "Which concrete deliverable and tools will demonstrate this outcome: Demonstrate applied Excel?",
+    "evidence": "",
+    "completedOn": null,
+    "guidanceSource": "curated",
+    "nextSession": null,
+    "canStart": false
+   },
+   {
+    "id": "gp_6243d2d1b10ac099",
+    "title": "Define a concrete work sample for Valuation — Valuation",
+    "shortTitle": "Define a concrete work sample for Valuation",
+    "skill": "valuation",
+    "category": "diagnostic",
+    "milestoneId": "gp_4016e9b9af2346a9",
+    "milestone": "verify valuation against real work (evidence check)",
+    "status": "pending",
+    "state": "ready",
+    "estimatedMinutes": 60,
+    "creditedMinutes": 0,
+    "actualMinutes": 0,
+    "effortComplete": false,
+    "description": "Complete a diagnostic work sample and record rubric results for the requirement Verify Valuation against real work (evidence check).",
+    "steps": [
+     {
+      "key": "scope",
+      "action": "Write a one-page work-sample brief",
+      "minutes": 40,
+      "instructions": [
+       "Use the source requirement: Verify Valuation against real work (evidence check).",
+       "Name an intended audience, a concrete artifact, and the tools you can use.",
+       "List three observable checks that would distinguish a successful artifact."
+      ],
+      "deliverable": "work_sample_brief.txt",
+      "checks": [
+       "The brief names an artifact, audience and tools.",
+       "Three checks can be verified by reviewing the artifact."
+      ]
+     },
+     {
+      "key": "scope-check",
+      "action": "Check the brief against the career requirement",
+      "minutes": 20,
+      "instructions": [
+       "Map the proposed artifact to each source criterion: Collect one concrete artifact (project, ticket, or work sample) using it",
+       "Write down any missing information before choosing a specialist exercise."
+      ],
+      "deliverable": "requirement_mapping.txt",
+      "checks": [
+       "Each criterion is mapped or marked unresolved.",
+       "Uncertain domain requirements are stated as questions."
+      ]
+     }
+    ],
+    "successCriteria": [
+     "The brief names an artifact, audience and tools.",
+     "Three checks can be verified by reviewing the artifact.",
+     "Each criterion is mapped or marked unresolved.",
+     "Uncertain domain requirements are stated as questions."
+    ],
+    "resources": [],
+    "prerequisites": [],
+    "unblocks": [
+     "gp_5b8e949c82f74e6d"
+    ],
+    "needsDetails": null,
+    "evidence": "",
+    "completedOn": null,
+    "guidanceSource": "curated",
+    "nextSession": {
+     "id": "gp_7ee6c824f8084cee",
+     "date": "2026-11-30",
+     "time": "18:00",
+     "minutes": 40
+    },
+    "canStart": true
+   },
+   {
+    "id": "gp_5b8e949c82f74e6d",
+    "title": "Define a concrete work sample for Verify Valuation against real work (evidence check)",
+    "shortTitle": "Define a concrete work sample for Verify Valuation against real work (evidence check)",
+    "skill": "project",
+    "category": "project",
+    "milestoneId": "gp_4016e9b9af2346a9",
+    "milestone": "verify valuation against real work (evidence check)",
+    "status": "pending",
+    "state": "needs_details",
+    "estimatedMinutes": 60,
+    "creditedMinutes": 0,
+    "actualMinutes": 0,
+    "effortComplete": false,
+    "description": "Create a concrete artifact and check every source success criterion; use existing strengths rather than repeat introductory material.",
+    "steps": [
+     {
+      "key": "scope",
+      "action": "Write a one-page work-sample brief",
+      "minutes": 40,
+      "instructions": [
+       "Use the source requirement: Verify Valuation against real work (evidence check).",
+       "Name an intended audience, a concrete artifact, and the tools you can use.",
+       "List three observable checks that would distinguish a successful artifact."
+      ],
+      "deliverable": "work_sample_brief.txt",
+      "checks": [
+       "The brief names an artifact, audience and tools.",
+       "Three checks can be verified by reviewing the artifact."
+      ]
+     },
+     {
+      "key": "scope-check",
+      "action": "Check the brief against the career requirement",
+      "minutes": 20,
+      "instructions": [
+       "Map the proposed artifact to each source criterion: Collect one concrete artifact (project, ticket, or work sample) using it",
+       "Write down any missing information before choosing a specialist exercise."
+      ],
+      "deliverable": "requirement_mapping.txt",
+      "checks": [
+       "Each criterion is mapped or marked unresolved.",
+       "Uncertain domain requirements are stated as questions."
+      ]
+     }
+    ],
+    "successCriteria": [
+     "The brief names an artifact, audience and tools.",
+     "Three checks can be verified by reviewing the artifact.",
+     "Each criterion is mapped or marked unresolved.",
+     "Uncertain domain requirements are stated as questions."
+    ],
+    "resources": [],
+    "prerequisites": [
+     {
+      "id": "gp_6243d2d1b10ac099",
+      "title": "Define a concrete work sample for Valuation",
+      "done": false
+     }
+    ],
+    "unblocks": [
+     "gp_d555ba182db5d06b"
+    ],
+    "needsDetails": "What specific work sample and tools should demonstrate Verify Valuation against real work (evidence check)?",
+    "evidence": "",
+    "completedOn": null,
+    "guidanceSource": "curated",
+    "nextSession": null,
+    "canStart": false
+   },
+   {
+    "id": "gp_d555ba182db5d06b",
+    "title": "Map milestone evidence and record reviewer feedback",
+    "shortTitle": "Map milestone evidence and record reviewer feedback",
+    "skill": "review",
+    "category": "review",
+    "milestoneId": "gp_4016e9b9af2346a9",
+    "milestone": "verify valuation against real work (evidence check)",
+    "status": "pending",
+    "state": "needs_details",
+    "estimatedMinutes": 60,
+    "creditedMinutes": 0,
+    "actualMinutes": 0,
+    "effortComplete": false,
+    "description": "Obtain feedback on the deliverable and record revisions against the rubric.",
+    "steps": [
+     {
+      "key": "review-evidence",
+      "action": "Check the evidence against the source milestone rubric",
+      "minutes": 30,
+      "instructions": [
+       "Open the completed deliverables and their evaluation checklists.",
+       "Map every source criterion to an artifact: Collect one concrete artifact (project, ticket, or work sample) using it",
+       "Mark missing evidence explicitly; do not mark a source milestone achieved from elapsed study time."
+      ],
+      "deliverable": "milestone_evidence_map.txt",
+      "checks": [
+       "Every source criterion has a cited artifact or a pending status.",
+       "The source criterion wording is preserved."
+      ]
+     },
+     {
+      "key": "feedback",
+      "action": "Request feedback and document the next revision",
+      "minutes": 30,
+      "instructions": [
+       "Ask an appropriate consenting reviewer to assess the mapped evidence.",
+       "Record real feedback or pending reviewer availability; list the next two improvements."
+      ],
+      "deliverable": "reviewer_feedback.txt and next_revision.txt",
+      "checks": [
+       "Feedback is attributed and not fabricated.",
+       "Two improvements name a concrete artifact and change."
+      ]
+     }
+    ],
+    "successCriteria": [
+     "Every source criterion has a cited artifact or a pending status.",
+     "The source criterion wording is preserved.",
+     "Feedback is attributed and not fabricated.",
+     "Two improvements name a concrete artifact and change."
+    ],
+    "resources": [],
+    "prerequisites": [
+     {
+      "id": "gp_5b8e949c82f74e6d",
+      "title": "Define a concrete work sample for Verify Valuation against real work (evidence check)",
+      "done": false
+     }
+    ],
+    "unblocks": [],
+    "needsDetails": "Which concrete deliverable and tools will demonstrate this outcome: Verify Valuation against real work (evidence check)?",
+    "evidence": "",
+    "completedOn": null,
+    "guidanceSource": "curated",
+    "nextSession": null,
+    "canStart": false
+   },
+   {
+    "id": "gp_21a976488dba2115",
+    "title": "Define a concrete work sample for Accounting — Accounting",
+    "shortTitle": "Define a concrete work sample for Accounting",
+    "skill": "accounting",
+    "category": "demonstration",
+    "milestoneId": "gp_fd26df659a35257d",
+    "milestone": "demonstrate applied accounting",
+    "status": "pending",
+    "state": "ready",
+    "estimatedMinutes": 60,
+    "creditedMinutes": 0,
+    "actualMinutes": 0,
+    "effortComplete": false,
+    "description": "Produce a portfolio artifact and verify it against a rubric for the requirement Demonstrate applied Accounting.",
+    "steps": [
+     {
+      "key": "scope",
+      "action": "Write a one-page work-sample brief",
+      "minutes": 40,
+      "instructions": [
+       "Use the source requirement: Demonstrate applied Accounting.",
+       "Name an intended audience, a concrete artifact, and the tools you can use.",
+       "List three observable checks that would distinguish a successful artifact."
+      ],
+      "deliverable": "work_sample_brief.txt",
+      "checks": [
+       "The brief names an artifact, audience and tools.",
+       "Three checks can be verified by reviewing the artifact."
+      ]
+     },
+     {
+      "key": "scope-check",
+      "action": "Check the brief against the career requirement",
+      "minutes": 20,
+      "instructions": [
+       "Map the proposed artifact to each source criterion: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+       "Write down any missing information before choosing a specialist exercise."
+      ],
+      "deliverable": "requirement_mapping.txt",
+      "checks": [
+       "Each criterion is mapped or marked unresolved.",
+       "Uncertain domain requirements are stated as questions."
+      ]
+     }
+    ],
+    "successCriteria": [
+     "The brief names an artifact, audience and tools.",
+     "Three checks can be verified by reviewing the artifact.",
+     "Each criterion is mapped or marked unresolved.",
+     "Uncertain domain requirements are stated as questions."
+    ],
+    "resources": [],
+    "prerequisites": [],
+    "unblocks": [
+     "gp_7fd1434ab3bfec88"
+    ],
+    "needsDetails": null,
+    "evidence": "",
+    "completedOn": null,
+    "guidanceSource": "curated",
+    "nextSession": {
+     "id": "gp_51785a360e11941e",
+     "date": "2026-11-30",
+     "time": "20:00",
+     "minutes": 30
+    },
+    "canStart": true
+   },
+   {
+    "id": "gp_7fd1434ab3bfec88",
+    "title": "Define a concrete work sample for Demonstrate applied Accounting",
+    "shortTitle": "Define a concrete work sample for Demonstrate applied Accounting",
+    "skill": "project",
+    "category": "project",
+    "milestoneId": "gp_fd26df659a35257d",
+    "milestone": "demonstrate applied accounting",
+    "status": "pending",
+    "state": "needs_details",
+    "estimatedMinutes": 60,
+    "creditedMinutes": 0,
+    "actualMinutes": 0,
+    "effortComplete": false,
+    "description": "Create a concrete artifact and check every source success criterion; use existing strengths rather than repeat introductory material.",
+    "steps": [
+     {
+      "key": "scope",
+      "action": "Write a one-page work-sample brief",
+      "minutes": 40,
+      "instructions": [
+       "Use the source requirement: Demonstrate applied Accounting.",
+       "Name an intended audience, a concrete artifact, and the tools you can use.",
+       "List three observable checks that would distinguish a successful artifact."
+      ],
+      "deliverable": "work_sample_brief.txt",
+      "checks": [
+       "The brief names an artifact, audience and tools.",
+       "Three checks can be verified by reviewing the artifact."
+      ]
+     },
+     {
+      "key": "scope-check",
+      "action": "Check the brief against the career requirement",
+      "minutes": 20,
+      "instructions": [
+       "Map the proposed artifact to each source criterion: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+       "Write down any missing information before choosing a specialist exercise."
+      ],
+      "deliverable": "requirement_mapping.txt",
+      "checks": [
+       "Each criterion is mapped or marked unresolved.",
+       "Uncertain domain requirements are stated as questions."
+      ]
+     }
+    ],
+    "successCriteria": [
+     "The brief names an artifact, audience and tools.",
+     "Three checks can be verified by reviewing the artifact.",
+     "Each criterion is mapped or marked unresolved.",
+     "Uncertain domain requirements are stated as questions."
+    ],
+    "resources": [],
+    "prerequisites": [
+     {
+      "id": "gp_21a976488dba2115",
+      "title": "Define a concrete work sample for Accounting",
+      "done": false
+     }
+    ],
+    "unblocks": [
+     "gp_b536720ed42a9ba3"
+    ],
+    "needsDetails": "What specific work sample and tools should demonstrate Demonstrate applied Accounting?",
+    "evidence": "",
+    "completedOn": null,
+    "guidanceSource": "curated",
+    "nextSession": null,
+    "canStart": false
+   },
+   {
+    "id": "gp_b536720ed42a9ba3",
+    "title": "Map milestone evidence and record reviewer feedback",
+    "shortTitle": "Map milestone evidence and record reviewer feedback",
+    "skill": "review",
+    "category": "review",
+    "milestoneId": "gp_fd26df659a35257d",
+    "milestone": "demonstrate applied accounting",
+    "status": "pending",
+    "state": "needs_details",
+    "estimatedMinutes": 60,
+    "creditedMinutes": 0,
+    "actualMinutes": 0,
+    "effortComplete": false,
+    "description": "Obtain feedback on the deliverable and record revisions against the rubric.",
+    "steps": [
+     {
+      "key": "review-evidence",
+      "action": "Check the evidence against the source milestone rubric",
+      "minutes": 30,
+      "instructions": [
+       "Open the completed deliverables and their evaluation checklists.",
+       "Map every source criterion to an artifact: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+       "Mark missing evidence explicitly; do not mark a source milestone achieved from elapsed study time."
+      ],
+      "deliverable": "milestone_evidence_map.txt",
+      "checks": [
+       "Every source criterion has a cited artifact or a pending status.",
+       "The source criterion wording is preserved."
+      ]
+     },
+     {
+      "key": "feedback",
+      "action": "Request feedback and document the next revision",
+      "minutes": 30,
+      "instructions": [
+       "Ask an appropriate consenting reviewer to assess the mapped evidence.",
+       "Record real feedback or pending reviewer availability; list the next two improvements."
+      ],
+      "deliverable": "reviewer_feedback.txt and next_revision.txt",
+      "checks": [
+       "Feedback is attributed and not fabricated.",
+       "Two improvements name a concrete artifact and change."
+      ]
+     }
+    ],
+    "successCriteria": [
+     "Every source criterion has a cited artifact or a pending status.",
+     "The source criterion wording is preserved.",
+     "Feedback is attributed and not fabricated.",
+     "Two improvements name a concrete artifact and change."
+    ],
+    "resources": [],
+    "prerequisites": [
+     {
+      "id": "gp_7fd1434ab3bfec88",
+      "title": "Define a concrete work sample for Demonstrate applied Accounting",
+      "done": false
+     }
+    ],
+    "unblocks": [],
+    "needsDetails": "Which concrete deliverable and tools will demonstrate this outcome: Demonstrate applied Accounting?",
+    "evidence": "",
+    "completedOn": null,
+    "guidanceSource": "curated",
+    "nextSession": null,
+    "canStart": false
+   },
+   {
+    "id": "gp_be600f0d84d65fc1",
+    "title": "Demonstrate SQL: write and verify a multi-table revenue query; then assess the sql work sample against its checks — SQL",
+    "shortTitle": "Demonstrate SQL: write and verify a multi-table revenue query",
+    "skill": "sql",
+    "category": "diagnostic",
+    "milestoneId": "gp_c49e239ad4ceeb06",
+    "milestone": "verify sql against real work (evidence check)",
+    "status": "pending",
+    "state": "ready",
+    "estimatedMinutes": 60,
+    "creditedMinutes": 0,
+    "actualMinutes": 0,
+    "effortComplete": false,
+    "description": "Exercise sequence for Verify SQL against real work (evidence check). Reuse demonstrated strengths; these are initial work samples, not proof of career mastery.",
+    "steps": [
+     {
+      "key": "sample",
+      "action": "Demonstrate SQL: write and verify a multi-table revenue query",
+      "minutes": 40,
+      "instructions": [
+       "Attempt this work sample using current knowledge; record where help is needed.",
+       "Load examples/materials/commerce.sql in SQLite or adapt it to PostgreSQL.",
+       "Join customers and orders; aggregate paid revenue by region.",
+       "Include regions with no paid orders and compare totals with the supplied fixture notes."
+      ],
+      "deliverable": "regional_revenue.sql and query_results.csv",
+      "checks": [
+       "Only paid orders contribute to revenue.",
+       "Regions with zero paid revenue remain present."
+      ]
+     },
+     {
+      "key": "rubric",
+      "action": "Assess the SQL work sample against its checks",
+      "minutes": 20,
+      "instructions": [
+       "Mark each check pass, fail or not yet evidenced.",
+       "Attach the artifact and note which result supports your current skill claim; do not infer inability from missing evidence."
+      ],
+      "deliverable": "diagnostic_rubric.txt",
+      "checks": [
+       "Each check has an observation linked to the work sample.",
+       "Unsupported skills remain unverified until assessed."
+      ]
+     }
+    ],
+    "successCriteria": [
+     "Only paid orders contribute to revenue.",
+     "Regions with zero paid revenue remain present.",
+     "Each check has an observation linked to the work sample.",
+     "Unsupported skills remain unverified until assessed."
+    ],
+    "resources": [
+     "https://www.postgresql.org/docs/current/tutorial-join.html"
+    ],
+    "prerequisites": [],
+    "unblocks": [
+     "gp_c28dd9759dd5c675"
+    ],
+    "needsDetails": null,
+    "evidence": "",
+    "completedOn": null,
+    "guidanceSource": "curated",
+    "nextSession": {
+     "id": "gp_4117ea1c89a549b4",
+     "date": "2026-12-02",
+     "time": "19:30",
+     "minutes": 40
+    },
+    "canStart": true
+   },
+   {
+    "id": "gp_c28dd9759dd5c675",
+    "title": "Build a regional revenue report; then evaluate project 1 and record revisions",
+    "shortTitle": "Build a regional revenue report",
+    "skill": "project",
+    "category": "project",
+    "milestoneId": "gp_c49e239ad4ceeb06",
+    "milestone": "verify sql against real work (evidence check)",
+    "status": "pending",
+    "state": "blocked",
+    "estimatedMinutes": 120,
+    "creditedMinutes": 0,
+    "actualMinutes": 0,
+    "effortComplete": false,
+    "description": "Exercise sequence for Verify SQL against real work (evidence check). Reuse demonstrated strengths; these are initial work samples, not proof of career mastery.",
+    "steps": [
+     {
+      "key": "project-1-build",
+      "action": "Build a regional revenue report",
+      "minutes": 60,
+      "instructions": [
+       "Start from examples/materials/commerce.sql.",
+       "Join customers/orders, filter paid orders and preserve zero-revenue regions.",
+       "Connect the work to the source requirement: Verify SQL against real work (evidence check)."
+      ],
+      "deliverable": "project_1/artifact and project_1/README.txt",
+      "checks": [
+       "The artifact implements this scope: Join customers/orders, filter paid orders and preserve zero-revenue regions.",
+       "The README records inputs, commands, assumptions and output."
+      ]
+     },
+     {
+      "key": "project-1-evaluate",
+      "action": "Evaluate project 1 and record revisions",
+      "minutes": 60,
+      "instructions": [
+       "Reproduce the artifact from its instructions.",
+       "Check every source criterion: Collect one concrete artifact (project, ticket, or work sample) using it",
+       "Request feedback from a consenting reviewer; record pending feedback if unavailable rather than invent it."
+      ],
+      "deliverable": "project_1/evaluation_checklist.txt and revision_log.txt",
+      "checks": [
+       "Each criterion is mapped to evidence or marked pending.",
+       "Reviewer feedback is attributed accurately; unresolved requirements stay open."
+      ]
+     }
+    ],
+    "successCriteria": [
+     "Collect one concrete artifact (project, ticket, or work sample) using it"
+    ],
+    "resources": [
+     "https://www.postgresql.org/docs/current/tutorial-join.html"
+    ],
+    "prerequisites": [
+     {
+      "id": "gp_be600f0d84d65fc1",
+      "title": "Demonstrate SQL: write and verify a multi-table revenue query",
+      "done": false
+     }
+    ],
+    "unblocks": [
+     "gp_7f6e904ea22b7068"
+    ],
+    "needsDetails": null,
+    "evidence": "",
+    "completedOn": null,
+    "guidanceSource": "curated",
+    "nextSession": {
+     "id": "gp_e324896b7f7bb552",
+     "date": "2026-12-02",
+     "time": "20:30",
+     "minutes": 30
+    },
+    "canStart": false
+   },
+   {
+    "id": "gp_7f6e904ea22b7068",
+    "title": "Map milestone evidence and record reviewer feedback",
+    "shortTitle": "Map milestone evidence and record reviewer feedback",
+    "skill": "review",
+    "category": "review",
+    "milestoneId": "gp_c49e239ad4ceeb06",
+    "milestone": "verify sql against real work (evidence check)",
+    "status": "pending",
+    "state": "blocked",
+    "estimatedMinutes": 60,
+    "creditedMinutes": 0,
+    "actualMinutes": 0,
+    "effortComplete": false,
+    "description": "Obtain feedback on the deliverable and record revisions against the rubric.",
+    "steps": [
+     {
+      "key": "review-evidence",
+      "action": "Check the evidence against the source milestone rubric",
+      "minutes": 30,
+      "instructions": [
+       "Open the completed deliverables and their evaluation checklists.",
+       "Map every source criterion to an artifact: Collect one concrete artifact (project, ticket, or work sample) using it",
+       "Mark missing evidence explicitly; do not mark a source milestone achieved from elapsed study time."
+      ],
+      "deliverable": "milestone_evidence_map.txt",
+      "checks": [
+       "Every source criterion has a cited artifact or a pending status.",
+       "The source criterion wording is preserved."
+      ]
+     },
+     {
+      "key": "feedback",
+      "action": "Request feedback and document the next revision",
+      "minutes": 30,
+      "instructions": [
+       "Ask an appropriate consenting reviewer to assess the mapped evidence.",
+       "Record real feedback or pending reviewer availability; list the next two improvements."
+      ],
+      "deliverable": "reviewer_feedback.txt and next_revision.txt",
+      "checks": [
+       "Feedback is attributed and not fabricated.",
+       "Two improvements name a concrete artifact and change."
+      ]
+     }
+    ],
+    "successCriteria": [
+     "Every source criterion has a cited artifact or a pending status.",
+     "The source criterion wording is preserved.",
+     "Feedback is attributed and not fabricated.",
+     "Two improvements name a concrete artifact and change."
+    ],
+    "resources": [],
+    "prerequisites": [
+     {
+      "id": "gp_c28dd9759dd5c675",
+      "title": "Build a regional revenue report",
+      "done": false
+     }
+    ],
+    "unblocks": [],
+    "needsDetails": null,
+    "evidence": "",
+    "completedOn": null,
+    "guidanceSource": "curated",
+    "nextSession": {
+     "id": "gp_04a582d24df681e0",
+     "date": "2026-12-04",
+     "time": "19:30",
+     "minutes": 30
+    },
+    "canStart": false
+   },
+   {
+    "id": "gp_db32c1d271a064a1",
+    "title": "Define a concrete work sample for Secure the stepping-stone role and perform in it for one review cycle",
+    "shortTitle": "Define a concrete work sample for Secure the stepping-stone role and perform in it for one review cycle",
+    "skill": "project",
+    "category": "project",
+    "milestoneId": "gp_b3e2f137e88395ab",
+    "milestone": "secure the stepping-stone role and perform in it for one review cycle",
+    "status": "pending",
+    "state": "needs_details",
+    "estimatedMinutes": 60,
+    "creditedMinutes": 0,
+    "actualMinutes": 0,
+    "effortComplete": false,
+    "description": "Create a concrete artifact and check every source success criterion; use existing strengths rather than repeat introductory material.",
+    "steps": [
+     {
+      "key": "scope",
+      "action": "Write a one-page work-sample brief",
+      "minutes": 40,
+      "instructions": [
+       "Use the source requirement: Secure the stepping-stone role and perform in it for one review cycle.",
+       "Name an intended audience, a concrete artifact, and the tools you can use.",
+       "List three observable checks that would distinguish a successful artifact."
+      ],
+      "deliverable": "work_sample_brief.txt",
+      "checks": [
+       "The brief names an artifact, audience and tools.",
+       "Three checks can be verified by reviewing the artifact."
+      ]
+     },
+     {
+      "key": "scope-check",
+      "action": "Check the brief against the career requirement",
+      "minutes": 20,
+      "instructions": [
+       "Map the proposed artifact to each source criterion: Update evidence log with two outcomes from the new role",
+       "Write down any missing information before choosing a specialist exercise."
+      ],
+      "deliverable": "requirement_mapping.txt",
+      "checks": [
+       "Each criterion is mapped or marked unresolved.",
+       "Uncertain domain requirements are stated as questions."
+      ]
+     }
+    ],
+    "successCriteria": [
+     "The brief names an artifact, audience and tools.",
+     "Three checks can be verified by reviewing the artifact.",
+     "Each criterion is mapped or marked unresolved.",
+     "Uncertain domain requirements are stated as questions."
+    ],
+    "resources": [],
+    "prerequisites": [],
+    "unblocks": [
+     "gp_01a54f2f5bd3ca7f"
+    ],
+    "needsDetails": "What specific work sample and tools should demonstrate Secure the stepping-stone role and perform in it for one review cycle?",
+    "evidence": "",
+    "completedOn": null,
+    "guidanceSource": "curated",
+    "nextSession": null,
+    "canStart": false
+   },
+   {
+    "id": "gp_01a54f2f5bd3ca7f",
+    "title": "Map milestone evidence and record reviewer feedback",
+    "shortTitle": "Map milestone evidence and record reviewer feedback",
+    "skill": "review",
+    "category": "review",
+    "milestoneId": "gp_b3e2f137e88395ab",
+    "milestone": "secure the stepping-stone role and perform in it for one review cycle",
+    "status": "pending",
+    "state": "needs_details",
+    "estimatedMinutes": 60,
+    "creditedMinutes": 0,
+    "actualMinutes": 0,
+    "effortComplete": false,
+    "description": "Obtain feedback on the deliverable and record revisions against the rubric.",
+    "steps": [
+     {
+      "key": "review-evidence",
+      "action": "Check the evidence against the source milestone rubric",
+      "minutes": 30,
+      "instructions": [
+       "Open the completed deliverables and their evaluation checklists.",
+       "Map every source criterion to an artifact: Update evidence log with two outcomes from the new role",
+       "Mark missing evidence explicitly; do not mark a source milestone achieved from elapsed study time."
+      ],
+      "deliverable": "milestone_evidence_map.txt",
+      "checks": [
+       "Every source criterion has a cited artifact or a pending status.",
+       "The source criterion wording is preserved."
+      ]
+     },
+     {
+      "key": "feedback",
+      "action": "Request feedback and document the next revision",
+      "minutes": 30,
+      "instructions": [
+       "Ask an appropriate consenting reviewer to assess the mapped evidence.",
+       "Record real feedback or pending reviewer availability; list the next two improvements."
+      ],
+      "deliverable": "reviewer_feedback.txt and next_revision.txt",
+      "checks": [
+       "Feedback is attributed and not fabricated.",
+       "Two improvements name a concrete artifact and change."
+      ]
+     }
+    ],
+    "successCriteria": [
+     "Every source criterion has a cited artifact or a pending status.",
+     "The source criterion wording is preserved.",
+     "Feedback is attributed and not fabricated.",
+     "Two improvements name a concrete artifact and change."
+    ],
+    "resources": [],
+    "prerequisites": [
+     {
+      "id": "gp_db32c1d271a064a1",
+      "title": "Define a concrete work sample for Secure the stepping-stone role and perform in it for one review cycle",
+      "done": false
+     }
+    ],
+    "unblocks": [],
+    "needsDetails": "Which concrete deliverable and tools will demonstrate this outcome: Secure the stepping-stone role and perform in it for one review cycle?",
+    "evidence": "",
+    "completedOn": null,
+    "guidanceSource": "curated",
+    "nextSession": null,
+    "canStart": false
+   }
+  ],
+  "sessions": [
+   {
+    "id": "gp_7ee6c824f8084cee",
+    "scheduledSessionId": "gp_7ee6c824f8084cee",
+    "taskId": "gp_6243d2d1b10ac099",
+    "text": "Write a one-page work-sample brief",
+    "skill": "valuation",
+    "minutes": 40,
+    "time": "18:00",
+    "date": "2026-11-30",
+    "isToday": true,
+    "due": false,
+    "instructions": [
+     "Use the source requirement: Verify Valuation against real work (evidence check).",
+     "Name an intended audience, a concrete artifact, and the tools you can use.",
+     "List three observable checks that would distinguish a successful artifact."
+    ],
+    "deliverable": "work_sample_brief.txt",
+    "checks": [
+     "The brief names an artifact, audience and tools.",
+     "Three checks can be verified by reviewing the artifact."
+    ],
+    "stepKey": "scope"
+   },
+   {
+    "id": "gp_e8f2acc44c8e62cd",
+    "scheduledSessionId": "gp_e8f2acc44c8e62cd",
+    "taskId": "gp_6243d2d1b10ac099",
+    "text": "Check the brief against the career requirement",
+    "skill": "valuation",
+    "minutes": 20,
+    "time": "18:40",
+    "date": "2026-11-30",
+    "isToday": true,
+    "due": false,
+    "instructions": [
+     "Map the proposed artifact to each source criterion: Collect one concrete artifact (project, ticket, or work sample) using it",
+     "Write down any missing information before choosing a specialist exercise."
+    ],
+    "deliverable": "requirement_mapping.txt",
+    "checks": [
+     "Each criterion is mapped or marked unresolved.",
+     "Uncertain domain requirements are stated as questions."
+    ],
+    "stepKey": "scope-check"
+   },
+   {
+    "id": "gp_e59ae9c18621b66c",
+    "scheduledSessionId": "gp_e59ae9c18621b66c",
+    "taskId": "gp_8d7eca441f6738f2",
+    "text": "Write a one-page work-sample brief",
+    "skill": "excel",
+    "minutes": 40,
+    "time": "19:00",
+    "date": "2026-11-30",
+    "isToday": true,
+    "due": false,
+    "instructions": [
+     "Use the source requirement: Demonstrate applied Excel.",
+     "Name an intended audience, a concrete artifact, and the tools you can use.",
+     "List three observable checks that would distinguish a successful artifact."
+    ],
+    "deliverable": "work_sample_brief.txt",
+    "checks": [
+     "The brief names an artifact, audience and tools.",
+     "Three checks can be verified by reviewing the artifact."
+    ],
+    "stepKey": "scope"
+   },
+   {
+    "id": "gp_37d555466ad8eebb",
+    "scheduledSessionId": "gp_37d555466ad8eebb",
+    "taskId": "gp_8d7eca441f6738f2",
+    "text": "Check the brief against the career requirement",
+    "skill": "excel",
+    "minutes": 20,
+    "time": "19:40",
+    "date": "2026-11-30",
+    "isToday": true,
+    "due": false,
+    "instructions": [
+     "Map the proposed artifact to each source criterion: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+     "Write down any missing information before choosing a specialist exercise."
+    ],
+    "deliverable": "requirement_mapping.txt",
+    "checks": [
+     "Each criterion is mapped or marked unresolved.",
+     "Uncertain domain requirements are stated as questions."
+    ],
+    "stepKey": "scope-check"
+   },
+   {
+    "id": "gp_51785a360e11941e",
+    "scheduledSessionId": "gp_51785a360e11941e",
+    "taskId": "gp_21a976488dba2115",
+    "text": "Write a one-page work-sample brief",
+    "skill": "accounting",
+    "minutes": 30,
+    "time": "20:00",
+    "date": "2026-11-30",
+    "isToday": true,
+    "due": false,
+    "instructions": [
+     "Use the source requirement: Demonstrate applied Accounting.",
+     "Name an intended audience, a concrete artifact, and the tools you can use.",
+     "List three observable checks that would distinguish a successful artifact."
+    ],
+    "deliverable": "work_sample_brief.txt",
+    "checks": [
+     "The brief names an artifact, audience and tools.",
+     "Three checks can be verified by reviewing the artifact."
+    ],
+    "stepKey": "scope"
+   },
+   {
+    "id": "gp_401c4cc893d03945",
+    "scheduledSessionId": "gp_401c4cc893d03945",
+    "taskId": "gp_21a976488dba2115",
+    "text": "Write a one-page work-sample brief",
+    "skill": "accounting",
+    "minutes": 10,
+    "time": "18:00",
+    "date": "2026-12-02",
+    "isToday": false,
+    "due": false,
+    "instructions": [
+     "Use the source requirement: Demonstrate applied Accounting.",
+     "Name an intended audience, a concrete artifact, and the tools you can use.",
+     "List three observable checks that would distinguish a successful artifact."
+    ],
+    "deliverable": "work_sample_brief.txt",
+    "checks": [
+     "The brief names an artifact, audience and tools.",
+     "Three checks can be verified by reviewing the artifact."
+    ],
+    "stepKey": "scope"
+   },
+   {
+    "id": "gp_04b93a2b480c2018",
+    "scheduledSessionId": "gp_04b93a2b480c2018",
+    "taskId": "gp_21a976488dba2115",
+    "text": "Check the brief against the career requirement",
+    "skill": "accounting",
+    "minutes": 20,
+    "time": "18:10",
+    "date": "2026-12-02",
+    "isToday": false,
+    "due": false,
+    "instructions": [
+     "Map the proposed artifact to each source criterion: Complete two evaluated projects using it; Get feedback from someone working in the target role",
+     "Write down any missing information before choosing a specialist exercise."
+    ],
+    "deliverable": "requirement_mapping.txt",
+    "checks": [
+     "Each criterion is mapped or marked unresolved.",
+     "Uncertain domain requirements are stated as questions."
+    ],
+    "stepKey": "scope-check"
+   },
+   {
+    "id": "gp_16584286c7e521ca",
+    "scheduledSessionId": "gp_16584286c7e521ca",
+    "taskId": "gp_8294e9e1d5f1f5a3",
+    "text": "Write a one-page work-sample brief",
+    "skill": "due diligence",
+    "minutes": 40,
+    "time": "18:30",
+    "date": "2026-12-02",
+    "isToday": false,
+    "due": false,
+    "instructions": [
+     "Use the source requirement: Verify Financial Modeling against real work (evidence check).",
+     "Name an intended audience, a concrete artifact, and the tools you can use.",
+     "List three observable checks that would distinguish a successful artifact."
+    ],
+    "deliverable": "work_sample_brief.txt",
+    "checks": [
+     "The brief names an artifact, audience and tools.",
+     "Three checks can be verified by reviewing the artifact."
+    ],
+    "stepKey": "scope"
+   },
+   {
+    "id": "gp_06c0c4915a88409c",
+    "scheduledSessionId": "gp_06c0c4915a88409c",
+    "taskId": "gp_8294e9e1d5f1f5a3",
+    "text": "Check the brief against the career requirement",
+    "skill": "due diligence",
+    "minutes": 20,
+    "time": "19:10",
+    "date": "2026-12-02",
+    "isToday": false,
+    "due": false,
+    "instructions": [
+     "Map the proposed artifact to each source criterion: Collect one concrete artifact (project, ticket, or work sample) using it",
+     "Write down any missing information before choosing a specialist exercise."
+    ],
+    "deliverable": "requirement_mapping.txt",
+    "checks": [
+     "Each criterion is mapped or marked unresolved.",
+     "Uncertain domain requirements are stated as questions."
+    ],
+    "stepKey": "scope-check"
+   },
+   {
+    "id": "gp_4117ea1c89a549b4",
+    "scheduledSessionId": "gp_4117ea1c89a549b4",
+    "taskId": "gp_be600f0d84d65fc1",
+    "text": "Demonstrate SQL: write and verify a multi-table revenue query",
+    "skill": "sql",
+    "minutes": 40,
+    "time": "19:30",
+    "date": "2026-12-02",
+    "isToday": false,
+    "due": false,
+    "instructions": [
+     "Attempt this work sample using current knowledge; record where help is needed.",
+     "Load examples/materials/commerce.sql in SQLite or adapt it to PostgreSQL.",
+     "Join customers and orders; aggregate paid revenue by region.",
+     "Include regions with no paid orders and compare totals with the supplied fixture notes."
+    ],
+    "deliverable": "regional_revenue.sql and query_results.csv",
+    "checks": [
+     "Only paid orders contribute to revenue.",
+     "Regions with zero paid revenue remain present."
+    ],
+    "stepKey": "sample"
+   },
+   {
+    "id": "gp_ea567a7c3ac3c9aa",
+    "scheduledSessionId": "gp_ea567a7c3ac3c9aa",
+    "taskId": "gp_be600f0d84d65fc1",
+    "text": "Assess the SQL work sample against its checks",
+    "skill": "sql",
+    "minutes": 20,
+    "time": "20:10",
+    "date": "2026-12-02",
+    "isToday": false,
+    "due": false,
+    "instructions": [
+     "Mark each check pass, fail or not yet evidenced.",
+     "Attach the artifact and note which result supports your current skill claim; do not infer inability from missing evidence."
+    ],
+    "deliverable": "diagnostic_rubric.txt",
+    "checks": [
+     "Each check has an observation linked to the work sample.",
+     "Unsupported skills remain unverified until assessed."
+    ],
+    "stepKey": "rubric"
+   },
+   {
+    "id": "gp_e324896b7f7bb552",
+    "scheduledSessionId": "gp_e324896b7f7bb552",
+    "taskId": "gp_c28dd9759dd5c675",
+    "text": "Build a regional revenue report",
+    "skill": "project",
+    "minutes": 30,
+    "time": "20:30",
+    "date": "2026-12-02",
+    "isToday": false,
+    "due": false,
+    "instructions": [
+     "Start from examples/materials/commerce.sql.",
+     "Join customers/orders, filter paid orders and preserve zero-revenue regions.",
+     "Connect the work to the source requirement: Verify SQL against real work (evidence check)."
+    ],
+    "deliverable": "project_1/artifact and project_1/README.txt",
+    "checks": [
+     "The artifact implements this scope: Join customers/orders, filter paid orders and preserve zero-revenue regions.",
+     "The README records inputs, commands, assumptions and output."
+    ],
+    "stepKey": "project-1-build"
+   },
+   {
+    "id": "gp_d1d6ae0f7c2b6e5f",
+    "scheduledSessionId": "gp_d1d6ae0f7c2b6e5f",
+    "taskId": "gp_c28dd9759dd5c675",
+    "text": "Build a regional revenue report",
+    "skill": "project",
+    "minutes": 30,
+    "time": "18:00",
+    "date": "2026-12-04",
+    "isToday": false,
+    "due": false,
+    "instructions": [
+     "Start from examples/materials/commerce.sql.",
+     "Join customers/orders, filter paid orders and preserve zero-revenue regions.",
+     "Connect the work to the source requirement: Verify SQL against real work (evidence check)."
+    ],
+    "deliverable": "project_1/artifact and project_1/README.txt",
+    "checks": [
+     "The artifact implements this scope: Join customers/orders, filter paid orders and preserve zero-revenue regions.",
+     "The README records inputs, commands, assumptions and output."
+    ],
+    "stepKey": "project-1-build"
+   },
+   {
+    "id": "gp_ddb9fba90299f80a",
+    "scheduledSessionId": "gp_ddb9fba90299f80a",
+    "taskId": "gp_c28dd9759dd5c675",
+    "text": "Evaluate project 1 and record revisions",
+    "skill": "project",
+    "minutes": 60,
+    "time": "18:30",
+    "date": "2026-12-04",
+    "isToday": false,
+    "due": false,
+    "instructions": [
+     "Reproduce the artifact from its instructions.",
+     "Check every source criterion: Collect one concrete artifact (project, ticket, or work sample) using it",
+     "Request feedback from a consenting reviewer; record pending feedback if unavailable rather than invent it."
+    ],
+    "deliverable": "project_1/evaluation_checklist.txt and revision_log.txt",
+    "checks": [
+     "Each criterion is mapped to evidence or marked pending.",
+     "Reviewer feedback is attributed accurately; unresolved requirements stay open."
+    ],
+    "stepKey": "project-1-evaluate"
+   },
+   {
+    "id": "gp_04a582d24df681e0",
+    "scheduledSessionId": "gp_04a582d24df681e0",
+    "taskId": "gp_7f6e904ea22b7068",
+    "text": "Check the evidence against the source milestone rubric",
+    "skill": "review",
+    "minutes": 30,
+    "time": "19:30",
+    "date": "2026-12-04",
+    "isToday": false,
+    "due": false,
+    "instructions": [
+     "Open the completed deliverables and their evaluation checklists.",
+     "Map every source criterion to an artifact: Collect one concrete artifact (project, ticket, or work sample) using it",
+     "Mark missing evidence explicitly; do not mark a source milestone achieved from elapsed study time."
+    ],
+    "deliverable": "milestone_evidence_map.txt",
+    "checks": [
+     "Every source criterion has a cited artifact or a pending status.",
+     "The source criterion wording is preserved."
+    ],
+    "stepKey": "review-evidence"
+   },
+   {
+    "id": "gp_9785507920104674",
+    "scheduledSessionId": "gp_9785507920104674",
+    "taskId": "gp_7f6e904ea22b7068",
+    "text": "Request feedback and document the next revision",
+    "skill": "review",
+    "minutes": 30,
+    "time": "20:00",
+    "date": "2026-12-04",
+    "isToday": false,
+    "due": false,
+    "instructions": [
+     "Ask an appropriate consenting reviewer to assess the mapped evidence.",
+     "Record real feedback or pending reviewer availability; list the next two improvements."
+    ],
+    "deliverable": "reviewer_feedback.txt and next_revision.txt",
+    "checks": [
+     "Feedback is attributed and not fabricated.",
+     "Two improvements name a concrete artifact and change."
+    ],
+    "stepKey": "feedback"
+   }
+  ],
+  "questions": [
+   {
+    "code": "task_details_needed",
+    "message": "A specialist assignment needs more detail before it can be scheduled.",
+    "taskIds": [
+     "gp_1672d020a0d36f69",
+     "gp_35cb7f3b80b5e69c",
+     "gp_c4f6516ca55b94c0",
+     "gp_6f46c693ae0d0723",
+     "gp_5b8e949c82f74e6d",
+     "gp_d555ba182db5d06b",
+     "gp_7fd1434ab3bfec88",
+     "gp_b536720ed42a9ba3",
+     "gp_db32c1d271a064a1",
+     "gp_01a54f2f5bd3ca7f"
+    ],
+    "options": [
+     "What specific work sample and tools should demonstrate Verify Financial Modeling against real work (evidence check)?",
+     "Which concrete deliverable and tools will demonstrate this outcome: Verify Financial Modeling against real work (evidence check)?",
+     "What specific work sample and tools should demonstrate Demonstrate applied Excel?",
+     "Which concrete deliverable and tools will demonstrate this outcome: Demonstrate applied Excel?",
+     "What specific work sample and tools should demonstrate Verify Valuation against real work (evidence check)?",
+     "Which concrete deliverable and tools will demonstrate this outcome: Verify Valuation against real work (evidence check)?",
+     "What specific work sample and tools should demonstrate Demonstrate applied Accounting?",
+     "Which concrete deliverable and tools will demonstrate this outcome: Demonstrate applied Accounting?",
+     "What specific work sample and tools should demonstrate Secure the stepping-stone role and perform in it for one review cycle?",
+     "Which concrete deliverable and tools will demonstrate this outcome: Secure the stepping-stone role and perform in it for one review cycle?"
+    ]
+   }
+  ],
+  "changes": [
+   "Rolling-horizon refresh",
+   "gp_2e4c4ee5c6fff34a: partial; preserved cumulative evidence and effort.",
+   "Adapted to validated progress feedback",
+   "gp_2e4c4ee5c6fff34a: completed; preserved cumulative evidence and effort."
+  ],
+  "confirmable": false,
+  "needsRefresh": false,
+  "timezone": "America/New_York",
+  "today": "2026-11-30",
+  "asOf": "2026-11-30",
+  "pathId": "path-2",
+  "stale": false,
+  "staleReason": null,
+  "availability": {
+   "fixed": true,
+   "weeklyHours": 10,
+   "windows": [
+    "mon 18:00–21:00",
+    "wed 18:00–21:00",
+    "fri 18:00–21:00",
+    "sat 10:00–13:00"
+   ],
+   "note": "the demo plans around a fixed schedule in your timezone; custom availability isn't collected yet."
+  }
+ },
+ "unlocked": [],
+ "replayed": false,
+ "feedbackId": "ui-34bf39339bd14c422d79"
+}

@@ -269,8 +269,8 @@
 .pipeline {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  max-width: 760px;
+  grid-template-columns: repeat(5, 1fr);
+  max-width: 860px;
   margin: 0 auto;
   padding: 22px 30px 16px;
 }
@@ -1181,6 +1181,327 @@
   }
   .table-row span:last-child {
     grid-column: 1 / -1;
+  }
+}
+
+/* ---- integration additions: states, timeline, tasks ---- */
+.fine-print {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  opacity: 0.8;
+}
+.muted {
+  font-size: 13px;
+  opacity: 0.65;
+}
+.block {
+  display: block;
+  margin-top: 4px;
+  opacity: 0.75;
+}
+.notices {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0;
+  padding: 12px 16px;
+  border-left: 3px solid #2b2422;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.notices.warn {
+  border-color: #c47a3a;
+  background: #f7e7d6;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-family: "Lexend Exa", sans-serif;
+  font-size: 8px;
+  vertical-align: middle;
+  background: #ece6d6;
+}
+.badge.good {
+  color: #fbf8ee;
+  background: #3f5b3a;
+}
+.badge.warn {
+  background: #f2c6a0;
+}
+.badge.muted {
+  opacity: 0.75;
+}
+.demo-tag {
+  justify-self: end;
+  font-family: "Lexend Exa", sans-serif;
+  font-size: 9px;
+}
+.app-links button:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+.field select,
+.field textarea {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #2b2422;
+  padding: 12px 0;
+  background: transparent;
+  outline: 0;
+}
+.field textarea {
+  border: 1px solid #2b2422;
+  padding: 10px;
+  resize: vertical;
+}
+.field-error {
+  color: #9a3b12;
+  font-size: 12px;
+}
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+  margin-top: 16px;
+}
+.inline-form .field {
+  flex: 1 1 180px;
+}
+.inline-form .field.full {
+  flex-basis: 100%;
+  align-self: stretch;
+}
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.plain-list {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  font-size: 14px;
+}
+.review-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+}
+.skill-pill.editable button {
+  margin-left: 6px;
+  border: 0;
+  background: none;
+  font-size: 12px;
+}
+.skill-pill small {
+  margin-left: 4px;
+  opacity: 0.6;
+}
+.skill-pill.unknown {
+  border-style: dotted;
+  opacity: 0.8;
+}
+.role-row {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+  padding: 8px 0;
+}
+.alumni-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 22px;
+  border-top: 1px solid #2b2422;
+  padding-top: 22px;
+}
+.alumni-card {
+  border: 1px solid #2b2422;
+  border-radius: 18px;
+  padding: 20px;
+  min-width: 0;
+}
+.alumni-card header h3 {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.alumni-card header > span {
+  display: block;
+  font-family: "Lexend Exa", sans-serif;
+  font-size: 9px;
+}
+.timeline {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding-left: 20px;
+}
+.timeline::before {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 5px;
+  width: 1px;
+  background: #2b2422;
+  content: "";
+}
+.tl-stop {
+  position: relative;
+  overflow-wrap: anywhere;
+}
+.tl-dot {
+  position: absolute;
+  top: 4px;
+  left: -20px;
+  width: 11px;
+  height: 11px;
+  border: 1px solid #2b2422;
+  border-radius: 50%;
+  background: #fbf8ee;
+}
+.tl-stop.target .tl-dot {
+  background: #2b2422;
+  box-shadow: 0 0 0 4px #f2c6a0;
+}
+.tl-stop strong {
+  font-size: 15px;
+}
+.tl-stop.target strong {
+  font-size: 17px;
+}
+.tl-stop small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  opacity: 0.8;
+}
+.tl-more {
+  margin-top: 14px;
+  font-size: 13px;
+}
+.tl-more summary {
+  cursor: pointer;
+  font-family: "Lexend Exa", sans-serif;
+  font-size: 9px;
+}
+.evidence-meta {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 24px;
+  padding: 16px 0;
+  border-block: 1px solid #2b2422;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.evidence-meta p {
+  margin-top: 6px;
+}
+.plan-meta {
+  font-size: 13px;
+}
+.questions {
+  margin: 18px 0;
+  font-size: 14px;
+}
+.status-dot {
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
+  border: 1px solid #2b2422;
+  border-radius: 50%;
+}
+.status-dot.done {
+  background: #3f5b3a;
+}
+.status-dot.due {
+  background: #f2c6a0;
+}
+.task-list {
+  display: grid;
+  gap: 10px;
+  padding: 0 0 18px;
+}
+.task-card {
+  border: 1px solid #2b2422;
+  border-radius: 14px;
+  padding: 12px 16px;
+}
+.task-card.completed {
+  opacity: 0.8;
+}
+.task-card.blocked {
+  border-style: dashed;
+}
+.task-card summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  cursor: pointer;
+}
+.task-card summary small {
+  flex-basis: 100%;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.task-title {
+  font-weight: 600;
+}
+.task-body {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.steps {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+  padding-left: 18px;
+  list-style: decimal;
+}
+.steps ul {
+  margin-top: 4px;
+  padding-left: 16px;
+  list-style: disc;
+}
+.bound-task {
+  margin-top: 12px;
+  font-weight: 600;
+}
+.manual-log,
+.overdue {
+  margin: 20px 0;
+  font-size: 14px;
+}
+.manual-log summary {
+  cursor: pointer;
+  font-family: "Lexend Exa", sans-serif;
+  font-size: 9px;
+}
+@media (max-width: 900px) {
+  .review-grid,
+  .evidence-meta {
+    grid-template-columns: 1fr;
+  }
+  .role-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .alumni-cards {
+    grid-template-columns: 1fr;
+  }
+  .app-links {
+    flex-wrap: wrap;
   }
 }
 

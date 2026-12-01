@@ -1,0 +1,32 @@
+[
+ {
+  "entityId": null,
+  "handle": "rina-synthetic",
+  "fullName": "Rina Synthetic",
+  "firstName": "Rina",
+  "lastName": "Synthetic",
+  "headline": "Investment Banking Analyst at Goldman Sachs",
+  "profileUrl": "https://www.linkedin.com/in/rina-synthetic/",
+  "location": "New York, New York, United States"
+ },
+ {
+  "entityId": null,
+  "handle": "omar-synthetic",
+  "fullName": "Omar Synthetic",
+  "firstName": "Omar",
+  "lastName": "Synthetic",
+  "headline": "Investment Banking Analyst at Goldman Sachs",
+  "profileUrl": "https://www.linkedin.com/in/omar-synthetic/",
+  "location": "New York, New York, United States"
+ },
+ {
+  "entityId": null,
+  "handle": "lena-synthetic",
+  "fullName": "Lena Synthetic",
+  "firstName": "Lena",
+  "lastName": "Synthetic",
+  "headline": "Investment Banking Analyst at Goldman Sachs",
+  "profileUrl": "https://www.linkedin.com/in/lena-synthetic/",
+  "location": "New York, New York, United States"
+ }
+]

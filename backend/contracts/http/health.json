@@ -1,0 +1,10 @@
+{
+ "ok": true,
+ "linkedin_mode": "mock",
+ "onet": false,
+ "socialfetch_configured": false,
+ "live": false,
+ "persistence": true,
+ "demo_school": "University of Southern California",
+ "contract": "ascend-http-1.1"
+}

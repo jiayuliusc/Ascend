@@ -27,13 +27,12 @@ The local chat works without keys. Try `review`, `log 40 on split: saved split.j
 
 ## In the Ascend app
 
-`backend/bridge.py` imports this package in-process (like GoalPlanner) and routes the
-Study screen to it: `POST /api/sessions`, `GET /api/progress`, `POST /api/plan/defer`, and
-`POST /api/tasks/{id}/complete`. Responses keep the UI's existing `SessionResult`/`Progress`
-shapes; `progress.insights` is an additive extension. `ASCEND_STUDY_ENGINE=standin` switches
-back to the original stand-in. See `backend/tests/test_study_agent.py` for the end-to-end flow.
+`backend/bridge.py` imports this package in-process (like GoalPlanner) and uses it to derive
+accountability insights from the persisted GoalPlanner plan and study log. The bridge remains
+the transactional owner of timers, session writes and feedback delivery, while
+`progress.insights` is an additive StudyCoach view. See `backend/tests/test_study_agent.py`.
 
-## LLM: OpenRouter for testing, ASI:One for the final
+## LLM: OpenRouter
 
 Commands are deterministic. Free-form messages ("I studied 40 minutes on the split task")
 go to an OpenAI-compatible model that can only call StudyCoach tools, so every number in a
@@ -41,8 +40,7 @@ reply comes from code. A failed or timed-out model turn changes nothing.
 
 ```bash
 cp .env.example .env
-# testing:  LLM_PROVIDER=openrouter, OPENROUTER_API_KEY=..., OPENROUTER_MODEL=<any tool-calling model>
-# final:    LLM_PROVIDER=asi1, ASI_ONE_API_KEY=...          (same as PathFinder and GoalPlanner)
+# OPENROUTER_API_KEY=..., OPENROUTER_MODEL=openai/gpt-5.2
 uv run python -m study_coach --plan tests/fixtures/handoff.json --once "how am I doing this week?"
 ```
 
@@ -55,7 +53,7 @@ uv run python agent.py          # or: uv run study-coach ; default port 8002 (Pa
 
 Open the Agent Inspector link printed at startup → **Connect** → **Mailbox**, sign in to
 Agentverse, and keep the process running. The profile (`src/study_coach/PROFILE.md`) and
-Chat Protocol manifest are published so ASI:One can route to it.
+Chat Protocol manifest are published so compatible clients can route to it.
 
 - **Students** chat directly: paste GoalPlanner's exported plan, then log/review/move. For a
   pasted plan StudyCoach replies with a ready-to-paste `feedback {...}` for GoalPlanner.

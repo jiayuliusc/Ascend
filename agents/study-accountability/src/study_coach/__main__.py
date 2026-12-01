@@ -3,7 +3,7 @@
     uv run python -m study_coach --plan tests/fixtures/handoff.json
     uv run python -m study_coach --plan tests/fixtures/handoff.json --today 2026-12-02 --time 22:00
 
-Commands work without keys. With OPENROUTER_API_KEY (or ASI_ONE_API_KEY) in .env,
+Commands work without keys. With OPENROUTER_API_KEY in .env,
 free-form messages go to the LLM, which can only call StudyCoach tools.
 """
 

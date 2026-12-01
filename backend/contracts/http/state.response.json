@@ -1,0 +1,62 @@
+{
+ "revision": 7,
+ "timezone": "America/New_York",
+ "availability": {
+  "fixed": true,
+  "weeklyHours": 10,
+  "windows": [
+   "mon 18:00–21:00",
+   "wed 18:00–21:00",
+   "fri 18:00–21:00",
+   "sat 10:00–13:00"
+  ],
+  "note": "the demo plans around a fixed schedule in your timezone; custom availability isn't collected yet."
+ },
+ "demoSchool": "University of Southern California",
+ "form": {
+  "major": "Business Administration",
+  "graduationYear": "2026",
+  "targetRole": "Investment Banking Analyst",
+  "company": "Goldman Sachs"
+ },
+ "profile": {
+  "version": 1,
+  "skills": 2
+ },
+ "search": {
+  "status": "ready",
+  "matched": 3,
+  "usableProfiles": 3
+ },
+ "plan": {
+  "planId": "gp_0fc5b9fe59304376",
+  "version": 0,
+  "status": "draft",
+  "pathId": "path-2"
+ },
+ "timer": {
+  "id": "timer-392711276cfe",
+  "kind": "free",
+  "planId": null,
+  "planVersion": null,
+  "taskId": null,
+  "taskTitle": "free study",
+  "scheduledSessionId": null,
+  "targetSeconds": 1500,
+  "startedAt": "2026-11-30T23:00:00Z",
+  "pausedAt": null,
+  "pausedSeconds": 0,
+  "elapsedSeconds": 0,
+  "remainingSeconds": 1500,
+  "state": "running",
+  "serverTime": "2026-11-30T23:00:00Z"
+ },
+ "gates": {
+  "review": true,
+  "alumni": true,
+  "path": true,
+  "plan": true,
+  "study": true
+ },
+ "archivedPlans": []
+}

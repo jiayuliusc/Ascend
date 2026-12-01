@@ -2,8 +2,7 @@
 
 * Exact commands ("log 45 on split: notes", "start pomodoro", "stop", "move", "review")
   run without any model, so the agent works offline and demos are predictable.
-* Anything else goes to an OpenAI-compatible model: OpenRouter for testing, ASI:One for
-  the team's final deliverable (switch with LLM_PROVIDER). The model chooses tools; the
+* Anything else goes to an OpenRouter model. The model chooses tools; the
   tools are the same StudyCoach methods the backend uses, so every number in a reply
   comes from deterministic code. The model never edits state directly.
 """
@@ -21,10 +20,8 @@ from datetime import date
 from .schemas import CoachState
 from .service import CoachError, StudyCoach
 
-PROVIDERS = {
-    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", "OPENROUTER_MODEL", "openrouter/auto"),
-    "asi1": ("https://api.asi1.ai/v1", "ASI_ONE_API_KEY", "ASI_ONE_MODEL", "asi1"),
-}
+OPENROUTER_URL = "https://openrouter.ai/api/v1"
+DEFAULT_MODEL = "openai/gpt-5.2"
 REQUEST_TIMEOUT = 20
 TURN_TIMEOUT = 45
 MAX_TOOL_ROUNDS = 4
@@ -311,15 +308,10 @@ def run_command(coach: StudyCoach, text: str, clock: Clock, events: list[dict]) 
 
 
 def llm_config() -> tuple[str, str, str] | None:
-    """(base_url, api_key, model) for the chosen provider, or None when no key is set."""
-    provider = os.getenv("LLM_PROVIDER", "").strip().lower()
-    if not provider:
-        provider = "asi1" if os.getenv("ASI_ONE_API_KEY") else "openrouter"
-    if provider not in PROVIDERS:
-        return None
-    base, key_env, model_env, default_model = PROVIDERS[provider]
-    key = os.getenv(key_env, "").strip()
-    return (base, key, os.getenv(model_env, "").strip() or default_model) if key else None
+    """(base_url, api_key, model), or None when OpenRouter is not configured."""
+    key = os.getenv("OPENROUTER_API_KEY", "").strip()
+    model = os.getenv("OPENROUTER_MODEL", "").strip() or DEFAULT_MODEL
+    return (OPENROUTER_URL, key, model) if key else None
 
 
 def make_client():
@@ -329,7 +321,7 @@ def make_client():
     from openai import AsyncOpenAI
 
     base, key, model = cfg
-    headers = {"HTTP-Referer": "https://github.com/jiayuliusc/Ascend", "X-Title": "Ascend StudyCoach"} if "openrouter" in base else None
+    headers = {"HTTP-Referer": "https://github.com/jiayuliusc/Ascend", "X-Title": "Ascend StudyCoach"}
     return AsyncOpenAI(base_url=base, api_key=key, timeout=REQUEST_TIMEOUT, max_retries=0, default_headers=headers), model
 
 

@@ -39,21 +39,18 @@ async def test_errors_leave_state_unchanged(loaded):
 
 
 async def test_unknown_text_without_llm(loaded, monkeypatch):
-    for k in ("OPENROUTER_API_KEY", "ASI_ONE_API_KEY", "LLM_PROVIDER"):
+    for k in ("OPENROUTER_API_KEY", "OPENROUTER_MODEL"):
         monkeypatch.delenv(k, raising=False)
     t = await answer("how is my week going?", loaded, WED_NIGHT)
     assert "no LLM key" in t.reply
 
 
 def test_provider_selection(monkeypatch):
-    for k in ("OPENROUTER_API_KEY", "ASI_ONE_API_KEY", "LLM_PROVIDER", "OPENROUTER_MODEL"):
+    for k in ("OPENROUTER_API_KEY", "OPENROUTER_MODEL"):
         monkeypatch.delenv(k, raising=False)
     assert llm_config() is None
     monkeypatch.setenv("OPENROUTER_API_KEY", "k")
-    assert llm_config() == ("https://openrouter.ai/api/v1", "k", "openrouter/auto")
-    monkeypatch.setenv("ASI_ONE_API_KEY", "a")
-    assert llm_config()[0] == "https://api.asi1.ai/v1"  # ASI:One preferred when both are set
-    monkeypatch.setenv("LLM_PROVIDER", "openrouter")
+    assert llm_config() == ("https://openrouter.ai/api/v1", "k", "openai/gpt-5.2")
     assert llm_config()[0] == "https://openrouter.ai/api/v1"
 
 

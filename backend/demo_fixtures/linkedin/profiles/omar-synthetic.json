@@ -1,0 +1,128 @@
+{
+ "entityId": null,
+ "handle": "omar-synthetic",
+ "fullName": "Omar Synthetic",
+ "firstName": "Omar",
+ "lastName": "Synthetic",
+ "headline": "Investment Banking Analyst at Goldman Sachs",
+ "location": "New York, New York, United States",
+ "fullPositions": [
+  {
+   "title": "Finance Intern",
+   "organizationName": "Deloitte",
+   "organizationSlug": "deloitte",
+   "organization": {
+    "id": null,
+    "name": "Deloitte",
+    "url": null,
+    "logoUrl": null
+   },
+   "employmentType": "Internship",
+   "start": {
+    "year": 2019,
+    "month": 6,
+    "day": null
+   },
+   "end": {
+    "year": 2019,
+    "month": 8,
+    "day": null
+   },
+   "isCurrent": false,
+   "description": null,
+   "location": null,
+   "skills": []
+  },
+  {
+   "title": "Analyst",
+   "organizationName": "PwC",
+   "organizationSlug": "pwc",
+   "organization": {
+    "id": null,
+    "name": "PwC",
+    "url": null,
+    "logoUrl": null
+   },
+   "employmentType": "Full-time",
+   "start": {
+    "year": 2020,
+    "month": 7,
+    "day": null
+   },
+   "end": {
+    "year": 2022,
+    "month": 6,
+    "day": null
+   },
+   "isCurrent": false,
+   "description": "Transaction services.",
+   "location": null,
+   "skills": []
+  },
+  {
+   "title": "Investment Banking Analyst",
+   "organizationName": "Goldman Sachs",
+   "organizationSlug": "goldman-sachs",
+   "organization": {
+    "id": null,
+    "name": "Goldman Sachs",
+    "url": null,
+    "logoUrl": null
+   },
+   "employmentType": "Full-time",
+   "start": {
+    "year": 2022,
+    "month": 8,
+    "day": null
+   },
+   "end": null,
+   "isCurrent": true,
+   "description": null,
+   "location": null,
+   "skills": []
+  }
+ ],
+ "education": [
+  {
+   "schoolName": "University of Southern California",
+   "schoolId": "100001",
+   "schoolUrl": "https://www.linkedin.com/school/usc/",
+   "degreeName": "Bachelor of Science - BS",
+   "fieldOfStudy": "Economics",
+   "start": {
+    "year": 2016,
+    "month": 8,
+    "day": null
+   },
+   "end": {
+    "year": 2020,
+    "month": 5,
+    "day": null
+   },
+   "activities": null,
+   "description": null,
+   "grade": null
+  }
+ ],
+ "skills": [
+  {
+   "name": "Financial Modeling"
+  },
+  {
+   "name": "Excel"
+  },
+  {
+   "name": "Due Diligence"
+  },
+  {
+   "name": "Accounting"
+  }
+ ],
+ "projects": [],
+ "courses": [],
+ "honorsAndAwards": [],
+ "organizations": [],
+ "volunteering": [],
+ "certifications": [],
+ "profileUrl": "https://www.linkedin.com/in/omar-synthetic/"
+}

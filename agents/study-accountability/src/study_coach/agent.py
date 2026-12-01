@@ -1,7 +1,7 @@
 """StudyCoach uAgent: Chat Protocol over an Agentverse mailbox.
 
 Who can talk to it:
-* Students (any verified sender, including via ASI:One): each sender address has its own
+* Students (any verified sender): each sender address has its own
   CoachState in ``ctx.storage``. They paste GoalPlanner's exported plan, then chat.
 * GoalPlanner (``GOAL_PLANNER_ADDRESS``): forwards confirmed plans as ``goal-handoff-1.0``
   with a ``binding_id``. Stored per binding. StudyCoach never replies to GoalPlanner with
