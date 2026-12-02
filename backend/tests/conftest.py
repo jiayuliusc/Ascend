@@ -15,6 +15,8 @@ os.environ["PYTHON_DOTENV_DISABLED"] = "1"
 os.environ["PATHWISE_LINKEDIN_MODE"] = "mock"
 os.environ["ONET_API_KEY"] = ""
 os.environ["SOCIALFETCH_API_KEY"] = ""
+os.environ["OPENROUTER_API_KEY"] = ""
+os.environ["ASI_ONE_API_KEY"] = ""
 os.environ["PATHWISE_CACHE_DIR"] = str(_TMP / "cache")
 os.environ["ASCEND_DB_PATH"] = str(_TMP / "import-time.sqlite3")
 for key in ("PATHWISE_COMPANY_IDS", "PATHWISE_USC_SCHOOL_IDS", "ASCEND_CORS_ORIGINS"):
@@ -50,6 +52,8 @@ def no_network(monkeypatch):
     monkeypatch.setenv("PATHWISE_LINKEDIN_MODE", "mock")
     monkeypatch.setenv("ONET_API_KEY", "")
     monkeypatch.setenv("SOCIALFETCH_API_KEY", "")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "")
+    monkeypatch.setenv("ASI_ONE_API_KEY", "")
 
 
 @pytest.fixture()

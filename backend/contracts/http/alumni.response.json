@@ -5,6 +5,7 @@
    "firstName": "Lena",
    "graduationYear": 2017,
    "school": "USC",
+   "isAlum": true,
    "roles": [
     {
      "title": "student ambassador",
@@ -361,6 +362,7 @@
    "firstName": "Omar",
    "graduationYear": 2020,
    "school": "USC",
+   "isAlum": true,
    "roles": [
     {
      "title": "finance intern",
@@ -432,6 +434,7 @@
    "firstName": "Rina",
    "graduationYear": 2022,
    "school": "USC",
+   "isAlum": true,
    "roles": [
     {
      "title": "summer analyst",
@@ -490,8 +493,10 @@
   }
  ],
  "source": "mock",
+ "scope": "usc",
  "status": "ready",
  "warnings": [],
+ "profileWarnings": [],
  "errors": [],
  "stats": {
   "matched": 3,
@@ -504,5 +509,6 @@
   "canonical_role": "investment banking analyst",
   "canonical_company": "goldman sachs"
  },
- "canAnalyze": true
+ "canAnalyze": true,
+ "analysisReason": null
 }

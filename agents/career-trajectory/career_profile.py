@@ -168,7 +168,7 @@ def classify_heading(line: str) -> tuple[str, str] | None:
 
 
 _LABEL_ALIASES: dict[str, str] = {
-    "skills": "skills", "technical skills": "skills", "core skills": "skills",
+    "skills": "skills", "technical": "skills", "technical skills": "skills", "core skills": "skills",
     "competencies": "skills", "technologies": "skills", "tools": "skills",
     "programming languages": "skills", "software": "skills",
     "languages": "languages", "language": "languages", "spoken languages": "languages",

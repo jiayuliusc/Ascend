@@ -5,6 +5,7 @@
  "socialfetch_configured": false,
  "live": false,
  "persistence": true,
+ "study_engine": "study-coach",
  "demo_school": "University of Southern California",
  "contract": "ascend-http-1.1"
 }

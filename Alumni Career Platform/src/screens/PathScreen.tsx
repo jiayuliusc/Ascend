@@ -148,7 +148,10 @@ export default function PathScreen({ onConfirmed }: { onConfirmed: (plan: Plan) 
                   {option.title}
                   {option.recommended ? " · recommended" : ""}
                 </span>
-                {result.currentPlan?.pathId === option.id && <Badge tone="good">your current plan</Badge>}
+                <Badge tone={option.evidenceBasis === "alumni_observed" ? "good" : "muted"}>
+                  {option.evidenceBasis === "alumni_observed" ? "alumni-derived route" : "role-based route"}
+                </Badge>
+                {option.isCurrentPlan && <Badge tone="good">your current plan</Badge>}
                 <h3>{option.roles.join(" → ")}</h3>
                 <strong className="readiness">{option.routeScore ?? option.readiness}</strong>
                 <p className="fine-print">

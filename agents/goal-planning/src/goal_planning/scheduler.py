@@ -4,19 +4,61 @@ Integer local-clock minutes and an explicit timezone are used throughout. This
 interface can be implemented by a CP-SAT solver without changing domain models.
 """
 
+import re
 from collections import defaultdict
 from datetime import date, timedelta
 from typing import Protocol
 
 from .decomposer import attach_schedule_goals, stable_id, sync_timebound_tasks
 from .dependencies import build_dependencies
-from .guidance import session_guidance
+from .guidance import session_guidance, skill_family
 from .prioritization import effective_deadlines, rank_tasks
 from .schemas import CareerPlan, Conflict, PlanningConstraints, ScheduledSession, ValidationResult
 
 
 def monday(day: date) -> date:
     return day - timedelta(days=day.weekday())
+
+
+def canonical_skill(skill: str) -> str:
+    """Stable weekly-focus identity; reviewed exercise-family aliases count together."""
+    family = skill_family(skill)
+    if family:
+        return family
+    return " ".join(re.sub(r"[^a-z0-9+#. ]", " ", str(skill or "").casefold()).split())
+
+
+def task_skill_sets(plan: CareerPlan) -> dict[str, frozenset[str]]:
+    """Skills exercised by each task, including projects/reviews through prerequisites."""
+    by_id = {task.id: task for task in plan.tasks}
+    memo: dict[str, frozenset[str]] = {}
+
+    def visit(task_id: str, visiting: frozenset[str] = frozenset()) -> frozenset[str]:
+        if task_id in memo:
+            return memo[task_id]
+        if task_id in visiting or task_id not in by_id:
+            return frozenset()
+        task = by_id[task_id]
+        if task.skill:
+            value = canonical_skill(task.skill)
+            result = frozenset([value]) if value else frozenset()
+        elif task.category in ("project", "review", "remediation"):
+            result = frozenset().union(*(visit(pid, visiting | {task_id}) for pid in task.prerequisites))
+        else:
+            result = frozenset()
+        memo[task_id] = result
+        return result
+
+    return {task_id: visit(task_id) for task_id in by_id}
+
+
+def _skill_allowed(existing: set[str], candidate: frozenset[str], limit: int) -> bool:
+    if not candidate or candidate <= existing:
+        return True
+    # Legacy studied history may already exceed the cap. Preserve it, but introduce no new skill.
+    if len(existing) > limit:
+        return False
+    return len(existing | candidate) <= limit
 
 
 def week_budget(constraints: PlanningConstraints, day: date) -> int:
@@ -107,6 +149,7 @@ class GreedyScheduler:
         result.graph = build_dependencies(result.tasks)
         scores = rank_tasks(result.tasks, result.graph, c, today)
         by_id = {t.id: t for t in result.tasks}
+        skills_by_task = task_skill_sets(result)
         deadlines = effective_deadlines(result.tasks, result.graph, c.target_deadline)
         # A required descendant makes its prerequisites deadline-critical too.
         critical = {t.id for t in result.tasks if t.mandatory}
@@ -127,11 +170,14 @@ class GreedyScheduler:
         # Historical events already occupying this week consume its real capacity.
         weekly_used = defaultdict(int)
         daily_used = defaultdict(int)
+        weekly_skills: dict[date, set[str]] = defaultdict(set)
         fixed = []
         for s in result.history:
             if s.status in ("completed", "partial"):
                 weekly_used[monday(s.date)] += s.actual_minutes
                 daily_used[s.date] += s.actual_minutes
+                if s.actual_minutes:
+                    weekly_skills[monday(s.date)].update(skills_by_task.get(s.task_id, frozenset()))
             if s.date >= today:
                 fixed.append(s)
         for audit in result.feedback_audit:
@@ -141,6 +187,7 @@ class GreedyScheduler:
         actual_weekly = dict(weekly_used)
         sessions = []
         last_task = None
+        skill_limit_blocked: set[str] = set()
         for offset in range(c.horizon_days):
             day = today + timedelta(days=offset)
             daily_remaining = max(0, day_budget(c, day) - daily_used[day])
@@ -163,7 +210,7 @@ class GreedyScheduler:
                     )
                     if capacity <= 0:
                         break
-                    eligible = [
+                    otherwise_eligible = [
                         t
                         for t in result.tasks
                         if remaining[t.id] > 0
@@ -171,6 +218,13 @@ class GreedyScheduler:
                         and set(t.prerequisites) <= done
                         and (deadlines[t.id] is None or day <= deadlines[t.id])
                     ]
+                    week = monday(day)
+                    eligible = [
+                        task for task in otherwise_eligible
+                        if _skill_allowed(weekly_skills[week], skills_by_task.get(task.id, frozenset()),
+                                          c.max_active_skills_per_week)
+                    ]
+                    skill_limit_blocked.update(task.id for task in otherwise_eligible if task not in eligible)
                     if not eligible:
                         break
                     # Soft preferred days: defer only if enough same-week preferred time remains.
@@ -229,6 +283,7 @@ class GreedyScheduler:
                     cursor += duration
                     daily_remaining -= duration
                     weekly_used[monday(day)] += duration
+                    weekly_skills[monday(day)].update(skills_by_task.get(task.id, frozenset()))
                     remaining[task.id] -= duration
                     last_task = task.id
                     if remaining[task.id] == 0:
@@ -238,6 +293,19 @@ class GreedyScheduler:
             task.priority_score = scores[task.id]
             task.schedule_ids = [s.id for s in sessions if s.task_id == task.id]
         conflicts = _completion_deadlines(result, today, sessions, remaining, deadlines)
+        blocked_remaining = sorted(tid for tid in skill_limit_blocked if remaining.get(tid, 0) > 0)
+        schedule_warnings = []
+        if blocked_remaining:
+            schedule_warnings.append(
+                f"{len(blocked_remaining)} task(s) remain in the backlog because each calendar week allows at most "
+                f"{c.max_active_skills_per_week} distinct active skills."
+            )
+        for week, skills in sorted(weekly_skills.items()):
+            if len(skills) > c.max_active_skills_per_week:
+                schedule_warnings.append(
+                    f"Studied history for the week of {week} already contains {len(skills)} skills; "
+                    "it was preserved and no additional skill was introduced."
+                )
         detail_questions = list(
             dict.fromkeys(t.needs_details for t in result.tasks if t.needs_details and t.remaining)
         )
@@ -301,7 +369,8 @@ class GreedyScheduler:
         validation = validate_schedule(result)
         validation.conflicts = conflicts
         validation.warnings = [
-            "Greedy allocation is deterministic, not proof of a globally optimal schedule."
+            "Greedy allocation is deterministic, not proof of a globally optimal schedule.",
+            *schedule_warnings,
         ]
         result.validation = validation
         if not validation.valid:
@@ -369,10 +438,15 @@ def validate_schedule(plan: CareerPlan) -> ValidationResult:
     if len({s.id for s in plan.sessions + plan.history}) != len(plan.sessions + plan.history):
         errors.append("Duplicate session identifier")
     daily, weekly, allocated = defaultdict(int), defaultdict(int), defaultdict(int)
+    skills_by_task = task_skill_sets(plan)
+    history_skills: dict[date, set[str]] = defaultdict(set)
     past_fixed = [s for s in plan.history if s.status in ("completed", "partial")]
     for s in past_fixed:
         daily[s.date] += s.actual_minutes
         weekly[monday(s.date)] += s.actual_minutes
+        if s.actual_minutes:
+            history_skills[monday(s.date)].update(skills_by_task.get(s.task_id, frozenset()))
+    weekly_skills = defaultdict(set, {week: set(skills) for week, skills in history_skills.items()})
     for audit in plan.feedback_audit:
         observed = date.fromisoformat(audit["observed_on"])
         daily[observed] += audit["unallocated_actual_minutes"]
@@ -413,6 +487,11 @@ def validate_schedule(plan: CareerPlan) -> ValidationResult:
             errors.append(f"Session outside free availability: {s.id}")
         daily[s.date] += s.minutes
         weekly[monday(s.date)] += s.minutes
+        week = monday(s.date)
+        task_skills = skills_by_task.get(s.task_id, frozenset())
+        if not _skill_allowed(weekly_skills[week], task_skills, c.max_active_skills_per_week):
+            errors.append(f"Weekly active-skill limit exceeded: {week}")
+        weekly_skills[week].update(task_skills)
         offset = task.completed_minutes + allocated[s.task_id]
         checkpoint, checkpoint_remaining = session_guidance(task, offset)
         if task.needs_details:

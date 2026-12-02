@@ -371,7 +371,7 @@ export default function StudyScreen({
               </div>
               <div>
                 <strong>{adherence?.percent ?? "–"}{adherence?.percent !== null && adherence?.percent !== undefined ? "%" : ""}</strong>
-                <span>planned slots kept</span>
+                <span>planned effort covered</span>
               </div>
             </div>
             <div className="bar-chart" aria-label="hours studied each day this week">
@@ -387,6 +387,10 @@ export default function StudyScreen({
             <p className="fine-print">
               {adherence.coveredMinutes} of {adherence.dueMinutes} due planned minutes covered by linked work ·{" "}
               {progress.freeMinutesThisWeek ?? 0} min of free study this week (not counted toward the plan). {adherence.note}
+              {Object.entries(adherence.dispositions ?? {}).length > 0 &&
+                ` scheduling history: ${Object.entries(adherence.dispositions)
+                  .map(([state, count]) => `${count} ${state}`)
+                  .join(" · ")}.`}
             </p>
           )}
           {adherence && adherence.overdue.length > 0 && (

@@ -12,7 +12,7 @@ export default function ReviewScreen({
 }: {
   initial: ProfileReview | null;
   hasPlan: boolean;
-  onChanged: () => void;
+  onChanged: () => Promise<void>;
   onNext: () => void;
 }) {
   const [status, setStatus] = useState<LoadState>(initial ? "ready" : "loading");
@@ -45,7 +45,7 @@ export default function ReviewScreen({
       const next = await correctProfile({ profileVersion: profile.version, ...change });
       setProfile(next);
       setRoles(null);
-      onChanged();
+      await onChanged();
     } catch (err) {
       const fields = errorFields(err);
       setSaveError(Object.keys(fields).length ? `${errorText(err, "")}` : errorText(err, "couldn't save that change"));

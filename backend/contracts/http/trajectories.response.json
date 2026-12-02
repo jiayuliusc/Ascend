@@ -1,16 +1,17 @@
 {
  "trajectories": [
   {
-   "id": "path-2",
-   "title": "stepping-stone route",
+   "id": "path-1",
+   "title": "reskilling route",
    "roles": [
-    "entry-level investment banking analyst role (stepping stone)",
+    "finance intern",
     "investment banking analyst"
    ],
-   "readiness": 23,
+   "readiness": 20,
+   "routeScore": 32,
    "alumniCount": 3,
    "usableProfiles": 3,
-   "estimatedMonths": 22,
+   "estimatedMonths": 31,
    "recommended": true,
    "skills": {
     "have": [],
@@ -18,154 +19,50 @@
      "excel",
      "accounting"
     ],
-    "missing": [],
-    "unknown": [
+    "missing": [
      "financial modeling",
      "valuation",
-     "sql",
-     "due diligence"
-    ]
-   },
-   "skillAssessments": [
-    {
-     "skill": "financial modeling",
-     "status": "unknown",
-     "currentLevel": 0,
-     "requiredLevel": 3,
-     "gapType": "missing_evidence",
-     "evidence": [],
-     "alumniSupport": 3,
-     "source": "alumni"
-    },
-    {
-     "skill": "excel",
-     "status": "almost",
-     "currentLevel": 1,
-     "requiredLevel": 3,
-     "gapType": "unverified",
-     "evidence": [
-      {
-       "source": "resume",
-       "tier": "mentioned",
-       "detail": ""
-      }
-     ],
-     "alumniSupport": 3,
-     "source": "alumni"
-    },
-    {
-     "skill": "valuation",
-     "status": "unknown",
-     "currentLevel": 0,
-     "requiredLevel": 2,
-     "gapType": "missing_evidence",
-     "evidence": [],
-     "alumniSupport": 2,
-     "source": "alumni"
-    },
-    {
-     "skill": "accounting",
-     "status": "almost",
-     "currentLevel": 1,
-     "requiredLevel": 2,
-     "gapType": "unverified",
-     "evidence": [
-      {
-       "source": "resume",
-       "tier": "mentioned",
-       "detail": ""
-      }
-     ],
-     "alumniSupport": 2,
-     "source": "alumni"
-    },
-    {
-     "skill": "sql",
-     "status": "unknown",
-     "currentLevel": 0,
-     "requiredLevel": 1,
-     "gapType": "missing_evidence",
-     "evidence": [],
-     "alumniSupport": 1,
-     "source": "alumni"
-    },
-    {
-     "skill": "due diligence",
-     "status": "unknown",
-     "currentLevel": 0,
-     "requiredLevel": 1,
-     "gapType": "missing_evidence",
-     "evidence": [],
-     "alumniSupport": 1,
-     "source": "alumni"
-    }
-   ],
-   "evidence": "Readiness 23/100 and a seniority/skill jump remain: a stepping-stone role builds the missing evidence while staying employed. Across 3 usable alumni histories, the median time from graduation to the role was 2.2 years (small sample (n=3); observed range 0.2–6.7 years).",
-   "confidence": 0.64,
-   "confirmable": true
-  },
-  {
-   "id": "path-1",
-   "title": "reskilling route",
-   "roles": [
-    "entry-level investment banking analyst role (stepping stone)",
-    "investment banking analyst"
-   ],
-   "readiness": 23,
-   "alumniCount": 3,
-   "usableProfiles": 3,
-   "estimatedMonths": 26,
-   "recommended": false,
-   "skills": {
-    "have": [],
-    "almost": [
-     "excel",
-     "accounting"
+     "due diligence",
+     "sql"
     ],
-    "missing": [],
-    "unknown": [
-     "financial modeling",
-     "valuation",
-     "sql",
-     "due diligence"
-    ]
+    "unknown": []
    },
    "skillAssessments": [
     {
-     "skill": "financial modeling",
-     "status": "unknown",
-     "currentLevel": 0,
-     "requiredLevel": 3,
-     "gapType": "missing_evidence",
-     "evidence": [],
-     "alumniSupport": 3,
-     "source": "alumni"
-    },
-    {
      "skill": "excel",
      "status": "almost",
-     "currentLevel": 1,
+     "currentLevel": 2,
      "requiredLevel": 3,
-     "gapType": "unverified",
+     "gapType": "confirmed_gap",
      "evidence": [
       {
        "source": "resume",
        "tier": "mentioned",
        "detail": ""
+      },
+      {
+       "source": "resume",
+       "tier": "applied",
+       "detail": "Finance Intern"
+      },
+      {
+       "source": "resume",
+       "tier": "applied",
+       "detail": "Finance Intern"
       }
      ],
      "alumniSupport": 3,
-     "source": "alumni"
+     "source": "alumni_observed"
     },
     {
-     "skill": "valuation",
-     "status": "unknown",
+     "skill": "financial modeling",
+     "status": "missing",
      "currentLevel": 0,
-     "requiredLevel": 2,
-     "gapType": "missing_evidence",
+     "requiredLevel": 3,
+     "gapType": "confirmed_gap",
      "evidence": [],
-     "alumniSupport": 2,
-     "source": "alumni"
+     "alumniSupport": 3,
+     "source": "alumni_observed"
     },
     {
      "skill": "accounting",
@@ -181,37 +78,51 @@
       }
      ],
      "alumniSupport": 2,
-     "source": "alumni"
+     "source": "alumni_observed"
     },
     {
-     "skill": "sql",
-     "status": "unknown",
+     "skill": "valuation",
+     "status": "missing",
      "currentLevel": 0,
-     "requiredLevel": 1,
-     "gapType": "missing_evidence",
+     "requiredLevel": 2,
+     "gapType": "confirmed_gap",
      "evidence": [],
-     "alumniSupport": 1,
-     "source": "alumni"
+     "alumniSupport": 2,
+     "source": "alumni_observed"
     },
     {
      "skill": "due diligence",
-     "status": "unknown",
+     "status": "missing",
      "currentLevel": 0,
      "requiredLevel": 1,
-     "gapType": "missing_evidence",
+     "gapType": "confirmed_gap",
      "evidence": [],
      "alumniSupport": 1,
-     "source": "alumni"
+     "source": "alumni_observed"
+    },
+    {
+     "skill": "sql",
+     "status": "missing",
+     "currentLevel": 0,
+     "requiredLevel": 1,
+     "gapType": "confirmed_gap",
+     "evidence": [],
+     "alumniSupport": 1,
+     "source": "alumni_observed"
     }
    ],
-   "evidence": "Readiness 23/100 with substantial confirmed gaps: a structured reskilling phase comes before any role move. Across 3 usable alumni histories, the median time from graduation to the role was 2.2 years (small sample (n=3); observed range 0.2–6.7 years).",
-   "confidence": 0.64,
-   "confirmable": true
+   "evidence": "Readiness 20/100 with substantial confirmed gaps: a structured reskilling phase comes before any role move. This route, building on Excel, Accounting, reserves focused work for Excel, Financial Modeling before the final transition. Across 3 usable alumni histories, the median time from graduation to the role was 2.2 years (small sample (n=3); observed range 0.2–6.7 years).",
+   "confidence": 0.73,
+   "evidenceBasis": "role_benchmark",
+   "support": null,
+   "confirmable": true,
+   "isCurrentPlan": false
   }
  ],
  "benchmark": "Skills listed by 3 of 3 usable matched USC alumni profiles (LinkedIn)",
  "disclaimer": "Career-planning guidance only; outcomes are not guaranteed.",
  "status": "ready",
+ "readiness": 20,
  "confirmable": true,
  "blockReason": null,
  "evidence": {
@@ -242,16 +153,176 @@
     "support": "1 of 3"
    }
   ],
-  "benchmarkProvider": "alumni",
+  "benchmarkProvider": "alumni_observed",
   "benchmarkSource": "Skills listed by 3 of 3 usable matched USC alumni profiles (LinkedIn)",
   "benchmarkSkills": 6,
-  "confidence": 0.64,
+  "confidence": 0.73,
   "confidenceNote": "evidence quality from your profile and the benchmark, not a probability of getting the role.",
-  "linkedinSource": "mock"
+  "linkedinSource": "mock",
+  "alumniPatterns": {
+   "state": "ready",
+   "reasons": [],
+   "eligible": 3,
+   "excluded": {
+    "search_only": 0,
+    "history_free": 0,
+    "unusable": 0
+   },
+   "patterns": [
+    {
+     "from_role": "Analyst",
+     "to_role": "Associate",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Analyst",
+     "to_role": "Investment Banking Analyst",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Associate",
+     "to_role": "Financial Analyst",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Consultant",
+     "to_role": "Investment Banking Analyst",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Corporate Development Analyst",
+     "to_role": "Strategy Analyst",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Credit Analyst",
+     "to_role": "M&A Analyst",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Data Fellow",
+     "to_role": "Analyst",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Equity Research Intern",
+     "to_role": "Treasurer",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Finance Intern",
+     "to_role": "Analyst",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Financial Analyst",
+     "to_role": "Senior Financial Analyst",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "M&A Analyst",
+     "to_role": "Consultant",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Peer Mentor",
+     "to_role": "Data Fellow",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Research Fellow",
+     "to_role": "Teaching Assistant",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Senior Financial Analyst",
+     "to_role": "Corporate Development Analyst",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Strategy Analyst",
+     "to_role": "Valuation Analyst",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Student Ambassador",
+     "to_role": "Research Fellow",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Summer Analyst",
+     "to_role": "Equity Research Intern",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Summer Analyst",
+     "to_role": "Investment Banking Analyst",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Teaching Assistant",
+     "to_role": "Summer Analyst",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Treasurer",
+     "to_role": "Peer Mentor",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Valuation Analyst",
+     "to_role": "Credit Analyst",
+     "support": 1,
+     "share": 0.33
+    }
+   ],
+   "target_entry": [
+    {
+     "from_role": "Analyst",
+     "to_role": "Investment Banking Analyst",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Consultant",
+     "to_role": "Investment Banking Analyst",
+     "support": 1,
+     "share": 0.33
+    },
+    {
+     "from_role": "Summer Analyst",
+     "to_role": "Investment Banking Analyst",
+     "support": 1,
+     "share": 0.33
+    }
+   ],
+   "provenance": "alumni_observed",
+   "note": "Observed LinkedIn alumni transitions; descriptive only - prevalence is not occupational importance or proficiency."
+  }
  },
  "warnings": [],
  "clarifyingQuestions": [
-  "Have you actually used Excel in a project or job? Your résumé only lists it.",
+  "Have you actually used Accounting in a project or job? Your résumé only lists it.",
   "Do you have a target timeline in months for this move?"
  ],
  "profileVersion": 1,

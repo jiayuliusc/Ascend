@@ -37,16 +37,16 @@ def coverage(plan: PlanView, records: list[SessionRecord], today: date, now_minu
     """Match logged minutes to due sessions, earliest first.
 
     A due session counts as done when GoalPlanner already has it reported, or when at
-    least half its planned minutes were logged that week (on its task first, then any
-    unplanned study). Lenient on purpose: accountability, not grading.
+    least half its planned minutes were logged that week on its task. Free or unrelated
+    study never covers a plan obligation. Lenient on the threshold, not on attribution.
     """
     monday = stats.week_start(today)
     due = _due(plan, monday, today, now_minute)
     pool: dict[str | None, float] = defaultdict(float)
     for r in records:
         if monday <= r.on <= today:
-            key = r.task_id if plan.task(r.task_id) else None
-            pool[key] += r.minutes
+            if plan.task(r.task_id):
+                pool[r.task_id] += r.minutes
     # Minutes already turned into reported sessions must not cover a second session.
     for s in plan.sessions:
         if monday <= s.date <= today and s.status in ("completed", "partial") and s.task_id in pool:
@@ -57,10 +57,9 @@ def coverage(plan: PlanView, records: list[SessionRecord], today: date, now_minu
             covered.append(s)
             continue
         need = s.minutes / 2
-        for key in (s.task_id, None):
-            take = min(pool[key], need)
-            pool[key] -= take
-            need -= take
+        take = min(pool[s.task_id], need)
+        pool[s.task_id] -= take
+        need -= take
         (covered if need <= 0 else uncovered).append(s)
     return {"due": due, "covered": covered, "uncovered": uncovered}
 

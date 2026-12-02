@@ -12,10 +12,12 @@ import {
   ProfileReview,
   Progress,
   getPlan,
+  getAlumniPaths,
+  getProfile,
   getProgress,
   getState,
 } from "./services/agents";
-import { AsyncMessage, LoadState, Pipeline, PillButton, errorText } from "./ui";
+import { AsyncMessage, LoadState, Notices, Pipeline, PillButton, errorText } from "./ui";
 
 type Screen = "start" | "review" | "alumni" | "path" | "plan" | "study";
 const STEP: Record<Screen, number> = { start: -1, review: 0, alumni: 1, path: 2, plan: 3, study: 4 };
@@ -77,15 +79,23 @@ function App() {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [target, setTarget] = useState<StudyTarget | null>(null);
+  const [navError, setNavError] = useState("");
+  const refreshSequence = useRef(0);
 
   // One authoritative refresh: every view renders from the backend's current state.
   const refresh = useCallback(async () => {
+    const sequence = ++refreshSequence.current;
     const next = await getState();
-    setState(next);
-    const [p, prog] = await Promise.all([
+    const [nextReview, nextSearch, p, prog] = await Promise.all([
+      next.gates.review ? getProfile() : Promise.resolve(null),
+      next.gates.alumni ? getAlumniPaths() : Promise.resolve(null),
       next.gates.plan ? getPlan().catch(() => null) : Promise.resolve(null),
       next.gates.study ? getProgress().catch(() => null) : Promise.resolve(null),
     ]);
+    if (sequence !== refreshSequence.current) return next;
+    setState(next);
+    setReview(nextReview);
+    setSearch(nextSearch);
     setPlan(p);
     setProgress(prog);
     return next;
@@ -112,15 +122,23 @@ function App() {
   };
   const go = (next: Screen) => {
     if (!allowed(next)) return;
+    setNavError("");
     setScreen(next);
     window.setTimeout(() => appRef.current?.scrollIntoView({ behavior: "smooth" }), 0);
   };
   const goAfter = async (next: Screen) => {
-    const fresh = await refresh().catch(() => state);
-    const gate = GATE[next];
-    if (gate === null || fresh?.gates[gate]) {
-      setScreen(next);
-      window.setTimeout(() => appRef.current?.scrollIntoView({ behavior: "smooth" }), 0);
+    setNavError("");
+    try {
+      const fresh = await refresh();
+      const gate = GATE[next];
+      if (gate === null || fresh?.gates[gate]) {
+        setScreen(next);
+        window.setTimeout(() => appRef.current?.scrollIntoView({ behavior: "smooth" }), 0);
+      } else {
+        setNavError("that step is not available with the current evidence. review the explanation below or try another search.");
+      }
+    } catch (err) {
+      setNavError(errorText(err, "couldn't refresh the current results — your previous view was not used."));
     }
   };
 
@@ -159,6 +177,7 @@ function App() {
           <span className="demo-tag">usc demo</span>
         </nav>
         <Pipeline step={Math.max(STEP[screen], reached)} working={working} />
+        {navError && <Notices items={[navError]} tone="warn" />}
         <AsyncMessage state={boot === "ready" ? "idle" : boot} loading="restoring your progress…" error={bootError} onRetry={loadBoot} />
         {boot === "ready" && screen === "start" && (
           <StartScreen
@@ -175,9 +194,9 @@ function App() {
           <ReviewScreen
             initial={review}
             hasPlan={Boolean(state?.gates.plan)}
-            onChanged={() => {
-              setReview(null);
-              void refresh();
+            onChanged={async () => {
+              setSearch(null);
+              await refresh();
             }}
             onNext={() => void goAfter("alumni")}
           />

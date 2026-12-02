@@ -133,6 +133,46 @@ def test_labeled_lines_keep_categories_distinct():
     assert not profile["experiences"], "labeled category lines are not roles"
 
 
+def test_bare_technical_label_is_stripped_and_evidence_is_merged():
+    text = """MORGAN VALE — SYNTHETIC QA PROFILE
+EDUCATION
+University of Southern California
+B.S. Computer Science, expected May 2028
+EXPERIENCE
+Software Engineer Intern at Orbit Learning Lab
+Jun 2026 - Aug 2026
+- Built Python validation tools that reduced invalid records by 42% across 1200 synthetic rows.
+- Wrote SQL queries and Java integration tests for 8 practice services.
+PROJECTS
+Campus Route Planner — Built a Python and SQL prototype with unit tests and a written design review.
+SKILLS AND INTERESTS
+Technical: Python, Java, SQL, Git, Linux
+Tools: Docker, Kubernetes
+Interests: Hiking, Chess
+"""
+    profile = _parse(text)["profile"]
+    assert [skill["name"] for skill in profile["skills"]] == [
+        "Python", "Java", "SQL", "Git", "Linux", "Docker", "Kubernetes"
+    ]
+    python = next(skill for skill in profile["skills"] if skill["name"] == "Python")
+    assert python["tier"] == "demonstrated"
+    assert {item["level"] for item in python["evidence"]} >= {"mentioned", "demonstrated"}
+    assert {item["source"] for item in python["evidence"]} == {"resume"}
+
+
+def test_technical_label_variants_remain_bounded():
+    for text in (
+        "technical: Python, SQL",
+        "  TECHNICAL : Python, SQL",
+        "• Technical: Python, SQL",
+        "Technical Skills: Python, SQL",
+    ):
+        assert [s["name"] for s in _parse(text)["profile"]["skills"]] == ["Python", "SQL"]
+    profile = _parse("Programming Languages: Python, Java\nSpoken Languages: English, Spanish")["profile"]
+    assert [s["name"] for s in profile["skills"]] == ["Python", "Java"]
+    assert [language["name"] for language in profile["languages"]] == ["English", "Spanish"]
+
+
 def test_proficiency_stays_a_claim_never_demonstrated():
     result = _parse("Skills: Python (expert), SQL - advanced")
     for skill in result["profile"]["skills"]:
