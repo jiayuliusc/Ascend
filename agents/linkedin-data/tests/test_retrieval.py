@@ -410,7 +410,8 @@ class SecretNonDisclosure(unittest.TestCase):
 
 class CacheRoot(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
+        # resolve(): on macOS the temp dir is a symlink (/var -> /private/var) and Config resolves cache_dir.
+        self.tmp = Path(tempfile.mkdtemp()).resolve()
 
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
