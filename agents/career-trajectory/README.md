@@ -19,10 +19,17 @@ Scores are career-planning guidance, not hiring eligibility or candidate ranking
 - Hand a validated, versioned payload to the Goal Planning agent — copy-ready on request, auto-forwarded when `AGENT_3_ADDRESS` is set
 
 ## Example prompts
-- `{"name": "Maya Chen", "experiences": [{"title": "Data Analyst", "company": "Acme Labs", "start": "2019-07", "end": "2022-03"}], "target_role": "Data Scientist"}` — what trajectory should I follow?
-- I have 4 years as a data analyst — analyze my readiness for data scientist
-- Here is my résumé (attach a PDF/DOCX or paste the text) — which path should I take?
-- What if I add a certification — or targeted data engineering instead?
+- I've been a data analyst for 4 years — how ready am I to become a data scientist?
+- Here's my résumé (paste the text or attach a PDF/DOCX) — which path should I take?
+- What if I add CompTIA Data+ before applying — does it change my readiness?
+- Compare data engineer vs data scientist for my background.
+- Or paste your history as JSON: `{"name": "Maya Chen", "experiences": [{"title": "Data Analyst", "company": "Acme Labs", "start": "2019-07", "end": "2022-03"}], "target_role": "Data Scientist"}`
+
+## How a session flows
+1. Share your history (JSON, résumé file, or pasted text) → a parsed profile with evidence summary and any conflicts to confirm
+2. Ask for readiness → scores, per-category breakdown, strengths and classified gaps
+3. Compare path options and pick one → the detailed trajectory with waypoints, risks and scores
+4. Say **plan my goals** → the validated goal-planning payload (anonymous: no name, headline or location leaves this agent)
 
 ## Supported inputs
 | Input | How | Provenance |
