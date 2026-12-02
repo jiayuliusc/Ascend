@@ -4,7 +4,7 @@ import itertools
 import os
 import socket
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -129,7 +129,8 @@ def test_start_returns_review_and_retains_diagnostics(app):
     assert body["profile"]["school"] == "University of Southern California"
     assert all(" " not in a["firstName"] for a in body["alumni"])
     again = c.get("/api/alumni", headers=H).json()
-    assert again["stats"] == body["stats"] and again["status"] == "ready" and again["warnings"] == body["warnings"][len(body["profileWarnings"]):]
+    assert again["stats"] == body["stats"] and again["status"] == "ready" and again["warnings"] == body["warnings"]
+    assert again["profileWarnings"] == body["profileWarnings"]
     # Timeline keeps research/teaching roles and marks the target.
     maya = next(a for a in again["alumni"] if a["firstName"] == "Maya")
     assert any(s["category"] == "research" for s in maya["timeline"]) and sum(s["isTarget"] for s in maya["timeline"]) == 1
@@ -139,7 +140,7 @@ def test_empty_results_keep_warnings_and_return_insufficient_routes(app):
     c = app()
     body = start(c, {**SWE, "company": "Netflix"})
     assert body["status"] == "empty" and body["alumni"] == [] and body["warnings"]
-    assert body["canAnalyze"] is True
+    assert body["canAnalyze"] is False and body["analysisReason"]
     assert c.get("/api/alumni", headers=H).json()["warnings"] == body["warnings"]
     r = c.get("/api/trajectories", headers=H)
     assert r.status_code == 200
@@ -178,6 +179,11 @@ def test_zero_alumni_with_usable_occupational_benchmark_still_has_routes(app, mo
     c = app()
     body = start(c, {**SWE, "company": "Netflix"})
     assert body["status"] == "empty" and body["canAnalyze"] is True
+    assert body["analysisReason"] is None
+    assert c.get("/api/state", headers=H).json()["gates"]["path"] is True
+    routes = c.get("/api/trajectories", headers=H).json()
+    assert routes["status"] == "ready" and routes["trajectories"]
+    assert all(route["evidenceBasis"] == "role_benchmark" for route in routes["trajectories"])
     routes = c.get("/api/trajectories", headers=H).json()
     assert routes["status"] == "ready" and routes["confirmable"]
     assert routes["trajectories"] and routes["evidence"]["totalProfiles"] == 0
@@ -364,6 +370,56 @@ def test_profile_corrections_validate_and_invalidate(app):
     assert go_a["status"] == "almost" and go_a["evidence"][0]["source"] == "user"
 
 
+def test_resume_technical_label_and_current_profile_warnings_survive_navigation_and_restart(app):
+    resume = """MORGAN VALE — SYNTHETIC QA PROFILE
+EDUCATION
+University of Southern California
+B.S. Computer Science, expected May 2028
+EXPERIENCE
+Software Engineer Intern at Orbit Learning Lab
+Jun 2026 - Aug 2026
+- Built Python validation tools that reduced invalid records by 42% across 1200 synthetic rows.
+- Wrote SQL queries and Java integration tests for 8 practice services.
+PROJECTS
+Campus Route Planner — Built a Python and SQL prototype with unit tests and a written design review.
+SKILLS AND INTERESTS
+Technical: Python, Java, SQL, Git, Linux
+Tools: Docker, Kubernetes
+Interests: Hiking, Chess
+""".encode()
+    c = app()
+    body = start(c, resume=resume)
+    assert [skill["name"] for skill in body["profile"]["skills"]] == [
+        "Python", "Java", "SQL", "Git", "Linux", "Docker", "Kubernetes"
+    ]
+    assert "Technical: Python" not in {skill["name"] for skill in body["profile"]["skills"]}
+
+    c = app()
+    body = start(c, FIN, resume=None)
+    retrieval_warnings = list(body["warnings"])
+    assert any("no skills" in warning for warning in body["profileWarnings"])
+    assert not any("no skills" in warning for warning in retrieval_warnings)
+    review = body["profile"]
+    changed = c.post("/api/profile/corrections", json={
+        "profileVersion": review["version"],
+        "addSkills": [{"name": "Excel"}, {"name": "Accounting"}],
+    }, headers=H)
+    assert changed.status_code == 200
+    alumni = c.get("/api/alumni", headers=H).json()
+    assert alumni["warnings"] == retrieval_warnings
+    assert not any("no skills" in warning for warning in alumni["profileWarnings"])
+    assert {skill["name"] for skill in c.get("/api/profile", headers=H).json()["skills"]} == {"Excel", "Accounting"}
+    c = app()
+    assert not any("no skills" in warning for warning in c.get("/api/alumni", headers=H).json()["profileWarnings"])
+    review = c.get("/api/profile", headers=H).json()
+    c.post("/api/profile/corrections", json={
+        "profileVersion": review["version"], "removeSkills": ["Excel", "Accounting"]
+    }, headers=H)
+    alumni = c.get("/api/alumni", headers=H).json()
+    assert alumni["warnings"] == retrieval_warnings
+    assert any("no skills" in warning for warning in alumni["profileWarnings"])
+
+
 def test_correction_discards_unworked_draft_but_keeps_worked_plan(app, clock):
     c = app()
     plan = build_plan(c)
@@ -393,6 +449,13 @@ def test_plan_projects_guidance_questions_and_timezone(app):
     g = plan["dailyGoals"][0]
     assert g["scheduledSessionId"] and g["instructions"] and g["deliverable"] and g["checks"] and g["date"] == "2026-11-30"
     assert all(t["state"] != "needs_details" and t["needsDetails"] is None for t in plan["tasks"])
+    by_week = {}
+    for session in plan["sessions"]:
+        day = date.fromisoformat(session["date"])
+        week = day - timedelta(days=day.weekday())
+        by_week.setdefault(week, set()).update(session["activeSkills"])
+    assert by_week and all(len(skills) <= 3 for skills in by_week.values())
+    assert app.bridges[-1].session(H["X-Session-Id"]).plan.constraints.max_active_skills_per_week == 3
 
 
 def test_future_graduation_becomes_the_goal_planner_deadline(app):
@@ -505,8 +568,10 @@ def test_completion_requires_prerequisites_and_valid_refs(app, clock):
 def test_log_reference_validation_and_atomic_rejection(app, clock):
     c = app()
     plan = build_plan(c)
-    task = task_by(plan, lambda t: t["canStart"])
-    other = task_by(plan, lambda t: t["canStart"] and t["id"] != task["id"])
+    scheduled_task_ids = list(dict.fromkeys(session["taskId"] for session in plan["sessions"]))
+    assert len(scheduled_task_ids) >= 2
+    task = task_by(plan, lambda t: t["id"] == scheduled_task_ids[0])
+    other = task_by(plan, lambda t: t["id"] == scheduled_task_ids[1])
     ago = clock() - timedelta(minutes=40)
     other_slot = next(g["scheduledSessionId"] for g in plan["sessions"] if g["taskId"] == other["id"])
     cases = [
@@ -641,11 +706,83 @@ def test_defer_reschedules_the_overdue_task(app, clock):
     prog = c.get("/api/progress", headers=H).json()
     target = prog["adherence"]["overdue"][0]["taskId"]
     before = prog["adherence"]["overdueSessions"]
+    assert prog["adherence"]["coveredMinutes"] == 0
     r = c.post("/api/plan/defer", json={"planId": plan["planId"], "planVersion": plan["version"]}, headers=H)
     assert r.status_code == 200, r.text
     after = c.get("/api/progress", headers=H).json()["adherence"]
+    assert after["coveredMinutes"] == 0
     assert after["overdueSessions"] < before and all(e["taskId"] != target for e in after["overdue"])
     assert any(x["taskId"] == target for x in r.json()["sessions"])  # rescheduled, not dropped
+
+
+def test_adherence_uses_only_actual_current_plan_effort_across_replans_and_restart(app, clock):
+    c = app()
+    old = build_plan(c)
+    old_task = task_by(old, lambda task: task["canStart"])
+    assert log(c, old, old_task, clock() - timedelta(minutes=30), 20).status_code == 200
+    assert c.post("/api/sessions", json={
+        "clientRequestId": rid(), "kind": "free", "goal": "unrelated reading",
+        "startedAt": (clock() - timedelta(minutes=15)).isoformat(),
+        "endedAt": (clock() - timedelta(minutes=5)).isoformat(),
+    }, headers=H).status_code == 200
+
+    start(c, FIN, FIN_RESUME)
+    route = c.get("/api/trajectories", headers=H).json()["trajectories"][0]["id"]
+    blocked = c.post("/api/plan", json={"pathId": route}, headers=H)
+    assert blocked.status_code == 409 and blocked.json()["error"]["code"] == "plan_replace_requires_confirmation"
+    plan = c.post("/api/plan", json={"pathId": route, "replace": True}, headers=H).json()
+
+    clock.at = datetime(2026, 12, 1, 4, 0, tzinfo=UTC)  # Monday 23:00 New York
+    first = c.get("/api/progress", headers=H).json()["adherence"]
+    assert first["dueMinutes"] > 0 and first["coveredMinutes"] == 0 and first["percent"] == 0
+    assert c.get("/api/progress", headers=H).json()["adherence"] == first
+
+    refreshed = c.post("/api/plan/refresh", json={"planId": plan["planId"], "planVersion": plan["version"]}, headers=H).json()
+    after_refresh = c.get("/api/progress", headers=H).json()["adherence"]
+    assert after_refresh["coveredMinutes"] == 0 and after_refresh["percent"] == 0
+    moved = c.post("/api/plan/defer", json={"planId": refreshed["planId"], "planVersion": refreshed["version"],
+                                            "clientRequestId": rid()}, headers=H)
+    assert moved.status_code == 200, moved.text
+    after_move = c.get("/api/progress", headers=H).json()["adherence"]
+    assert after_move["coveredMinutes"] == 0 and after_move["percent"] == 0
+    assert after_move["dueMinutes"] == after_refresh["dueMinutes"]
+
+    current = moved.json()
+    overdue = after_move["overdue"][0]
+    task = task_by(current, lambda item: item["id"] == overdue["taskId"])
+    partial = min(17, overdue["minutes"])
+    worked = log(c, current, task, clock() - timedelta(minutes=partial + 2), partial)
+    assert worked.status_code == 200, worked.text
+    exact = c.get("/api/progress", headers=H).json()["adherence"]
+    assert exact["coveredMinutes"] == partial
+    assert exact["coveredMinutes"] <= exact["dueMinutes"]
+    assert c.get("/api/progress", headers=H).json()["adherence"] == exact
+
+    clock.advance(days=8)
+    current = c.get("/api/plan", headers=H).json()
+    for _ in range(2):
+        current = c.post("/api/plan/refresh", json={"planId": current["planId"],
+                                                    "planVersion": current["version"]}, headers=H).json()
+    later = c.get("/api/progress", headers=H).json()["adherence"]
+    assert later["coveredMinutes"] == partial and later["coveredMinutes"] <= later["dueMinutes"]
+    c = app()
+    reopened = c.get("/api/progress", headers=H).json()["adherence"]
+    assert reopened == later
+
+
+def test_evidence_completion_without_effort_never_covers_due_minutes(app, clock):
+    c = app()
+    plan = build_plan(c, FIN, FIN_RESUME)
+    clock.at = datetime(2026, 12, 1, 4, 0, tzinfo=UTC)
+    before = c.get("/api/progress", headers=H).json()["adherence"]
+    assert before["dueMinutes"] > 0 and before["coveredMinutes"] == 0
+    task = task_by(plan, lambda item: item["canStart"])
+    done = c.post(f"/api/plan/tasks/{task['id']}/complete", json={
+        "clientRequestId": rid(), "planId": plan["planId"], "planVersion": plan["version"], "evidence": EVIDENCE,
+    }, headers=H)
+    assert done.status_code == 200, done.text
+    after = c.get("/api/progress", headers=H).json()["adherence"]
+    assert after["coveredMinutes"] == 0 and after["percent"] == 0
 
 
 def test_timezone_day_boundaries(app, clock):
@@ -676,6 +813,12 @@ def test_same_route_reconfirm_keeps_progress(app, clock):
     assert r.status_code == 200 and r.json()["outcome"] == "unchanged"
     assert r.json()["planId"] == plan["planId"] and r.json()["version"] == current["version"]
     assert task_by(r.json(), lambda t: t["id"] == task["id"])["actualMinutes"] == 25
+    paths = c.get("/api/trajectories", headers=H).json()
+    assert paths["currentPlan"]["matchesContext"] is True
+    assert [route["id"] for route in paths["trajectories"] if route["isCurrentPlan"]] == [current["pathId"]]
+    c = app()
+    paths = c.get("/api/trajectories", headers=H).json()
+    assert [route["id"] for route in paths["trajectories"] if route["isCurrentPlan"]] == [current["pathId"]]
 
 
 def test_changed_profile_requires_confirmation_and_keeps_old_logs(app, clock):
@@ -688,7 +831,10 @@ def test_changed_profile_requires_confirmation_and_keeps_old_logs(app, clock):
         "profileVersion": review["version"], "addSkills": [{"name": "Rust", "detail": "class project"}],
     }, headers=H)
     assert changed.status_code == 200, changed.text
-    other = c.get("/api/trajectories", headers=H).json()["trajectories"][0]["id"]
+    routes = c.get("/api/trajectories", headers=H).json()
+    assert routes["currentPlan"]["matchesContext"] is False
+    assert not any(route["isCurrentPlan"] for route in routes["trajectories"])
+    other = routes["trajectories"][0]["id"]
     r = c.post("/api/plan", json={"pathId": other}, headers=H)
     assert r.status_code == 409 and r.json()["error"]["code"] == "plan_replace_requires_confirmation"
     r = c.post("/api/plan", json={"pathId": other, "replace": True}, headers=H)
@@ -697,6 +843,55 @@ def test_changed_profile_requires_confirmation_and_keeps_old_logs(app, clock):
     assert sessions[0]["planId"] == plan["planId"] and sessions[0]["planLabel"].startswith("earlier plan")
     state = c.get("/api/state", headers=H).json()
     assert state["archivedPlans"][0]["planId"] == plan["planId"]
+
+
+def test_reused_path_id_on_new_target_never_marks_or_replaces_worked_plan(app, clock):
+    c = app()
+    old = build_plan(c)
+    task = task_by(old, lambda item: item["canStart"])
+    assert log(c, old, task, clock() - timedelta(minutes=30), 20).status_code == 200
+    old_plan = c.get("/api/plan", headers=H).json()
+    old_logs = c.get("/api/progress", headers=H).json()["sessions"]
+
+    start(c, FIN, FIN_RESUME)
+    routes = c.get("/api/trajectories", headers=H).json()
+    assert routes["currentPlan"]["matchesContext"] is False
+    assert not any(route["isCurrentPlan"] for route in routes["trajectories"])
+    chosen = routes["trajectories"][0]["id"]
+    assert chosen == old_plan["pathId"], "fixture intentionally reuses route ids across targets"
+    refused = c.post("/api/plan", json={"pathId": chosen}, headers=H)
+    assert refused.status_code == 409 and refused.json()["error"]["code"] == "plan_replace_requires_confirmation"
+    # Cancelling means making no replacement request: old work and evidence remain untouched.
+    assert c.get("/api/plan", headers=H).json()["planId"] == old_plan["planId"]
+    assert c.get("/api/progress", headers=H).json()["sessions"] == old_logs
+
+
+def test_company_only_change_and_legacy_plan_metadata_fail_badge_closed(app, clock, monkeypatch):
+    import bridge as bridge_mod
+
+    benchmark = {
+        "role": "Software Engineer", "title": "Software Engineer", "provider": "O*NET Web Services v2",
+        "source": "synthetic occupational fixture",
+        "core_skills": [{"name": "Python", "importance": 90, "required_level": 3}],
+    }
+    c = app()
+    plan = build_plan(c)
+    task = task_by(plan, lambda item: item["canStart"])
+    assert log(c, plan, task, clock() - timedelta(minutes=30), 15).status_code == 200
+    monkeypatch.setattr(bridge_mod, "get_benchmark", lambda role, alumni: (benchmark, []))
+    start(c, {**SWE, "company": "Meta"}, RESUME)
+    routes = c.get("/api/trajectories", headers=H).json()
+    assert routes["trajectories"] and not any(route["isCurrentPlan"] for route in routes["trajectories"])
+
+    bridge = app.bridges[-1]
+    with bridge._txn(H["X-Session-Id"]) as state:
+        state.plan_meta.pop("targetCompany", None)
+    routes = c.get("/api/trajectories", headers=H).json()
+    assert routes["currentPlan"]["matchesContext"] is False
+    assert not any(route["isCurrentPlan"] for route in routes["trajectories"])
+    assert c.get("/api/plan", headers=H).json()["planId"] == plan["planId"]
+    c = app()
+    assert c.get("/api/plan", headers=H).json()["planId"] == plan["planId"]
 
 
 def test_progress_survives_backend_restart(app, clock):

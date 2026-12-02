@@ -3,8 +3,8 @@
  "skills": [
   {
    "name": "Excel",
-   "level": 1,
-   "tier": "mentioned",
+   "level": 2,
+   "tier": "applied",
    "sources": [
     "resume"
    ]
@@ -21,11 +21,11 @@
  "roles": [
   {
    "index": 0,
-   "title": "",
-   "company": "",
+   "title": "Finance Intern",
+   "company": "Acme Bank",
    "start": "Jun 2025",
    "end": "Aug 2025",
-   "achievements": 0,
+   "achievements": 1,
    "provenance": [
     "resume"
    ]

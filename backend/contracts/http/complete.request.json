@@ -1,6 +1,6 @@
 {
  "clientRequestId": "fixture-req-0002",
- "planId": "gp_0fc5b9fe59304376",
- "planVersion": 0,
+ "planId": "gp_e7d2638e0ad717c3",
+ "planVersion": 2,
  "evidence": "Query file revenue_by_region.sql with three passing checks; screenshot in notes."
 }

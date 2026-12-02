@@ -12,16 +12,16 @@
  ],
  "sessions": [
   {
-   "id": "session-16b93fd2af",
+   "id": "session-62b141627d",
    "date": "nov 30",
    "localDate": "2026-11-30",
-   "goal": "Define a concrete work sample for Financial Modeling",
+   "goal": "Rebuild one company's income statement in Excel",
    "duration": 30,
    "notes": "first half",
    "kind": "planned",
-   "planId": "gp_0fc5b9fe59304376",
-   "planVersion": 0,
-   "taskId": "gp_2e4c4ee5c6fff34a",
+   "planId": "gp_e7d2638e0ad717c3",
+   "planVersion": 1,
+   "taskId": "gp_1fdfd5ed816f95d8",
    "scheduledSessionId": null,
    "startedAt": "2026-11-30T22:20:00Z",
    "endedAt": "2026-11-30T22:50:00Z",
@@ -42,9 +42,37 @@
   "overdueSessions": 0,
   "overdue": [],
   "percent": null,
-  "note": "counts only work linked to scheduled plan tasks; free study is tracked separately."
+  "dispositions": {},
+  "note": "coverage is actual effort logged to current-plan tasks; scheduling changes and evidence completion do not add minutes."
  },
  "freeMinutesThisWeek": 0,
  "linkedMinutesThisWeek": 30,
- "timer": null
+ "timer": null,
+ "insights": {
+  "adherence": null,
+  "due": 0,
+  "behind": 0,
+  "slipping": [],
+  "attention": [],
+  "readyToComplete": [],
+  "productivity": 100.0,
+  "topDistraction": null,
+  "personalBestMinutes": 30,
+  "recommendations": [],
+  "next": {
+   "sessionId": "gp_b616ae008713d067",
+   "taskId": "gp_4d81b1a46fd64b10",
+   "task": "Build a one-tab DCF for the same company (Financial Modeling)",
+   "action": "Build a one-tab DCF for the same company",
+   "date": "2026-11-30",
+   "time": "18:00",
+   "minutes": 60,
+   "deliverable": "mini_dcf.xlsx",
+   "checks": [
+    "Every input is either sourced or marked as your assumption.",
+    "The sensitivity table changes when the discount rate does."
+   ]
+  },
+  "engine": "study-coach"
+ }
 }

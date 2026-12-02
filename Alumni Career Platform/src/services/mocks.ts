@@ -80,6 +80,7 @@ const task = (id: string, title: string, state: PlanTask["state"], prereq: strin
   evidence: "",
   completedOn: null,
   guidanceSource: "curated",
+  activeSkills: ["sql"],
   nextSession: null,
   canStart: state === "ready",
 });
@@ -130,11 +131,13 @@ export async function getAlumniPaths() {
   return {
     paths,
     warnings: ["preview data: no backend is connected."],
+    profileWarnings: profile.warnings,
     errors: [],
     status: "ready" as const,
     source: "preview",
     stats: { matched: 2, usableProfiles: 2, excluded: {}, creditsUsed: 0 },
     canAnalyze: true,
+    analysisReason: null,
   };
 }
 
@@ -261,7 +264,8 @@ export async function getProgress(): Promise<Progress> {
     sessions: [],
     nudge: null,
     timezone: "America/Los_Angeles",
-    adherence: { dueSessions: 0, dueMinutes: 0, coveredMinutes: 0, overdueSessions: 0, overdue: [], percent: null, note: "preview data." },
+    adherence: { dueSessions: 0, dueMinutes: 0, coveredMinutes: 0, overdueSessions: 0, overdue: [], percent: null,
+      dispositions: {}, note: "preview data." },
     freeMinutesThisWeek: 0,
     timer,
   };

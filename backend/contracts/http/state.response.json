@@ -1,5 +1,5 @@
 {
- "revision": 7,
+ "revision": 6,
  "timezone": "America/New_York",
  "availability": {
   "fixed": true,
@@ -29,13 +29,13 @@
   "usableProfiles": 3
  },
  "plan": {
-  "planId": "gp_0fc5b9fe59304376",
-  "version": 0,
-  "status": "draft",
-  "pathId": "path-2"
+  "planId": "gp_e7d2638e0ad717c3",
+  "version": 3,
+  "status": "confirmed",
+  "pathId": "path-1"
  },
  "timer": {
-  "id": "timer-392711276cfe",
+  "id": "timer-e048dc0a6403",
   "kind": "free",
   "planId": null,
   "planVersion": null,

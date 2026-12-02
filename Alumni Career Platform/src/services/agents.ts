@@ -40,12 +40,14 @@ export type SearchStatus = "ready" | "partial" | "empty" | "insufficient_data" |
 export type AlumniSearch = {
   paths: AlumniPath[];
   warnings: string[];
+  profileWarnings: string[];
   errors: { code: string; count: number; message: string }[];
   status: SearchStatus;
   source: string | null;
   scope?: "usc" | "company";
   stats: { matched: number; usableProfiles: number; excluded: Record<string, number>; creditsUsed: number };
   canAnalyze: boolean;
+  analysisReason: string | null;
 };
 
 export type ProfileReview = {
@@ -95,6 +97,7 @@ export type Trajectory = {
   confirmable?: boolean;
   evidenceBasis?: "role_benchmark" | "alumni_observed";
   support?: { count?: number; eligible?: number; share?: number; note?: string } | null;
+  isCurrentPlan?: boolean;
 };
 
 export type EvidenceMeta = {
@@ -122,7 +125,7 @@ export type TrajectoryResult = {
   warnings: string[];
   clarifyingQuestions: string[];
   profileVersion: number;
-  currentPlan: { planId: string; pathId: string | null; hasWork: boolean } | null;
+  currentPlan: { planId: string; pathId: string | null; hasWork: boolean; matchesContext: boolean } | null;
 };
 
 export type Milestone = {
@@ -148,6 +151,7 @@ export type PlanSession = {
   instructions?: string[];
   deliverable?: string;
   checks?: string[];
+  activeSkills?: string[];
 };
 export type DailyGoal = PlanSession;
 
@@ -177,6 +181,7 @@ export type PlanTask = {
   evidence: string;
   completedOn: string | null;
   guidanceSource: string;
+  activeSkills: string[];
   nextSession: { id: string; date: string; time: string; minutes: number } | null;
   canStart: boolean;
 };
@@ -292,6 +297,7 @@ export type Progress = {
     overdueSessions: number;
     overdue: OverdueSlot[];
     percent: number | null;
+    dispositions: Record<string, number>;
     note: string;
   };
   freeMinutesThisWeek?: number;
@@ -411,11 +417,14 @@ function toSearch(data: Omit<AlumniSearch, "paths"> & { alumni: AlumniPath[] }):
   return {
     paths: data.alumni,
     warnings: data.warnings ?? [],
+    profileWarnings: data.profileWarnings ?? [],
     errors: data.errors ?? [],
     status: data.status,
     source: data.source,
+    scope: data.scope,
     stats: data.stats,
     canAnalyze: data.canAnalyze,
+    analysisReason: data.analysisReason ?? null,
   };
 }
 

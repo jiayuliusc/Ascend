@@ -65,6 +65,7 @@ class PriorityConfig(Model):
 class PlanningConstraints(Model):
     timezone: str = "America/Los_Angeles"
     weekly_minutes: Annotated[StrictInt, Field(ge=0, le=10080)] | None = None
+    max_active_skills_per_week: Annotated[StrictInt, Field(ge=1, le=50)] = 3
     # Keys: Monday=0 ... Sunday=6. Windows are actual free time, not total waking hours.
     daily_windows: dict[int, list[TimeWindow]] = Field(default_factory=dict)
     preferred_days: list[Annotated[StrictInt, Field(ge=0, le=6)]] = Field(default_factory=list)

@@ -7,11 +7,14 @@ from goal_planning.decomposer import decompose
 from goal_planning.replanner import replan_schedule
 from goal_planning.scheduler import (
     GreedyScheduler,
+    canonical_skill,
     day_budget,
     monday,
+    task_skill_sets,
     validate_schedule,
     week_budget,
 )
+from goal_planning.schemas import CareerTrajectory, PlanningConstraints
 
 TODAY = date(2026, 11, 30)
 
@@ -145,3 +148,83 @@ def test_no_sessions_before_current_local_time(plan):
     plan.as_of_minute = 660
     result = GreedyScheduler().generate(plan, TODAY)
     assert all(s.start >= 660 for s in result.sessions if s.date == TODAY)
+
+
+def _six_skill_plan(actual_payload, start=TODAY, cap=3, deadline=None):
+    data = dict(actual_payload)
+    data["selected_path"] = {**data["selected_path"], "estimated_months": 6}
+    data["waypoints"] = [
+        {"outcome": "Build C++ Go AWS evidence", "target_horizon": "0-2 months",
+         "success_criteria": ["Publish evaluated engineering artifacts"]},
+        {"outcome": "Build Data Structures Distributed Systems PyTorch evidence", "target_horizon": "0-3 months",
+         "success_criteria": ["Publish evaluated systems artifacts"]},
+    ]
+    names = ["C++", "Go", "AWS", "Data Structures", "Distributed Systems", "PyTorch"]
+    data["skill_gaps"] = [
+        {"skill": name, "current_level": 0, "required_level": 2, "gap_type": "missing_evidence",
+         "priority": "high", "source": "synthetic benchmark"}
+        for name in names
+    ]
+    constraints = PlanningConstraints(
+        weekly_minutes=3000,
+        buffer_percent=0,
+        daily_windows={day: [{"start": 480, "end": 960}] for day in range(7)},
+        preferred_days=[],
+        daily_limit_minutes=480,
+        max_session_minutes=120,
+        max_active_skills_per_week=cap,
+        target_deadline=deadline,
+    )
+    trajectory = CareerTrajectory.model_validate(data)
+    return GreedyScheduler().generate(decompose(trajectory, constraints, start), start)
+
+
+def test_weekly_skill_limit_spans_milestones_and_year_boundary(actual_payload):
+    start = date(2026, 12, 28)
+    result = _six_skill_plan(actual_payload, start=start)
+    task_skills = task_skill_sets(result)
+    weeks = {}
+    for session in result.sessions:
+        weeks.setdefault(monday(session.date), set()).update(task_skills[session.task_id])
+    assert set(weeks) >= {date(2026, 12, 28), date(2027, 1, 4)}
+    assert all(len(skills) <= 3 for skills in weeks.values())
+    assert {task.skill for task in result.tasks if task.skill} == {
+        "C++", "Go", "AWS", "Data Structures", "Distributed Systems", "PyTorch"
+    }
+
+
+def test_nondefault_weekly_skill_limit_and_aliases(actual_payload):
+    result = _six_skill_plan(actual_payload, cap=1)
+    task_skills = task_skill_sets(result)
+    for week in {monday(session.date) for session in result.sessions}:
+        assert len({skill for session in result.sessions if monday(session.date) == week
+                    for skill in task_skills[session.task_id]}) <= 1
+    assert canonical_skill("Excel") == canonical_skill("Accounting") == "financial_modeling"
+
+
+def test_weekly_skill_limit_schema_default_and_validation(constraints):
+    raw = constraints.model_dump(mode="json")
+    raw.pop("max_active_skills_per_week")
+    assert PlanningConstraints.model_validate(raw).max_active_skills_per_week == 3
+    with pytest.raises(ValueError):
+        PlanningConstraints.model_validate({**raw, "max_active_skills_per_week": 0})
+
+
+def test_validator_rejects_external_over_cap_schedule(actual_payload):
+    result = _six_skill_plan(actual_payload, cap=3)
+    stricter = result.model_copy(deep=True)
+    stricter.constraints.max_active_skills_per_week = 2
+    validation = validate_schedule(stricter)
+    assert not validation.valid
+    assert any("Weekly active-skill limit exceeded" in error for error in validation.errors)
+
+
+def test_deadline_conflict_does_not_break_weekly_skill_limit(actual_payload):
+    result = _six_skill_plan(actual_payload, cap=3, deadline=TODAY + timedelta(days=6))
+    assert any(conflict.code == "deadline_capacity" for conflict in result.validation.conflicts)
+    task_skills = task_skill_sets(result)
+    assert all(
+        len({skill for session in result.sessions if monday(session.date) == week
+             for skill in task_skills[session.task_id]}) <= 3
+        for week in {monday(session.date) for session in result.sessions}
+    )

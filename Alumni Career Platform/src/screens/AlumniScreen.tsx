@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlumniPath, AlumniSearch, TimelineStop, getAlumniPaths } from "../services/agents";
 import { AsyncMessage, Badge, LoadState, Notices, PillButton, errorText } from "../ui";
 
@@ -111,19 +111,31 @@ export default function AlumniScreen({
   const [status, setStatus] = useState<LoadState>(initial ? "ready" : "loading");
   const [data, setData] = useState<AlumniSearch | null>(initial);
   const [error, setError] = useState("");
+  const loadSequence = useRef(0);
   const load = async () => {
+    const sequence = ++loadSequence.current;
     setStatus("loading");
     try {
-      setData(await getAlumniPaths());
+      const next = await getAlumniPaths();
+      if (sequence !== loadSequence.current) return;
+      setData(next);
       setStatus("ready");
     } catch (err) {
+      if (sequence !== loadSequence.current) return;
       setError(errorText(err, "the alumni search didn't answer — try again"));
       setStatus("error");
     }
   };
   useEffect(() => {
-    if (!initial) void load();
-  }, []);
+    loadSequence.current += 1;
+    if (initial) {
+      setData(initial);
+      setStatus("ready");
+      setError("");
+    } else {
+      void load();
+    }
+  }, [initial]);
   const paths = data?.paths ?? [];
   return (
     <section className="app-screen">
@@ -145,6 +157,7 @@ export default function AlumniScreen({
       {status === "ready" && data && (
         <>
           {STATUS_TEXT[data.status] && <Notices items={[STATUS_TEXT[data.status]]} tone="warn" />}
+          <Notices items={data.profileWarnings} tone="warn" />
           <Notices items={data.warnings} />
           {data.errors.length > 0 && (
             <Notices items={data.errors.map((e) => `${e.count} × ${e.message}`)} tone="warn" />
@@ -158,9 +171,10 @@ export default function AlumniScreen({
             {data.canAnalyze ? (
               <PillButton onClick={onNext}>see my routes</PillButton>
             ) : (
-              <PillButton outline onClick={onNewSearch}>
-                try another search
-              </PillButton>
+              <>
+                {data.analysisReason && <Notices items={[data.analysisReason]} tone="warn" />}
+                <PillButton outline onClick={onNewSearch}>try another search</PillButton>
+              </>
             )}
           </div>
         </>

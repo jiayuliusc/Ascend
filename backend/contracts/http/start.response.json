@@ -5,6 +5,7 @@
    "firstName": "Lena",
    "graduationYear": 2017,
    "school": "USC",
+   "isAlum": true,
    "roles": [
     {
      "title": "student ambassador",
@@ -361,6 +362,7 @@
    "firstName": "Omar",
    "graduationYear": 2020,
    "school": "USC",
+   "isAlum": true,
    "roles": [
     {
      "title": "finance intern",
@@ -432,6 +434,7 @@
    "firstName": "Rina",
    "graduationYear": 2022,
    "school": "USC",
+   "isAlum": true,
    "roles": [
     {
      "title": "summer analyst",
@@ -490,8 +493,10 @@
   }
  ],
  "source": "mock",
+ "scope": "usc",
  "status": "ready",
  "warnings": [],
+ "profileWarnings": [],
  "errors": [],
  "stats": {
   "matched": 3,
@@ -505,13 +510,14 @@
   "canonical_company": "goldman sachs"
  },
  "canAnalyze": true,
+ "analysisReason": null,
  "profile": {
   "version": 1,
   "skills": [
    {
     "name": "Excel",
-    "level": 1,
-    "tier": "mentioned",
+    "level": 2,
+    "tier": "applied",
     "sources": [
      "resume"
     ]
@@ -528,11 +534,11 @@
   "roles": [
    {
     "index": 0,
-    "title": "",
-    "company": "",
+    "title": "Finance Intern",
+    "company": "Acme Bank",
     "start": "Jun 2025",
     "end": "Aug 2025",
-    "achievements": 0,
+    "achievements": 1,
     "provenance": [
      "resume"
     ]
@@ -554,6 +560,5 @@
   "targetRole": "Investment Banking Analyst",
   "company": "Goldman Sachs",
   "school": "University of Southern California"
- },
- "profileWarnings": []
+ }
 }

@@ -47,6 +47,7 @@ import resume as resume_mod  # noqa: E402
 import scoring  # noqa: E402
 import trajectories  # noqa: E402
 from goal_planning.schemas import CareerPlan, SessionState  # noqa: E402
+from goal_planning.scheduler import task_skill_sets  # noqa: E402
 from goal_planning.service import PlanningService  # noqa: E402
 from pathwise_linkedin import Config, SearchOptions, find_usc_alumni, make_client  # noqa: E402
 
@@ -605,6 +606,7 @@ def plan_to_ui(s: "UserSession", today: date, now_minute: int) -> dict:
     plan: CareerPlan = s.planner.plan
     traj = plan.trajectory
     tasks = {t.id: t for t in plan.tasks}
+    active_skills = task_skill_sets(plan)
     eligible = set(plan.graph.eligible)
     titles = {m.id: m.title.lower() for m in plan.milestones}
     unblocks = defaultdict(list)
@@ -635,6 +637,7 @@ def plan_to_ui(s: "UserSession", today: date, now_minute: int) -> dict:
             "isToday": x.date == today, "due": due,
             "instructions": list(x.instructions), "deliverable": x.deliverable, "checks": list(x.checks),
             "stepKey": x.step_key,
+            "activeSkills": sorted(active_skills.get(x.task_id, frozenset())),
         }
 
     ordered = sorted(plan.sessions, key=lambda x: (x.date, x.start))
@@ -680,6 +683,7 @@ def plan_to_ui(s: "UserSession", today: date, now_minute: int) -> dict:
             "needsDetails": t.needs_details, "evidence": t.evidence,
             "completedOn": t.completed_on.isoformat() if t.completed_on else None,
             "guidanceSource": t.guidance_source,
+            "activeSkills": sorted(active_skills.get(t.id, frozenset())),
             "nextSession": {"id": nx.id, "date": nx.date.isoformat(), "time": _clock(nx.start), "minutes": nx.minutes} if nx else None,
             "canStart": t.status not in ("completed", "skipped") and not t.needs_details and t.id in eligible,
         })
@@ -694,6 +698,10 @@ def plan_to_ui(s: "UserSession", today: date, now_minute: int) -> dict:
         stale_reason = "your profile changed after this plan was built. pick a route again to rebuild it."
     elif meta.get("targetRole") and meta.get("targetRole") != s.form.get("targetRole"):
         stale_reason = "your target role changed after this plan was built."
+    elif not meta.get("targetCompany"):
+        stale_reason = "this saved plan predates target-context tracking. your work is preserved; pick a route to verify it."
+    elif _context_text(meta.get("targetCompany")) != _context_text(s.form.get("company")):
+        stale_reason = "your target company changed after this plan was built."
 
     return {
         "planId": plan.id, "version": plan.version, "status": plan.status,
@@ -788,6 +796,29 @@ def _has_work(s: UserSession) -> bool:
     pid = s.plan.id
     return any(l.get("planId") == pid for l in s.logs) or any(
         t.actual_minutes or t.completed_minutes or t.status != "pending" for t in s.plan.tasks
+    )
+
+
+def _context_text(value) -> str:
+    return " ".join(str(value or "").casefold().split())
+
+
+def _plan_matches_context(s: UserSession, path_id: str | None = None) -> bool:
+    """Match a plan only to the route, target and reviewed profile that created it.
+
+    Older snapshots intentionally fail closed when context fields are absent: their work remains
+    stored, but a reused route id cannot receive a current-plan badge.
+    """
+    if not s.plan or not s.plan_meta:
+        return False
+    meta = s.plan_meta
+    return (
+        meta.get("profileVersion") == s.profile_version
+        and bool(meta.get("targetRole"))
+        and _context_text(meta.get("targetRole")) == _context_text(s.form.get("targetRole"))
+        and bool(meta.get("targetCompany"))
+        and _context_text(meta.get("targetCompany")) == _context_text(s.form.get("company"))
+        and (path_id is None or meta.get("pathId") == path_id)
     )
 
 
@@ -903,27 +934,29 @@ class Bridge:
                 }
                 s.analysis = s.plan_options = s.benchmark = s.alumni_patterns = None
                 s.analysis_profile_version = s.analysis_engine_version = None
-                return {**self._alumni_payload(s), "profile": profile_review(s), "profileWarnings": warnings,
-                        "warnings": warnings + s.search["warnings"]}
+                self._ensure_analysis(s)
+                return {**self._alumni_payload(s), "profile": profile_review(s)}
 
     def _alumni_payload(self, s: UserSession) -> dict:
         search = s.search or {}
         meta = evidence.pattern_summary(s.alumni)
+        block = self._confirm_block(s) if s.analysis is not None else "analysis has not been prepared"
         return {
             "alumni": [alumni_to_ui(a) for a in s.alumni],
             "source": search.get("source"),
             "scope": search.get("scope", "usc"),
             "status": search.get("status", "empty"),
             "warnings": list(search.get("warnings") or []),
+            "profileWarnings": list(s.profile_warnings),
             "errors": list(search.get("errors") or []),
             "stats": {"matched": len(s.alumni), "usableProfiles": meta["usableProfiles"],
                       "excluded": (search.get("stats") or {}).get("excluded") or {},
                       "creditsUsed": (search.get("stats") or {}).get("credits_used", 0)},
             "query": search.get("query") or {},
-            # Alumni and occupational evidence are independent.  An empty
-            # alumni search can still produce role-based routes when O*NET is
-            # usable; the trajectories endpoint owns the final policy gate.
-            "canAnalyze": s.profile is not None and bool(s.form.get("targetRole")),
+            # One policy gate is shared by the API, navigation and CTA. Empty alumni can still be
+            # analyzed when a usable independent occupational benchmark supports role-based routes.
+            "canAnalyze": block is None,
+            "analysisReason": block,
         }
 
     def alumni(self, sid: str) -> dict:
@@ -931,7 +964,9 @@ class Bridge:
         if s.search is None:
             return {"alumni": [], "warnings": [], "errors": [], "status": "not_started", "source": None,
                     "scope": "usc",
-                    "stats": {"matched": 0, "usableProfiles": 0, "excluded": {}, "creditsUsed": 0}, "query": {}, "canAnalyze": False}
+                    "profileWarnings": [], "analysisReason": "start a search first",
+                    "stats": {"matched": 0, "usableProfiles": 0, "excluded": {}, "creditsUsed": 0},
+                    "query": {}, "canAnalyze": False}
         return self._alumni_payload(s)
 
     def profile(self, sid: str) -> dict:
@@ -957,6 +992,7 @@ class Bridge:
             # Invalidate everything derived from the old profile.
             s.analysis = s.plan_options = s.benchmark = s.alumni_patterns = None
             s.analysis_profile_version = s.analysis_engine_version = None
+            self._ensure_analysis(s)
             if s.plan and not _has_work(s):
                 self._archive_plan(s, "profile corrected before any work was logged")
             return profile_review(s)
@@ -1039,11 +1075,13 @@ class Bridge:
             rec = s.plan_options["recommended_id"]
             options = sorted(s.plan_options["paths"], key=lambda p: p["id"] != rec)
             route_scores = {row["id"]: row["composite"] for row in s.plan_options.get("comparison") or []}
+            routes = [
+                trajectory_to_ui(p, s.analysis, assessments, meta, rec, True, route_scores.get(p["id"]))
+                | {"isCurrentPlan": _plan_matches_context(s, p["id"])}
+                for p in options
+            ]
             return {
-                "trajectories": [
-                    trajectory_to_ui(p, s.analysis, assessments, meta, rec, True, route_scores.get(p["id"]))
-                    for p in options
-                ],
+                "trajectories": routes,
                 "benchmark": meta["benchmarkSource"],
                 "disclaimer": s.plan_options.get("disclaimer"),
                 "status": "ready",
@@ -1054,7 +1092,8 @@ class Bridge:
                 "warnings": list(s.benchmark_warnings) + [safe_text(w) for w in (s.analysis or {}).get("warnings") or []],
                 "clarifyingQuestions": list((s.analysis or {}).get("clarifying_questions") or []),
                 "profileVersion": s.profile_version,
-                "currentPlan": {"planId": s.plan.id, "pathId": (s.plan_meta or {}).get("pathId"), "hasWork": _has_work(s)} if s.plan else None,
+                "currentPlan": {"planId": s.plan.id, "pathId": (s.plan_meta or {}).get("pathId"),
+                                "hasWork": _has_work(s), "matchesContext": _plan_matches_context(s)} if s.plan else None,
             }
 
     # -- step 3: GoalPlanner -----------------------------------------------------------------
@@ -1102,8 +1141,7 @@ class Bridge:
             if path_id not in {p["id"] for p in s.plan_options["paths"]}:
                 raise ApiError(409, "unknown_path", "that path isn't one of pathfinder's options anymore — reload the paths.")
             meta = s.plan_meta or {}
-            if (s.plan and meta.get("pathId") == path_id and meta.get("profileVersion") == s.profile_version
-                    and meta.get("targetRole") == s.form.get("targetRole")):
+            if _plan_matches_context(s, path_id):
                 # Same route, same evidence: keep the plan and all progress.
                 return {**self._plan_payload(s), "outcome": "unchanged"}
             if s.plan and _has_work(s) and not replace:
@@ -1135,7 +1173,8 @@ class Bridge:
             _ok(service.execute("generate_milestones"))
             _ok(service.execute("generate_schedule"))
             s.plan_notes = self._try_confirm(s, service)
-            s.plan_meta = {"pathId": path_id, "profileVersion": s.profile_version, "targetRole": s.form.get("targetRole")}
+            s.plan_meta = {"pathId": path_id, "profileVersion": s.profile_version,
+                           "targetRole": s.form.get("targetRole"), "targetCompany": s.form.get("company")}
             self._sync_ledger(s)
             return {**self._plan_payload(s), "outcome": "created"}
 
@@ -1550,38 +1589,69 @@ class Bridge:
         for key, entry in list(s.ledger.items()):
             if entry["planId"] != plan.id:
                 continue
-            if key in history and not entry["resolved"]:
+            if key in history and not entry["resolved"] and history[key].status != "elapsed":
                 entry["resolved"] = history[key].status
             elif key not in current and not entry["resolved"] and self._entry_end(entry, s) > local:
                 del s.ledger[key]
 
     def _overdue(self, s: UserSession) -> list[dict]:
-        """Due, unresolved slots of the current plan, after crediting linked effort (oldest first)."""
+        """Due, unresolved obligation minutes after allocating actual current-plan effort once."""
+        return self._adherence_snapshot(s)["overdue"]
+
+    def _adherence_snapshot(self, s: UserSession) -> dict:
+        """Actual-effort coverage, independent of scheduling disposition.
+
+        Replanned slots can leave both a historical slot and its replacement in the ledger. Per-task
+        obligations are therefore capped at the task estimate, oldest first. Planned logs on the current
+        plan then cover those obligation minutes once, also oldest first. Evidence completion, elapsed,
+        missed, deferred and cancelled slots never create effort.
+        """
         plan = s.plan
         if plan is None:
-            return []
+            return {"due": [], "overdue": [], "dueMinutes": 0, "coveredMinutes": 0, "dispositions": {}}
         local, _, _ = self._local(s)
         tasks = {t.id: t for t in plan.tasks}
-        due = sorted(
-            (e for e in s.ledger.values()
-             if e["planId"] == plan.id and not e["resolved"] and self._entry_end(e, s) <= local),
+        candidates = sorted(
+            (e for e in s.ledger.values() if e["planId"] == plan.id and self._entry_end(e, s) <= local),
             key=lambda e: (e["date"], e["start"]),
         )
-        # Linked effort without a slot reference covers that task's oldest due slots.
-        spare = defaultdict(int)
+        obligation_left = {task.id: task.estimated_minutes for task in plan.tasks}
+        due = []
+        dispositions: dict[str, int] = defaultdict(int)
+        for entry in candidates:
+            if entry["taskId"] not in tasks:
+                continue
+            minutes = min(entry["minutes"], max(0, obligation_left[entry["taskId"]]))
+            if minutes <= 0:
+                continue
+            obligation_left[entry["taskId"]] -= minutes
+            item = {**entry, "obligationMinutes": minutes}
+            due.append(item)
+            if entry.get("resolved"):
+                dispositions[entry["resolved"]] += 1
+
+        effort = defaultdict(int)
         for log in s.logs:
-            if log.get("kind") == "planned" and log.get("planId") == plan.id and not log.get("scheduledSessionId"):
-                spare[log["taskId"]] += log["duration"]
-        out = []
-        for e in due:
-            task = tasks.get(e["taskId"])
-            if task is None or task.status in ("completed", "skipped"):
+            if log.get("kind") == "planned" and log.get("planId") == plan.id and log.get("taskId") in tasks:
+                effort[log["taskId"]] += max(0, int(log.get("duration") or 0))
+
+        overdue = []
+        covered = 0
+        for entry in due:
+            task = tasks[entry["taskId"]]
+            applied = min(entry["obligationMinutes"], effort[entry["taskId"]])
+            effort[entry["taskId"]] -= applied
+            covered += applied
+            remaining = entry["obligationMinutes"] - applied
+            entry["coveredMinutes"] = applied
+            entry["remainingMinutes"] = remaining
+            if entry.get("resolved") or task.status in ("completed", "skipped") or remaining <= 0:
                 continue
-            if spare[e["taskId"]] >= e["minutes"]:
-                spare[e["taskId"]] -= e["minutes"]
-                continue
-            out.append({**e, "taskTitle": _short(task.title), "time": _clock(e["start"])})
-        return out
+            overdue.append({**entry, "minutes": remaining, "taskTitle": _short(task.title),
+                            "time": _clock(entry["start"])})
+        return {"due": due, "overdue": overdue,
+                "dueMinutes": sum(entry["obligationMinutes"] for entry in due),
+                "coveredMinutes": covered, "dispositions": dict(dispositions)}
 
     def progress(self, sid: str) -> dict:
         with self._lock(sid):
@@ -1608,18 +1678,19 @@ class Bridge:
             streak, cursor = 0, today if today in days else today - timedelta(days=1)
             while cursor in days:
                 streak, cursor = streak + 1, cursor - timedelta(days=1)
-            overdue = self._overdue(s)
-            plan = s.plan
-            due_entries = [e for e in s.ledger.values() if plan and e["planId"] == plan.id and self._entry_end(e, s) <= local]
-            due_minutes = sum(e["minutes"] for e in due_entries)
-            overdue_minutes = sum(e["minutes"] for e in overdue)
+            coverage = self._adherence_snapshot(s)
+            overdue = coverage["overdue"]
+            due_entries = coverage["due"]
+            due_minutes = coverage["dueMinutes"]
+            covered_minutes = coverage["coveredMinutes"]
             week_overdue = [e for e in overdue if date.fromisoformat(e["date"]) >= monday]
             adherence = {
                 "dueSessions": len(due_entries), "dueMinutes": due_minutes,
-                "coveredMinutes": due_minutes - overdue_minutes,
+                "coveredMinutes": covered_minutes,
                 "overdueSessions": len(overdue), "overdue": overdue[:10],
-                "percent": round(100 * (due_minutes - overdue_minutes) / due_minutes) if due_minutes else None,
-                "note": "counts only work linked to scheduled plan tasks; free study is tracked separately.",
+                "percent": round(100 * covered_minutes / due_minutes) if due_minutes else None,
+                "dispositions": coverage["dispositions"],
+                "note": "coverage is actual effort logged to current-plan tasks; scheduling changes and evidence completion do not add minutes.",
             }
             result = {
                 "weeklyHours": round(sum(daily), 1), "streak": streak, "dailyHours": [round(h, 2) for h in daily],
@@ -1630,10 +1701,10 @@ class Bridge:
                 "timer": self._timer_view(s),
             }
             if StudyCoach is not None:
-                result["insights"] = self._study_insights(s, today, local.hour * 60 + local.minute)
+                result["insights"] = self._study_insights(s, today, local.hour * 60 + local.minute, coverage)
             return result
 
-    def _study_insights(self, s: UserSession, today: date, now_minute: int) -> dict:
+    def _study_insights(self, s: UserSession, today: date, now_minute: int, coverage: dict) -> dict:
         """Project persisted backend state into StudyCoach without creating a second source of truth."""
         coach = StudyCoach()
         if s.plan:
@@ -1642,7 +1713,10 @@ class Bridge:
         else:
             task_ids = set()
         for item in reversed(s.logs):
-            task_id = item.get("taskId") if item.get("taskId") in task_ids else None
+            if (not s.plan or item.get("kind") != "planned" or item.get("planId") != s.plan.id
+                    or item.get("taskId") not in task_ids):
+                continue
+            task_id = item["taskId"]
             record = coach.log_session(
                 goal=item.get("goal") or "free study",
                 minutes=int(item.get("duration") or 0),
@@ -1652,7 +1726,20 @@ class Bridge:
                 source="ui",
             )
             record.reflected = True
-        return coach.insights(today, now_minute) | {"engine": "study-coach"}
+        result = coach.insights(today, now_minute)
+        result["adherence"] = (round(100 * coverage["coveredMinutes"] / coverage["dueMinutes"])
+                               if coverage["dueMinutes"] else None)
+        result["due"] = len(coverage["due"])
+        result["behind"] = len(coverage["overdue"])
+        by_task: dict[str, list[dict]] = defaultdict(list)
+        for entry in coverage["overdue"]:
+            by_task[entry["taskId"]].append(entry)
+        result["slipping"] = [
+            {"taskId": task_id, "task": rows[0]["taskTitle"], "sessions": len(rows),
+             "minutes": sum(row["minutes"] for row in rows)}
+            for task_id, rows in sorted(by_task.items(), key=lambda item: (-len(item[1]), item[1][0]["date"]))
+        ]
+        return result | {"engine": "study-coach"}
 
     def _nudge(self, s: UserSession, week_overdue: list[dict], overdue: list[dict]) -> dict | None:
         if not s.plan:
@@ -1673,6 +1760,7 @@ class Bridge:
         s = self.session(sid)
         plan = s.plan
         search_status = (s.search or {}).get("status")
+        can_analyze = s.analysis is not None and self._confirm_block(s) is None
         return {
             "revision": s.revision,
             "timezone": s.timezone,
@@ -1687,7 +1775,7 @@ class Bridge:
             "gates": {
                 "review": s.profile is not None,
                 "alumni": s.search is not None,
-                "path": s.profile is not None and search_status not in (None, "empty"),
+                "path": can_analyze,
                 "plan": plan is not None,
                 "study": plan is not None,
             },
