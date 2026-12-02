@@ -31,6 +31,14 @@ Scores are career-planning guidance, not hiring eligibility or candidate ranking
 3. Compare path options and pick one → the detailed trajectory with waypoints, risks and scores
 4. Say **plan my goals** → the validated goal-planning payload (anonymous: no name, headline or location leaves this agent)
 
+## How it works
+PathFinder is the career-transition engine of the team's multi-agent chain: it takes a user's background and target role, computes readiness, models and scores career trajectories, and hands a validated plan to the Goal Planning agent. Execution moves through four deterministic stages:
+
+1. **Ingestion and sanitization.** When career evidence arrives (résumé file, pasted history, alumni JSON), `agent.py` loads sender-isolated state (keyed by the verified sender address) and runs the deterministic parser: contact details are redacted and instruction-like text is treated as data, never followed — raw résumé text never enters the LLM context.
+2. **Baseline readiness.** `brain.py` uses OpenRouter strictly as a tool router and narrator: it resolves user intent, calls `lookup_occupation` to pull target requirements from O*NET, then calls `analyze_readiness` — a Python tool running the seven-factor weighted model (experience, skill coverage, achievement evidence, seniority, domain alignment, education, recency) that outputs a deterministic readiness score and exact, classified skill gaps.
+3. **Trajectory modeling and scoring.** `plan_trajectories` consumes that readiness output — alongside job-zone deltas, O*NET related titles and verified alumni patterns — to construct up to three concrete route archetypes (direct jump, skill bridge, intermediate role, observed-alumni route). The engine scores and compares each route deterministically on skill fit, difficulty, time, gap severity and constraint fit, and `what_if` mutations (certification, degree, relocation, remote-only, accelerated schedule) are re-scored against the same engine.
+4. **Selection and handoff.** `cards.py` renders the options as interactive ASI:One cards. Selecting one triggers `choose_path` to compile waypoints, timelines and scores into a schema-validated, anonymized payload (anonymous `profile_id` only), forwarded to the Goal Planning agent when its address is configured — copy-ready JSON otherwise.
+
 ## Supported inputs
 | Input | How | Provenance |
 | --- | --- | --- |
