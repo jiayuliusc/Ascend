@@ -116,3 +116,17 @@ cd "Alumni Career Platform" && pnpm install && pnpm dev
 ```
 
 See [backend/README.md](backend/README.md) for endpoints, optional API keys and known gaps.
+
+## Demo walkthrough
+
+Without API keys the app runs on offline alumni fixtures (USC only), so only these searches return alumni:
+
+| Target role | Dream company | Result |
+| --- | --- | --- |
+| Software Engineer | Google | 2 alumni, full plan |
+| Investment Banking Analyst | Goldman Sachs | 3 synthetic alumni |
+| Software Engineer | Stripe | 1 alumni, too few to plan |
+
+Any other search returns an empty result. A typical run: enter **Software Engineer** at **Google** on the start
+screen (résumé optional) → review the parsed profile → browse alumni → pick the recommended path → confirm the
+plan → start a study session and log it → check progress.

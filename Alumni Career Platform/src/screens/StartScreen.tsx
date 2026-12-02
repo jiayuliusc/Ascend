@@ -103,8 +103,7 @@ export default function StartScreen({
           </label>
         </div>
         <p className="fine-print">
-          try “software engineer” at “google”, or “investment banking analyst” at “goldman sachs”. study sessions are
-          planned around a fixed schedule in your timezone
+          study sessions are planned around a fixed schedule in your timezone
           {availability ? ` (${availability.windows.join(", ")}; ${availability.weeklyHours} h/week)` : ""}. custom
           availability isn&apos;t collected yet.
         </p>
