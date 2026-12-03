@@ -44,7 +44,7 @@ PathFinder is the career-transition engine of the team's multi-agent chain: it t
 | --- | --- | --- |
 | `alumni_history` JSON (v1 aliases: `roles`/`positions`, `start_date`/`end_date`, `organisation`) | paste or from the LinkedIn integration | `linkedin` |
 | Canonical v2 profile JSON (`schema_version: "2.0"`) | paste | `linkedin` |
-| Résumé file | attach PDF, DOCX, TXT or JSON (inline contents only — remote URLs are never fetched) | `resume` |
+| Résumé file | attach PDF, DOCX, TXT or JSON — ASI:One hosts attachments on Agentverse storage, and only that platform host is fetched (2 MB cap); arbitrary remote URLs are never retrieved | `resume` |
 | Pasted career text / résumé text | any message | `user` |
 
 All profile fields are optional. A benchmark is not: an unknown or unusable benchmark returns `insufficient_data` and produces no scores or routes. Missing profile data produces warnings and lower confidence, never fabricated facts.

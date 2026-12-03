@@ -290,3 +290,51 @@ def test_parse_resume_garbage_is_structured_error():
     result = resume_mod.parse_resume("lorem ipsum dolor sit amet", as_of=AS_OF)
     assert result["status"] == "error"
     assert "could not read career facts" in result["error"]
+
+
+def test_parse_resource_refuses_non_platform_host():
+    """Foreign-host attachment URLs are never fetched; the host is named."""
+    parsed = resume_mod.parse_resource({"uri": "https://evil.example.com/file.pdf", "metadata": {}})
+    assert parsed["status"] == "unsupported"
+    assert "evil.example.com" in parsed["error"]
+
+
+def test_parse_resource_fetches_platform_hosted_attachment(monkeypatch):
+    """ASI:One delivers attachments as agentverse.ai upload URLs; the platform
+    host is fetchable (bounded), everything else stays unfetched."""
+    import httpx
+
+    class FakeResponse:
+        status_code = 200
+        content = (b"Senior Data Analyst at Acme Labs from 2019 to 2023. "
+                   b"Skills: SQL, Python, Tableau. Shipped forecasting dashboards.")
+
+    seen = {}
+
+    def fake_get(self, url, **kwargs):
+        seen["url"] = url
+        return FakeResponse()
+
+    monkeypatch.setattr(httpx.Client, "get", fake_get)
+    parsed = resume_mod.parse_resource({
+        "uri": "https://agentverse.ai/v1/storage/uploads/dlyvepyptjtxa71hfusi.txt",
+        "metadata": {"filename": "resume.txt"},
+    })
+    assert "agentverse.ai" in seen["url"]
+    assert parsed["status"] == "ok", parsed
+    assert isinstance(parsed.get("profile"), dict)
+
+
+def test_parse_resource_rejects_oversized_platform_attachment(monkeypatch):
+    import httpx
+
+    class BigResponse:
+        status_code = 200
+        content = b"x" * (resume_mod.MAX_FILE_BYTES + 1)
+
+    monkeypatch.setattr(httpx.Client, "get", lambda self, url, **kw: BigResponse())
+    parsed = resume_mod.parse_resource({
+        "uri": "https://agentverse.ai/v1/storage/uploads/big.pdf",
+        "metadata": {"filename": "big.pdf"},
+    })
+    assert parsed["status"] == "unsupported" and "MB limit" in parsed["error"]
