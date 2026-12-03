@@ -98,15 +98,33 @@ def _trace(ctx: Context) -> str:
 
 
 def _resources(msg: ChatMessage) -> list[dict]:
-    """Extract Chat Protocol resources (files) from a message."""
+    """Extract Chat Protocol resources (files) from a message.
+
+    ``ResourceContent.resource`` may arrive as a validated ``Resource`` model,
+    a plain dict, or a list of either (first element is the primary resource).
+    """
     found = []
     for item in msg.content or []:
         if not isinstance(item, ResourceContent):
             continue
-        resource = item.resource if isinstance(item.resource, dict) else \
-            (item.resource[0] if isinstance(item.resource, list) and item.resource else None)
-        if resource:
-            found.append({"uri": resource.uri, "metadata": dict(resource.metadata or {})})
+        raw = item.resource
+        if raw is None:
+            candidates = []
+        elif isinstance(raw, list):
+            candidates = [raw[0]] if raw else []
+        else:  # single Resource model or dict
+            candidates = [raw]
+        for resource in candidates:
+            try:
+                uri = resource.get("uri", "") if isinstance(resource, dict) \
+                    else (resource.uri or "")
+                metadata = (resource.get("metadata") if isinstance(resource, dict)
+                            else resource.metadata) or {}
+                if uri or metadata:
+                    found.append({"uri": uri, "metadata": dict(metadata)})
+            except AttributeError:
+                continue
+            break  # only the primary resource
     return found
 
 
@@ -255,6 +273,10 @@ async def on_chat(ctx: Context, sender: str, msg: ChatMessage) -> None:
     trace = _trace(ctx)
     text = cards.normalize_incoming(msg.text())  # strips @mentions, decodes card selections
     resources = _resources(msg)
+    ctx.logger.info(
+        f"[{trace}] received: chars={len(text)} content_types="
+        f"{[type(item).__name__ for item in (msg.content or [])]} resources={len(resources)}"
+    )
 
     key = _STATE_KEY.format(sender=sender)
     state = ctx.storage.get(key) or {}
@@ -279,6 +301,12 @@ async def on_chat(ctx: Context, sender: str, msg: ChatMessage) -> None:
     except Exception:
         ctx.logger.exception(f"[{trace}] brain failed")
         reply, data = "Sorry, something went wrong. Please try again.", None
+    # Observability: reply size and which result keys came back (counts only,
+    # never content) so session round-trips are traceable in the log.
+    ctx.logger.info(
+        f"[{trace}] reply dispatched: chars={len(reply or '')} "
+        f"result_keys={sorted(data)[:8] if isinstance(data, dict) else None}"
+    )
 
     if isinstance(data, dict):
         ctx.storage.set(key, _merge_state(state, data))

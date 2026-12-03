@@ -551,3 +551,23 @@ def test_select_carries_path_type():
     plan_data = trajectories.plan(profile, analysis, DS_BENCHMARK)
     selection = trajectories.select(plan_data, analysis, plan_data["paths"][0]["id"])
     assert selection["type"] == plan_data["paths"][0]["type"]
+
+
+def test_resources_accepts_model_shaped_resource():
+    """ASI:One attachments arrive as ResourceContent with a pydantic Resource
+    model (not a dict); the extractor must not drop them (rating-debug fix)."""
+    from uuid import uuid4
+
+    from uagents_core.contrib.protocols.chat import Resource, ResourceContent
+
+    resource = Resource(uri="data:application/pdf;base64,SlY=", metadata={"filename": "r.pdf"})
+    msg = agent.cards._chat_message([ResourceContent(type="resource", resource_id=uuid4(), resource=resource)])
+    found = agent._resources(msg)
+    assert len(found) == 1 and found[0]["uri"].startswith("data:") and found[0]["metadata"]["filename"] == "r.pdf"
+
+    as_list = agent.cards._chat_message([ResourceContent(type="resource", resource_id=uuid4(), resource=[resource])])
+    assert len(agent._resources(as_list)) == 1
+
+    as_dict = agent.cards._chat_message([ResourceContent(type="resource", resource_id=uuid4(),
+                                                         resource={"uri": "data:text/plain;base64,SGk=", "metadata": {}})])
+    assert len(agent._resources(as_dict)) == 1
