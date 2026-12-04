@@ -21,12 +21,22 @@ Separation of concerns (each stage a plain function, all deterministic):
 import base64
 import binascii
 import json
+import os
 import re
 from datetime import date
+from urllib.parse import urlparse
+
+import httpx
 
 import career_profile as pf
 
 MAX_FILE_BYTES = 2_000_000  # 2 MB cap on decoded résumé payloads
+
+# ASI:One delivers chat attachments as platform-hosted upload URLs (e.g. a
+# randomized key on agentverse.ai), not inline base64. Fetching is allowed
+# ONLY from the platform's own storage host - arbitrary remote URLs are
+# still never retrieved (untrusted locations stay unfetched).
+_ATTACHMENT_HOSTS = frozenset({"agentverse.ai"})
 
 _TEXT_EXTENSIONS = (".txt", ".md", ".markdown", ".text", ".json", "")
 
@@ -101,13 +111,48 @@ def extract_text(filename: str, data: bytes) -> dict:
         return {"status": "error", "error": f"could not extract text from {pf.redact(str(exc))[:80]}"}
 
 
+def _fetch_platform_attachment(uri: str) -> tuple[bytes | None, str]:
+    """Retrieve attachment bytes, but ONLY from the platform's own storage host.
+
+    ASI:One delivers chat attachments as Agentverse-hosted upload URLs, so the
+    official attachment channel cannot work without a retrieval step. This is
+    deliberately narrow: https + allowlisted host only, size-capped, no
+    redirects followed, credentials sent only to the issuing platform. Any
+    other host is refused with its name in the reason. Sync and bounded
+    (10s timeout) - the caller stalls at most briefly per attachment.
+    """
+    host = urlparse(uri).hostname or ""
+    if host not in _ATTACHMENT_HOSTS:
+        return None, (
+            f"the attachment is hosted on {host or 'an unknown host'}, and remote files "
+            "outside the chat platform are never fetched for safety. Paste the résumé text instead."
+        )
+    headers = {}
+    token = (os.getenv("AGENTVERSE_API_KEY") or "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    try:
+        with httpx.Client(timeout=10, follow_redirects=False) as http:
+            resp = http.get(uri, headers=headers)
+            if resp.status_code in (401, 403):  # public-read fallback, no credentials
+                resp = http.get(uri)
+    except (httpx.HTTPError, OSError) as exc:
+        return None, f"the attachment could not be retrieved ({type(exc).__name__})."
+    if resp.status_code != 200:
+        return None, f"the attachment storage returned HTTP {resp.status_code}."
+    if len(resp.content) > MAX_FILE_BYTES:
+        return None, f"the attachment exceeds the {MAX_FILE_BYTES // 1_000_000} MB limit."
+    return resp.content, ""
+
+
 def parse_resource(resource: dict) -> dict:
     """Parse a Chat Protocol ``Resource`` (``{"uri": ..., "metadata": {...}}``).
 
     Accepts inline base64 under ``metadata.data``/``metadata.content``, a
-    ``data:`` URI, or plain text under ``metadata.text``. Remote URIs are NOT
-    fetched: untrusted locations are never retrieved. Returns the same shape
-    as :func:`parse_resume` plus ``status``/``filename``.
+    ``data:`` URI, or plain text under ``metadata.text``. A remote URI is
+    fetched only when hosted on the chat platform's own storage (ASI:One's
+    official attachment channel); any other remote location is never fetched.
+    Returns the same shape as :func:`parse_resume` plus ``status``/``filename``.
     """
     uri = str((resource or {}).get("uri") or "")
     metadata = (resource or {}).get("metadata") or {}
@@ -129,6 +174,10 @@ def parse_resource(resource: dict) -> dict:
             data = payload.encode("utf-8")
     if data is None and isinstance(metadata.get("text"), str):
         data = metadata["text"].encode("utf-8")
+    if data is None and uri.startswith("https://"):
+        data, fetch_error = _fetch_platform_attachment(uri)
+        if data is None:
+            return {"status": "unsupported", "filename": filename, "error": fetch_error}
     if data is None:
         return {
             "status": "unsupported",

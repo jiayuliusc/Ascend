@@ -19,17 +19,32 @@ Scores are career-planning guidance, not hiring eligibility or candidate ranking
 - Hand a validated, versioned payload to the Goal Planning agent — copy-ready on request, auto-forwarded when `AGENT_3_ADDRESS` is set
 
 ## Example prompts
-- `{"name": "Maya Chen", "experiences": [{"title": "Data Analyst", "company": "Acme Labs", "start": "2019-07", "end": "2022-03"}], "target_role": "Data Scientist"}` — what trajectory should I follow?
-- I have 4 years as a data analyst — analyze my readiness for data scientist
-- Here is my résumé (attach a PDF/DOCX or paste the text) — which path should I take?
-- What if I add a certification — or targeted data engineering instead?
+- I've been a data analyst for 4 years — how ready am I to become a data scientist?
+- Here's my résumé (paste the text or attach a PDF/DOCX) — which path should I take?
+- What if I add CompTIA Data+ before applying — does it change my readiness?
+- Compare data engineer vs data scientist for my background.
+- Or paste your history as JSON: `{"name": "Maya Chen", "experiences": [{"title": "Data Analyst", "company": "Acme Labs", "start": "2019-07", "end": "2022-03"}], "target_role": "Data Scientist"}`
+
+## How a session flows
+1. Share your history (JSON, résumé file, or pasted text) → a parsed profile with evidence summary and any conflicts to confirm
+2. Ask for readiness → scores, per-category breakdown, strengths and classified gaps
+3. Compare path options and pick one → the detailed trajectory with waypoints, risks and scores
+4. Say **plan my goals** → the validated goal-planning payload (anonymous: no name, headline or location leaves this agent)
+
+## How it works
+PathFinder is the career-transition engine of the team's multi-agent chain: it takes a user's background and target role, computes readiness, models and scores career trajectories, and hands a validated plan to the Goal Planning agent. Execution moves through four deterministic stages:
+
+1. **Ingestion and sanitization.** When career evidence arrives (résumé file, pasted history, alumni JSON), `agent.py` loads sender-isolated state (keyed by the verified sender address) and runs the deterministic parser: contact details are redacted and instruction-like text is treated as data, never followed — raw résumé text never enters the LLM context.
+2. **Baseline readiness.** `brain.py` uses OpenRouter strictly as a tool router and narrator: it resolves user intent, calls `lookup_occupation` to pull target requirements from O*NET, then calls `analyze_readiness` — a Python tool running the seven-factor weighted model (experience, skill coverage, achievement evidence, seniority, domain alignment, education, recency) that outputs a deterministic readiness score and exact, classified skill gaps.
+3. **Trajectory modeling and scoring.** `plan_trajectories` consumes that readiness output — alongside job-zone deltas, O*NET related titles and verified alumni patterns — to construct up to three concrete route archetypes (direct jump, skill bridge, intermediate role, observed-alumni route). The engine scores and compares each route deterministically on skill fit, difficulty, time, gap severity and constraint fit, and `what_if` mutations (certification, degree, relocation, remote-only, accelerated schedule) are re-scored against the same engine.
+4. **Selection and handoff.** `cards.py` renders the options as interactive ASI:One cards. Selecting one triggers `choose_path` to compile waypoints, timelines and scores into a schema-validated, anonymized payload (anonymous `profile_id` only), forwarded to the Goal Planning agent when its address is configured — copy-ready JSON otherwise.
 
 ## Supported inputs
 | Input | How | Provenance |
 | --- | --- | --- |
 | `alumni_history` JSON (v1 aliases: `roles`/`positions`, `start_date`/`end_date`, `organisation`) | paste or from the LinkedIn integration | `linkedin` |
 | Canonical v2 profile JSON (`schema_version: "2.0"`) | paste | `linkedin` |
-| Résumé file | attach PDF, DOCX, TXT or JSON (inline contents only — remote URLs are never fetched) | `resume` |
+| Résumé file | attach PDF, DOCX, TXT or JSON — ASI:One hosts attachments on Agentverse storage, and only that platform host is fetched (2 MB cap); arbitrary remote URLs are never retrieved | `resume` |
 | Pasted career text / résumé text | any message | `user` |
 
 All profile fields are optional. A benchmark is not: an unknown or unusable benchmark returns `insufficient_data` and produces no scores or routes. Missing profile data produces warnings and lower confidence, never fabricated facts.

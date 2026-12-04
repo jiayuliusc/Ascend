@@ -14,6 +14,7 @@ import os
 import uuid
 from datetime import UTC, datetime
 
+import httpx
 from dotenv import load_dotenv
 from uagents import Agent, Context, Protocol
 from uagents_core.contrib.protocols.chat import (
@@ -33,19 +34,52 @@ import trajectories
 load_dotenv()
 
 AGENT3_ADDRESS = os.getenv("AGENT_3_ADDRESS", "").strip()
+AGENT_PORT = 8000
 
 agent = Agent(
     name="PathFinder",
     seed=os.environ["AGENT_SEED"],
-    port=8000,
+    port=AGENT_PORT,
     mailbox=True,  # reachable via Agentverse even behind NAT
     description=(
-        "Turns LinkedIn histories and résumés into evidence-based career trajectories "
-        "with readiness scores, gap analysis and path options, ready for goal planning."
+        "Career trajectory coach: turns a résumé or career history into an evidence-based "
+        "readiness score, skill-gap analysis and 2-3 path options toward a target role, "
+        "with waypoints ready for goal planning."
     ),
     readme_path="README.md",
     publish_agent_details=True,
 )
+
+_MAILBOX_RECONNECT_SECONDS = 3600  # re-register hourly so offline windows self-heal
+
+
+@agent.on_interval(period=_MAILBOX_RECONNECT_SECONDS)
+async def refresh_mailbox_registration(ctx: Context) -> None:
+    """Re-register the mailbox so offline windows cannot leave the agent deaf.
+
+    After a sleep/network loss the mailbox registration on Agentverse can go
+    stale server-side; the poll loop then fails (401/503) until a manual
+    /connect. Re-running /connect hourly - the same call the Agent Inspector's
+    Connect button makes - keeps the registration fresh. Idempotent; the
+    user token is sent only to the agent's own local endpoint, never logged.
+    """
+    token = os.getenv("AGENTVERSE_API_KEY", "").strip()
+    if not token:
+        ctx.logger.warning("mailbox refresh skipped: AGENTVERSE_API_KEY not set")
+        return
+    try:
+        async with httpx.AsyncClient(timeout=10) as http:
+            resp = await http.post(
+                f"http://127.0.0.1:{AGENT_PORT}/connect",
+                headers={"Content-Type": "application/json"},
+                json={"user_token": token, "agent_type": "mailbox"},
+            )
+        if resp.status_code == 200 and resp.json().get("success"):
+            ctx.logger.info("mailbox registration refreshed")
+        else:
+            ctx.logger.warning(f"mailbox refresh returned HTTP {resp.status_code}")
+    except (httpx.HTTPError, OSError, ValueError) as exc:
+        ctx.logger.warning(f"mailbox refresh failed ({exc}); will retry next interval")
 chat = Protocol(spec=chat_protocol_spec)
 
 _STATE_KEY = "state:{sender}"
@@ -64,15 +98,33 @@ def _trace(ctx: Context) -> str:
 
 
 def _resources(msg: ChatMessage) -> list[dict]:
-    """Extract Chat Protocol resources (files) from a message."""
+    """Extract Chat Protocol resources (files) from a message.
+
+    ``ResourceContent.resource`` may arrive as a validated ``Resource`` model,
+    a plain dict, or a list of either (first element is the primary resource).
+    """
     found = []
     for item in msg.content or []:
         if not isinstance(item, ResourceContent):
             continue
-        resource = item.resource if isinstance(item.resource, dict) else \
-            (item.resource[0] if isinstance(item.resource, list) and item.resource else None)
-        if resource:
-            found.append({"uri": resource.uri, "metadata": dict(resource.metadata or {})})
+        raw = item.resource
+        if raw is None:
+            candidates = []
+        elif isinstance(raw, list):
+            candidates = [raw[0]] if raw else []
+        else:  # single Resource model or dict
+            candidates = [raw]
+        for resource in candidates:
+            try:
+                uri = resource.get("uri", "") if isinstance(resource, dict) \
+                    else (resource.uri or "")
+                metadata = (resource.get("metadata") if isinstance(resource, dict)
+                            else resource.metadata) or {}
+                if uri or metadata:
+                    found.append({"uri": uri, "metadata": dict(metadata)})
+            except AttributeError:
+                continue
+            break  # only the primary resource
     return found
 
 
@@ -221,6 +273,10 @@ async def on_chat(ctx: Context, sender: str, msg: ChatMessage) -> None:
     trace = _trace(ctx)
     text = cards.normalize_incoming(msg.text())  # strips @mentions, decodes card selections
     resources = _resources(msg)
+    ctx.logger.info(
+        f"[{trace}] received: chars={len(text)} content_types="
+        f"{[type(item).__name__ for item in (msg.content or [])]} resources={len(resources)}"
+    )
 
     key = _STATE_KEY.format(sender=sender)
     state = ctx.storage.get(key) or {}
@@ -245,6 +301,12 @@ async def on_chat(ctx: Context, sender: str, msg: ChatMessage) -> None:
     except Exception:
         ctx.logger.exception(f"[{trace}] brain failed")
         reply, data = "Sorry, something went wrong. Please try again.", None
+    # Observability: reply size and which result keys came back (counts only,
+    # never content) so session round-trips are traceable in the log.
+    ctx.logger.info(
+        f"[{trace}] reply dispatched: chars={len(reply or '')} "
+        f"result_keys={sorted(data)[:8] if isinstance(data, dict) else None}"
+    )
 
     if isinstance(data, dict):
         ctx.storage.set(key, _merge_state(state, data))
