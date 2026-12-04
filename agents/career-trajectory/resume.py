@@ -24,7 +24,7 @@ import json
 import os
 import re
 from datetime import date
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import httpx
 
@@ -32,11 +32,12 @@ import career_profile as pf
 
 MAX_FILE_BYTES = 2_000_000  # 2 MB cap on decoded résumé payloads
 
-# ASI:One delivers chat attachments as platform-hosted upload URLs (e.g. a
-# randomized key on agentverse.ai), not inline base64. Fetching is allowed
-# ONLY from the platform's own storage host - arbitrary remote URLs are
-# still never retrieved (untrusted locations stay unfetched).
-_ATTACHMENT_HOSTS = frozenset({"agentverse.ai"})
+# ASI:One delivers chat attachments as platform-hosted upload URLs, not
+# inline base64: randomized keys on the platforms' own hosts, with file
+# storage served from their CDN (res.cloudinary.com). Fetching is allowed
+# ONLY from those hosts - arbitrary remote URLs are still never retrieved.
+_ATTACHMENT_HOSTS = frozenset({"agentverse.ai", "asi1.ai", "res.cloudinary.com"})
+_ATTACHMENT_BASE = "https://agentverse.ai/"
 
 _TEXT_EXTENSIONS = (".txt", ".md", ".markdown", ".text", ".json", "")
 
@@ -122,6 +123,9 @@ def _fetch_platform_attachment(uri: str) -> tuple[bytes | None, str]:
     (10s timeout) - the caller stalls at most briefly per attachment.
     """
     host = urlparse(uri).hostname or ""
+    if uri.startswith("/"):  # scheme-less storage path from the platform
+        uri = urljoin(_ATTACHMENT_BASE, uri)
+        host = urlparse(uri).hostname or ""
     if host not in _ATTACHMENT_HOSTS:
         return None, (
             f"the attachment is hosted on {host or 'an unknown host'}, and remote files "

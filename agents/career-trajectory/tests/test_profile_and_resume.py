@@ -338,3 +338,21 @@ def test_parse_resource_rejects_oversized_platform_attachment(monkeypatch):
         "metadata": {"filename": "big.pdf"},
     })
     assert parsed["status"] == "unsupported" and "MB limit" in parsed["error"]
+
+
+def test_parse_resource_allows_platform_cdn(monkeypatch):
+    """ASI:One serves attachment files from its Cloudinary CDN; that host is
+    part of the official attachment channel and is fetchable."""
+    import httpx
+
+    class FakeResponse:
+        status_code = 200
+        content = (b"Senior Data Analyst at Acme Labs from 2019 to 2023. "
+                   b"Skills: SQL, Python, Tableau. Shipped forecasting dashboards.")
+
+    monkeypatch.setattr(httpx.Client, "get", lambda self, url, **kw: FakeResponse())
+    parsed = resume_mod.parse_resource({
+        "uri": "https://res.cloudinary.com/demo/raw/upload/moympgnljvwzf3tzihde.txt",
+        "metadata": {"filename": "resume.txt"},
+    })
+    assert parsed["status"] == "ok", parsed
